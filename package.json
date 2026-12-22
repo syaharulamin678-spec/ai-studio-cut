@@ -1,0 +1,17 @@
+{
+  "name": "cutpro-studio-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CutPro Studio - CapCut & Premiere Pro style video editor wrapper for Android via Capacitor and GitHub Actions",
+  "scripts": {
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
