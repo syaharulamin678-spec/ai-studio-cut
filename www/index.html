@@ -1,795 +1,133 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CutPro Studio</title>
-  <style>
-    :root {
-      --bg: #0b0d12;
-      --panel: #131722;
-      --panel-2: #1a2030;
-      --border: #273046;
-      --text: #eef2ff;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: 0.2px;
-    }
-
-    .brand-badge {
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 11px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .profile-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .avatar-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 10px 5px 6px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .avatar-circle {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #38bdf8, #22c55e);
-      color: #071018;
-      font-weight: 800;
-      font-size: 12px;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-
-    .avatar-circle img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .btn {
-      padding: 7px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn:hover { border-color: var(--accent); }
-    .btn.primary { background: var(--accent); color: #07131d; border-color: transparent; }
-    .btn.success { background: var(--accent-2); color: #05160b; border-color: transparent; }
-    .btn.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
-    .btn.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
-
-    main {
-      padding: 12px;
-      display: grid;
-      gap: 12px;
-      max-width: 960px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .card-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-
-    .muted { color: var(--muted); font-size: 12px; }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 12px;
-    }
-
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-    .missing-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      font-size: 12px;
-      margin-bottom: 10px;
-    }
-
-    .missing-banner.show { display: flex; }
-
-    .preview-box {
-      background: #06080c;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      min-height: 110px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .timeline-wrap {
-      position: relative;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 12px 12px;
-      user-select: none;
-    }
-
-    .track-bar {
-      position: relative;
-      height: 44px;
-      background: #101522;
-      border-radius: 8px;
-      border: 1px solid #232c42;
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    .clip-pill {
-      position: absolute;
-      top: 6px;
-      bottom: 6px;
-      left: 4%;
-      right: 4%;
-      border-radius: 6px;
-      background: rgba(56, 189, 248, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      padding: 4px 8px;
-      font-size: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      pointer-events: none;
-    }
-
-    .playhead-line {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2.5px;
-      background: var(--danger);
-      left: 0%;
-      z-index: 5;
-      pointer-events: none;
-      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
-    }
-
-    .playhead-cap {
-      position: absolute;
-      top: -6px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--danger);
-    }
-
-    .playhead-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-
-    .step-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .time-readout {
-      font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-
-    .draft-list {
-      display: grid;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .draft-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-size: 12px;
-    }
-
-    .status-log {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">
-      <span>CutPro Studio</span>
-      <span class="brand-badge">Capacitor v6</span>
-    </div>
-
-    <div class="profile-box">
-      <button id="btnGoogleLogin" class="btn primary" type="button">Masuk Google</button>
-      <button id="btnProfileMenu" class="avatar-btn" type="button" style="display:none;">
-        <span class="avatar-circle" id="userAvatar">U</span>
-        <span id="userLabel">Akun</span>
-      </button>
-      <button id="btnLogout" class="btn danger" type="button" style="display:none;">Keluar</button>
-    </div>
-  </header>
-
-  <main>
-    <div id="missingBanner" class="missing-banner">
-      <div>
-        <strong>Missing File terdeteksi:</strong> <span id="missingFileInfo">File mentahan lokal belum terhubung.</span>
-        <div class="muted" style="color:#fde68a;">Draft, transisi, backsound &amp; SFX tetap tersimpan aman tanpa upload video besar.</div>
-      </div>
-      <label class="btn warn" style="margin:0;">
-        Auto-Match File
-        <input id="inputRelinkFile" type="file" accept="video/*" hidden />
-      </label>
-    </div>
-
-    <section class="card">
-      <div class="card-title">
-        <span>Project &amp; Metadata Aset (Sinkron Firestore)</span>
-        <span class="muted" id="syncStatus">Belum login</span>
-      </div>
-
-      <div class="grid-2">
-        <div>
-          <label class="muted">Nama Draft Project</label>
-          <input id="projectTitle" type="text" value="Draft Edit CutPro" />
-        </div>
-        <div>
-          <label class="muted">Durasi Total (detik)</label>
-          <input id="projectDuration" type="number" min="5" max="3600" value="30" />
-        </div>
-        <div>
-          <label class="muted">Transisi Aktif</label>
-          <select id="transitionSelect">
-            <option value="Smooth Fade">Smooth Fade</option>
-            <option value="Zoom Whip">Zoom Whip</option>
-            <option value="Slide Glitch">Slide Glitch</option>
-            <option value="Cross Dissolve">Cross Dissolve</option>
-          </select>
-        </div>
-        <div>
-          <label class="muted">Backsound &amp; SFX</label>
-          <input id="audioMetaInput" type="text" value="BGM: Chill Beat.mp3 | SFX: Whoosh.wav" />
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:10px;">
-        <label class="btn">
-          Pilih Video Lokal (Metadata Saja)
-          <input id="inputSourceVideo" type="file" accept="video/*" hidden />
-        </label>
-        <button id="btnSaveDraft" class="btn success" type="button">Simpan &amp; Sync Draft</button>
-        <button id="btnPullDrafts" class="btn" type="button">Muat Draft Cloud</button>
-      </div>
-
-      <div class="status-log" id="mediaMetaSummary">Sumber mentahan: belum dipilih</div>
-    </section>
-
-    <section class="card">
-      <div class="card-title">
-        <span>Preview &amp; Kontrol Playhead Timeline</span>
-        <span class="muted" id="activeTransitionLabel">Transisi: Smooth Fade</span>
-      </div>
-
-      <div class="preview-box">
-        <div>
-          <div class="muted">Posisi Garis Merah Playhead</div>
-          <div style="font-size:18px;font-weight:700;margin-top:2px;" id="previewTimeBig">0.0s / 30.0s</div>
-        </div>
-        <div class="muted" id="previewAudioInfo">BGM: Chill Beat.mp3 | SFX: Whoosh.wav</div>
-      </div>
-
-      <div class="timeline-wrap" style="margin-top:10px;">
-        <div id="trackBar" class="track-bar" title="Ketuk untuk memindah playhead">
-          <div class="clip-pill">
-            <span id="clipLabel">Clip Mentahan</span>
-            <span id="clipDurationTag">30.0s</span>
-          </div>
-          <div id="playheadLine" class="playhead-line">
-            <div class="playhead-cap"></div>
-          </div>
-        </div>
-
-        <div class="playhead-controls">
-          <div class="step-group">
-            <button id="btnStepBack1s" class="btn" type="button" aria-label="Mundur 1 detik">◀ -1s</button>
-            <span class="time-readout" id="playheadReadout">0.0s</span>
-            <button id="btnStepForward1s" class="btn" type="button" aria-label="Maju 1 detik">+1s ▶</button>
-          </div>
-          <div class="step-group">
-            <button id="btnPlayToggle" class="btn primary" type="button">Play</button>
-            <button id="btnResetPlayhead" class="btn" type="button">0.0s</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-title">
-        <span>Daftar Draft Tersimpan (Lokal &amp; Cloud)</span>
-        <span class="muted" id="draftCount">0 draft</span>
-      </div>
-      <div id="draftList" class="draft-list"></div>
-    </section>
-  </main>
-
-  <script>
-    const CUTPRO_CONFIG = {
-      firebaseApiKey: "AIzaSyBl3XajammSMwGhAwNSw7w5xQ9rL1Ne7ao",
-      firebaseAuthDomain: "cutpro-studio.firebaseapp.com",
-      firebaseProjectId: "cutpro-studio",
-      firebaseStorageBucket: "cutpro-studio.firebasestorage.app",
-      firebaseMessagingSenderId: "274783332217",
-      firebaseAppId: "1:274783332217:web:3e1fa2e990d38464ebb1a8",
-      googleWebClientId: "156035608189-ok5e5shkratlm6k5k7hjjgl53aet5vr2.apps.googleusercontent.com",
-      androidPackageName: "com.pencintagameamin.cutprostudio"
-    };
-  </script>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      getDocs,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-
-    const app = initializeApp({
-      apiKey: CUTPRO_CONFIG.firebaseApiKey,
-      authDomain: CUTPRO_CONFIG.firebaseAuthDomain,
-      projectId: CUTPRO_CONFIG.firebaseProjectId,
-      storageBucket: CUTPRO_CONFIG.firebaseStorageBucket,
-      messagingSenderId: CUTPRO_CONFIG.firebaseMessagingSenderId,
-      appId: CUTPRO_CONFIG.firebaseAppId
-    });
-
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-
-    const LOCAL_DRAFTS_KEY = "cutpro_studio_local_drafts_v1";
-
-    const state = {
-      user: null,
-      playheadSec: 0,
-      durationSec: 30,
-      isPlaying: false,
-      playTimer: null,
-      sourceMedia: null, // { name, size, lastModified, missing }
-      drafts: []
-    };
-
-    const el = {
-      btnGoogleLogin: document.getElementById("btnGoogleLogin"),
-      btnProfileMenu: document.getElementById("btnProfileMenu"),
-      btnLogout: document.getElementById("btnLogout"),
-      userAvatar: document.getElementById("userAvatar"),
-      userLabel: document.getElementById("userLabel"),
-      syncStatus: document.getElementById("syncStatus"),
-      missingBanner: document.getElementById("missingBanner"),
-      missingFileInfo: document.getElementById("missingFileInfo"),
-      inputRelinkFile: document.getElementById("inputRelinkFile"),
-      inputSourceVideo: document.getElementById("inputSourceVideo"),
-      projectTitle: document.getElementById("projectTitle"),
-      projectDuration: document.getElementById("projectDuration"),
-      transitionSelect: document.getElementById("transitionSelect"),
-      audioMetaInput: document.getElementById("audioMetaInput"),
-      btnSaveDraft: document.getElementById("btnSaveDraft"),
-      btnPullDrafts: document.getElementById("btnPullDrafts"),
-      mediaMetaSummary: document.getElementById("mediaMetaSummary"),
-      activeTransitionLabel: document.getElementById("activeTransitionLabel"),
-      previewTimeBig: document.getElementById("previewTimeBig"),
-      previewAudioInfo: document.getElementById("previewAudioInfo"),
-      trackBar: document.getElementById("trackBar"),
-      clipLabel: document.getElementById("clipLabel"),
-      clipDurationTag: document.getElementById("clipDurationTag"),
-      playheadLine: document.getElementById("playheadLine"),
-      btnStepBack1s: document.getElementById("btnStepBack1s"),
-      btnStepForward1s: document.getElementById("btnStepForward1s"),
-      playheadReadout: document.getElementById("playheadReadout"),
-      btnPlayToggle: document.getElementById("btnPlayToggle"),
-      btnResetPlayhead: document.getElementById("btnResetPlayhead"),
-      draftCount: document.getElementById("draftCount"),
-      draftList: document.getElementById("draftList")
-    };
-
-    function loadLocalDrafts() {
-      try {
-        const raw = localStorage.getItem(LOCAL_DRAFTS_KEY);
-        state.drafts = raw ? JSON.parse(raw) : [];
-      } catch {
-        state.drafts = [];
-      }
-    }
-
-    function saveLocalDrafts() {
-      localStorage.setItem(LOCAL_DRAFTS_KEY, JSON.stringify(state.drafts));
-    }
-
-    function clampPlayhead() {
-      const dur = Math.max(1, Number(el.projectDuration.value) || 30);
-      state.durationSec = dur;
-      if (state.playheadSec < 0) state.playheadSec = 0;
-      if (state.playheadSec > dur) state.playheadSec = dur;
-    }
-
-    function renderTimelineAndPreview() {
-      clampPlayhead();
-      const pct = (state.playheadSec / state.durationSec) * 100;
-      el.playheadLine.style.left = `${pct}%`;
-      el.playheadReadout.textContent = `${state.playheadSec.toFixed(1)}s`;
-      el.previewTimeBig.textContent = `${state.playheadSec.toFixed(1)}s / ${state.durationSec.toFixed(1)}s`;
-      el.clipDurationTag.textContent = `${state.durationSec.toFixed(1)}s`;
-      el.activeTransitionLabel.textContent = `Transisi: ${el.transitionSelect.value}`;
-      el.previewAudioInfo.textContent = el.audioMetaInput.value || "Tanpa audio metadata";
-
-      if (state.sourceMedia) {
-        el.clipLabel.textContent = state.sourceMedia.name + (state.sourceMedia.missing ? " [Missing]" : "");
-        const sizeMb = state.sourceMedia.size ? (state.sourceMedia.size / (1024 * 1024)).toFixed(1) + " MB" : "metadata";
-        el.mediaMetaSummary.textContent = `Sumber mentahan: ${state.sourceMedia.name} (${sizeMb}) — status: ${state.sourceMedia.missing ? "Missing File (menunggu auto-match)" : "Terhubung"}`;
-        el.missingBanner.classList.toggle("show", Boolean(state.sourceMedia.missing));
-        el.missingFileInfo.textContent = `"${state.sourceMedia.name}" belum ditemukan di perangkat aktif.`;
-      } else {
-        el.clipLabel.textContent = "Clip Mentahan";
-        el.mediaMetaSummary.textContent = "Sumber mentahan: belum dipilih";
-        el.missingBanner.classList.remove("show");
-      }
-    }
-
-    function stepPlayhead(deltaSec) {
-      state.playheadSec = Number((state.playheadSec + deltaSec).toFixed(1));
-      renderTimelineAndPreview();
-    }
-
-    function setPlaying(nextPlaying) {
-      state.isPlaying = nextPlaying;
-      el.btnPlayToggle.textContent = state.isPlaying ? "Pause" : "Play";
-      if (state.playTimer) {
-        clearInterval(state.playTimer);
-        state.playTimer = null;
-      }
-      if (state.isPlaying) {
-        state.playTimer = setInterval(() => {
-          if (state.playheadSec >= state.durationSec) {
-            state.playheadSec = 0;
-          } else {
-            state.playheadSec = Number((state.playheadSec + 0.1).toFixed(1));
-          }
-          renderTimelineAndPreview();
-        }, 100);
-      }
-    }
-
-    function renderDrafts() {
-      el.draftCount.textContent = `${state.drafts.length} draft`;
-      el.draftList.innerHTML = "";
-      if (!state.drafts.length) {
-        el.draftList.innerHTML = `<div class="muted">Belum ada draft tersimpan.</div>`;
-        return;
-      }
-
-      state.drafts.forEach((d) => {
-        const row = document.createElement("div");
-        row.className = "draft-item";
-        const missingTag = d.sourceMedia?.missing ? " • Missing File" : "";
-        row.innerHTML = `
-          <div>
-            <strong>${d.title || "Untitled Draft"}</strong>
-            <div class="muted">${d.transition || "Smooth Fade"} • ${d.durationSec || 30}s${missingTag}</div>
-          </div>
-          <button class="btn" type="button">Buka</button>
-        `;
-        row.querySelector("button").addEventListener("click", () => {
-          el.projectTitle.value = d.title || "Draft Edit CutPro";
-          el.projectDuration.value = d.durationSec || 30;
-          el.transitionSelect.value = d.transition || "Smooth Fade";
-          el.audioMetaInput.value = d.audioMeta || "";
-          state.playheadSec = Number(d.playheadSec || 0);
-          state.sourceMedia = d.sourceMedia ? { ...d.sourceMedia } : null;
-          renderTimelineAndPreview();
-        });
-        el.draftList.appendChild(row);
-      });
-    }
-
-    async function saveAndSyncDraft() {
-      clampPlayhead();
-      const id = (el.projectTitle.value || "draft")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || `draft-${Date.now()}`;
-
-      const payload = {
-        id,
-        title: el.projectTitle.value.trim() || "Draft Edit CutPro",
-        durationSec: state.durationSec,
-        playheadSec: state.playheadSec,
-        transition: el.transitionSelect.value,
-        audioMeta: el.audioMetaInput.value.trim(),
-        sourceMedia: state.sourceMedia,
-        updatedAtLocal: new Date().toISOString()
-      };
-
-      const idx = state.drafts.findIndex((x) => x.id === id);
-      if (idx >= 0) state.drafts[idx] = payload;
-      else state.drafts.unshift(payload);
-      saveLocalDrafts();
-      renderDrafts();
-
-      if (state.user) {
-        try {
-          el.syncStatus.textContent = "Menyinkronkan ke Firestore...";
-          await setDoc(
-            doc(db, "users", state.user.uid, "drafts", id),
-            {
-              ...payload,
-              updatedAt: serverTimestamp()
-            },
-            { merge: true }
-          );
-          el.syncStatus.textContent = `Tersinkron (${state.user.email || state.user.uid})`;
-        } catch (err) {
-          el.syncStatus.textContent = `Gagal sync cloud: ${err.message}`;
-        }
-      } else {
-        el.syncStatus.textContent = "Tersimpan lokal (login Google untuk sync cloud)";
-      }
-    }
-
-    async function pullCloudDrafts() {
-      if (!state.user) {
-        el.syncStatus.textContent = "Login Google dulu untuk memuat draft cloud";
-        return;
-      }
-      try {
-        el.syncStatus.textContent = "Memuat draft cloud...";
-        const snap = await getDocs(collection(db, "users", state.user.uid, "drafts"));
-        const cloudItems = [];
-        snap.forEach((docSnap) => {
-          const data = docSnap.data();
-          const hasSource = Boolean(data.sourceMedia && data.sourceMedia.name);
-          cloudItems.push({
-            ...data,
-            sourceMedia: hasSource ? { ...data.sourceMedia, missing: true } : null
-          });
-        });
-        if (cloudItems.length) {
-          state.drafts = cloudItems;
-          saveLocalDrafts();
-          renderDrafts();
-        }
-        el.syncStatus.textContent = `Cloud dimuat (${cloudItems.length} draft)`;
-      } catch (err) {
-        el.syncStatus.textContent = `Gagal memuat cloud: ${err.message}`;
-      }
-    }
-
-    function applyPickedFile(file, isRelink) {
-      if (!file) return;
-      if (isRelink && state.sourceMedia && state.sourceMedia.name && file.name !== state.sourceMedia.name) {
-        const ok = confirm(`Nama file "${file.name}" berbeda dengan "${state.sourceMedia.name}". Tetap cocokkan?`);
-        if (!ok) return;
-      }
-      state.sourceMedia = {
-        name: file.name,
-        size: file.size || 0,
-        lastModified: file.lastModified || 0,
-        missing: false
-      };
-      renderTimelineAndPreview();
-      saveAndSyncDraft();
-    }
-
-    el.inputSourceVideo.addEventListener("change", (e) => applyPickedFile(e.target.files?.[0], false));
-    el.inputRelinkFile.addEventListener("change", (e) => applyPickedFile(e.target.files?.[0], true));
-
-    el.btnStepBack1s.addEventListener("click", () => {
-      setPlaying(false);
-      stepPlayhead(-1);
-    });
-
-    el.btnStepForward1s.addEventListener("click", () => {
-      setPlaying(false);
-      stepPlayhead(1);
-    });
-
-    el.btnResetPlayhead.addEventListener("click", () => {
-      setPlaying(false);
-      state.playheadSec = 0;
-      renderTimelineAndPreview();
-    });
-
-    el.btnPlayToggle.addEventListener("click", () => {
-      setPlaying(!state.isPlaying);
-    });
-
-    el.trackBar.addEventListener("click", (e) => {
-      const rect = el.trackBar.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      setPlaying(false);
-      state.playheadSec = Number((ratio * state.durationSec).toFixed(1));
-      renderTimelineAndPreview();
-    });
-
-    el.projectDuration.addEventListener("input", renderTimelineAndPreview);
-    el.transitionSelect.addEventListener("change", renderTimelineAndPreview);
-    el.audioMetaInput.addEventListener("input", renderTimelineAndPreview);
-    el.btnSaveDraft.addEventListener("click", saveAndSyncDraft);
-    el.btnPullDrafts.addEventListener("click", pullCloudDrafts);
-
-    el.btnGoogleLogin.addEventListener("click", async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
-          await signInWithRedirect(auth, provider);
-        } else {
-          el.syncStatus.textContent = `Login gagal: ${err.message}`;
-        }
-      }
-    });
-
-    el.btnLogout.addEventListener("click", async () => {
-      await signOut(auth);
-    });
-
-    getRedirectResult(auth).catch(() => {});
-
-    onAuthStateChanged(auth, async (user) => {
-      state.user = user;
-      if (user) {
-        el.btnGoogleLogin.style.display = "none";
-        el.btnProfileMenu.style.display = "inline-flex";
-        el.btnLogout.style.display = "inline-flex";
-        const name = user.displayName || user.email || "Akun Google";
-        el.userLabel.textContent = name;
-        if (user.photoURL) {
-          el.userAvatar.innerHTML = `<img src="${user.photoURL}" alt="Profil" referrerpolicy="no-referrer" />`;
-        } else {
-          el.userAvatar.textContent = (name[0] || "U").toUpperCase();
-        }
-        el.syncStatus.textContent = `Terhubung: ${user.email || user.uid}`;
-        await pullCloudDrafts();
-      } else {
-        el.btnGoogleLogin.style.display = "inline-flex";
-        el.btnProfileMenu.style.display = "none";
-        el.btnLogout.style.display = "none";
-        el.userAvatar.textContent = "U";
-        el.syncStatus.textContent = "Belum login";
-      }
-    });
-
-    loadLocalDrafts();
-    renderDrafts();
-    renderTimelineAndPreview();
-  </script>
-</body>
-</html>
-none;height:27vh;min-height:130px;padding:4px}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171a21">
+<title>CutPro Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1014;--panel:#171a21;--panel2:#1f232c;--line:#2c313c;--fg:#e9ecf2;--mut:#98a1b2;--acc:#2fd3c6;--accfg:#06201e;--red:#ff4d5a;--v:#3d6fd1;--t:#b9721f;--a:#2a8c62;--m:#7b52b8}
+html,body{height:100%}
+html{background:var(--panel)}
+body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+button:hover,.btn:hover{border-color:var(--mut)}
+button:disabled,button.dim{opacity:.4}
+button,.btn,select,label.check{touch-action:manipulation}
+button:active{transform:scale(.94);filter:brightness(1.35)}
+button{user-select:none;-webkit-user-select:none}
+button.on{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
+button.dng{color:var(--red)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[type=text],input[type=number],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:100%;min-height:30px}
+textarea{resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:28px}
+input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);background:none;border-radius:6px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+#app{height:100%;display:grid;grid-template-columns:270px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) 300px;grid-template-areas:"top top top" "left mon right" "tl tl tl";gap:1px;background:var(--line);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#top{grid-area:top;background:var(--panel);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 16px}
+#top b{font-size:15px;margin-right:6px}
+#saveState{color:var(--mut);font-size:11px;margin-right:auto}
+.col{background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+#left{grid-area:left}#right{grid-area:right}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;min-height:38px;color:var(--mut)}
+.tabs button.act{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+#mtabs{display:none}
+.pane{display:none;padding:10px 12px;overflow:auto;flex:1;min-height:0}
+.pane.act{display:block}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 0 6px;font-weight:600}
+h3:first-child{margin-top:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.f{margin:6px 0}
+.f label{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.f label output{color:var(--fg);font-variant-numeric:tabular-nums}
+.check{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer;min-height:30px}
+.note{color:var(--mut);font-size:12px;margin:6px 0}
+.media{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:6px;padding:5px;margin:5px 0}
+.media .th{width:52px;height:34px;border-radius:4px;background:var(--bg);object-fit:cover;display:grid;place-items:center;flex:none;font-size:10px;color:var(--mut)}
+.media .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media small{display:block;color:var(--mut)}
+#mon{grid-area:mon;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+#stageWrap{flex:1;min-height:0;display:grid;place-items:center;padding:8px;overflow:hidden}
+#stage{position:relative;background:#000;box-shadow:0 0 0 1px var(--line)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#ov{touch-action:none;cursor:move}
+#seek{margin:0 12px;width:calc(100% - 24px);flex:none}
+#transport{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;padding:4px 8px 8px}
+#tc{font:600 14px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--acc);margin-right:6px}
+#transport select{width:auto}
+#tl{grid-area:tl;background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+#tools{display:flex;gap:5px;padding:5px 8px;overflow-x:auto;flex:none;align-items:center;border-bottom:1px solid var(--line)}
+#tools>*{flex:none}
+#tools input[type=range]{width:110px}
+#quick{display:flex;gap:5px}
+#quick i{font-style:normal}
+#projBtns{display:contents}
+#bMenu,.closeD{display:none}
+#scroll{flex:1;min-height:0;min-width:0;overflow:auto;display:flex;align-items:flex-start;overscroll-behavior:contain;position:relative}
+#heads{width:100px;flex:none;position:sticky;left:0;z-index:7;background:var(--panel);border-right:1px solid var(--line)}
+.corner{height:32px;position:sticky;top:0;z-index:2;background:var(--panel2);border-bottom:1px solid var(--line)}
+.head{height:52px;border-bottom:1px solid var(--line);padding:3px 5px;display:flex;flex-direction:column;gap:2px}
+.head span{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden}
+.head div{display:flex;gap:3px}
+.head button{min-height:26px;min-width:0;padding:0 2px;font-size:11px;flex:1}
+#inner{position:relative;flex:none;margin-left:16px;touch-action:none}
+#ruler,#lanes,.lane,.clip,#phHandle{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ruler{height:32px;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line);cursor:ew-resize;background:var(--panel2)}
+#ticks{position:absolute;inset:0;pointer-events:none}
+#ruler i{position:absolute;bottom:0;width:1px;height:8px;background:var(--mut)}
+#ruler span{position:absolute;left:3px;bottom:9px;font-size:10px;color:var(--mut);white-space:nowrap}
+#phHandle{position:absolute;top:0;width:44px;height:32px;margin-left:-22px;cursor:grab;z-index:6}
+#phHandle::before{content:"";position:absolute;left:11px;top:2px;width:22px;height:30px;background:var(--red);border:2px solid #fff;border-radius:5px 5px 11px 11px}
+.lane{height:52px;position:relative;border-bottom:1px solid var(--line)}
+.clip{position:absolute;top:3px;bottom:3px;border-radius:5px;overflow:hidden;cursor:grab;border:1px solid rgba(255,255,255,.25);min-width:6px}
+.clip.sel{outline:2px solid #fff;outline-offset:-1px;z-index:2}
+.clip b{position:absolute;left:12px;top:3px;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
+.clip canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.6}
+.clip u{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;display:none;background:#fff9}
+.clip.sel u{display:block}
+.clip u.l{left:0}.clip u.r{right:0}
+.V1 .clip{background:var(--v)}.T1 .clip{background:var(--t)}.A1 .clip{background:var(--a)}.A2 .clip{background:var(--m)}.S1 .clip{background:#b0487a}.FX .clip{background:#a39122}
+.tx{position:absolute;bottom:0;width:30px;height:28px;margin-left:-15px;z-index:3;min-height:0;min-width:0;padding:0;border-radius:8px;background:var(--bg);border-color:#fff;font-size:14px}
+.tx.has{background:var(--acc);color:var(--accfg)}
+.sfx{display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:6px;padding:5px 6px;margin:5px 0}
+.sfx span{flex:1;min-width:0}.sfx small{display:block;color:var(--mut)}
+#ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:5;pointer-events:none}
+.fxtabs{display:flex;gap:4px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}
+.fxtabs button{flex:1;padding:0 4px;white-space:normal;line-height:1.15}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.chips button{white-space:normal;line-height:1.2;padding:3px}
+#aiLog{margin:6px 0;padding-left:18px}
+#aiLog li{margin:3px 0;overflow-wrap:anywhere}
+#modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:30;padding:16px}
+#modal>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(420px,100%);max-height:90%;overflow:auto}
+#modal video{width:100%;max-height:45vh;background:#000}
+progress{width:100%;accent-color:var(--acc);height:12px}
+#toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:40;max-width:90%;text-align:center;pointer-events:none}
+.stk{font-size:24px;min-height:44px}
+@media(min-width:961px){#app{grid-template-rows:auto minmax(0,1fr) clamp(240px,40%,320px)}#quick span{margin-left:1px}}
+@media(max-width:960px){
+ #app{display:flex;flex-direction:column;position:relative;overflow:hidden}
+ button,.btn,select,input[type=text],input[type=number],input[type=password]{min-height:40px;min-width:40px}
+ input[type=range]{min-height:40px}input[type=checkbox]{width:24px;height:24px}
+ #top{order:0;flex:none;padding:4px 16px;gap:4px;position:relative;z-index:20}
+ #saveState{font-size:10px}
+ #bMenu{display:inline-flex}
+ #projBtns{display:none;position:absolute;right:12px;top:100%;flex-direction:column;gap:6px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+ #projBtns.open{display:flex}
+ #mon{order:1;flex:none}
+ #stageWrap{flex:none;height:27vh;min-height:130px;padding:4px}
  #seek{display:none}
  #transport{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:2px 8px 4px}
  #transport>*{flex:none}
  #bPlay{display:none}
- #tc{order:-2;margin-right:0;font-size:13px}#ratio{order:-1}
+ #nudge{order:-2}#nudge #tc{font-size:13px}#ratio{order:-1}
  #toast{bottom:auto;top:56px}
  #tl{order:2;flex:1 1 0}
  #tools{padding:3px 8px}
@@ -848,6 +186,24 @@ none;height:27vh;min-height:130px;padding:4px}
 .mix{margin:10px 0}.mix .row{justify-content:space-between}
 @media(max-width:960px){#pname{flex:1;width:0;min-width:0}#saveState{display:none}#top{flex-wrap:nowrap}}
 @media(min-width:600px){.tools{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#nudge{display:flex;align-items:center;gap:2px;background:#ffffff10;border:1px solid var(--line);border-radius:10px;padding:2px}
+#nudge button{border:0;background:transparent;min-width:44px;font-weight:700;touch-action:none;-webkit-touch-callout:none}
+#nudge #tc{margin:0;min-width:8.4ch;text-align:center}
+#dragInfo{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:11px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;z-index:3}
+#missingBar{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#5b3a06;color:#ffe2ad;padding:4px 10px;font-size:12px}
+#missingBar button{background:#ffb545;border-color:#ffb545;color:#2a1a00;font-weight:700}
+.clip.missing{background:repeating-linear-gradient(45deg,#8a3b12,#8a3b12 8px,#6b2c0c 8px,#6b2c0c 16px)!important;border:1px dashed #ffc46b}
+.clip.locked{cursor:default;opacity:.75}
+.clip em{position:absolute;left:12px;bottom:2px;font-size:10px;font-style:normal;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
+.A1 .clip,.A2 .clip,.FX .clip{touch-action:none}
+.badge{display:inline-block;background:#ffb545;color:#2a1a00;border-radius:4px;padding:0 5px;font-size:10px;font-weight:700}
+.miss{background:var(--panel2);border-radius:8px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
+.miss small{display:block;color:var(--mut);margin-bottom:4px}
+.brandRow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.brandRow .brand{margin:0}
+#bAccount{width:44px;height:44px;border-radius:50%;padding:0;overflow:hidden;flex:none}
+#bAccount.in{border:2px solid var(--acc)}
+#bAccount img,#bAccount svg{width:100%;height:100%;object-fit:cover}
+#bAccount svg{width:24px;height:24px}
 </style>
 </head>
 <body>
@@ -902,10 +258,11 @@ none;height:27vh;min-height:130px;padding:4px}
 </div>
 
 <main id="mon">
- <div id="stageWrap"><div id="stage"><canvas id="cv"></canvas><canvas id="ov"></canvas></div><div id="emptyHint" hidden><button class="pri" id="bEmpty">＋ Impor media</button></div></div>
+ <div id="missingBar" hidden><span id="missingText"></span><button id="bRelink">Relink</button></div>
+ <div id="stageWrap"><div id="dragInfo" hidden></div><div id="stage"><canvas id="cv"></canvas><canvas id="ov"></canvas></div><div id="emptyHint" hidden><button class="pri" id="bEmpty">＋ Impor media</button></div></div>
  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi putar">
  <div id="transport">
-  <span id="tc">00:00.00</span>
+  <div id="nudge" role="group" aria-label="Geser playhead 1 detik"><button id="bM1" aria-label="Mundur 1 detik">‹ 1s</button><span id="tc">00:00.00</span><button id="bP1" aria-label="Maju 1 detik">1s ›</button></div>
   <button id="bStart" title="Ke awal">⏮</button>
   <button id="bBack" title="Mundur 1 frame">◀︎｜</button>
   <button id="bPlay" class="pri" title="Play/Pause (Spasi)" style="min-width:64px">▶︎ Play</button>
@@ -930,6 +287,8 @@ none;height:27vh;min-height:130px;padding:4px}
  </div>
   <button id="bTrimL" title="Buang bagian sebelum playhead">⇤ Trim awal</button>
   <button id="bTrimR" title="Buang bagian setelah playhead">Trim akhir ⇥</button>
+  <button id="bSnap">⌖ Snap</button>
+  <button id="bLock">🔒 Kunci</button>
   <button id="bMix">🔊 Volume</button>
   <button id="bDup">⧉ Duplicate</button>
   <button id="bDel" class="dng" title="Delete">🗑 Hapus</button>
@@ -949,6 +308,7 @@ none;height:27vh;min-height:130px;padding:4px}
  <section class="pane" id="pSet">
   <h3>Preview</h3>
   <div class="f"><label for="pRes">Resolusi preview (sisi pendek)</label><select id="pRes"><option value="360">360p (ringan)</option><option value="540" selected>540p</option><option value="720">720p</option></select></div>
+  <label class="check"><input type="checkbox" id="keepCopy"> Simpan salinan media di HP ini (tidak diunggah ke akun)</label>
   <div class="f"><label for="imgDur">Durasi bawaan gambar (detik)</label><input type="number" id="imgDur" min="0.5" max="60" step="0.5" value="4"></div>
   <h3>Ekspor</h3>
   <div class="f"><label for="xRes">Resolusi</label><select id="xRes"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select></div>
@@ -965,10 +325,12 @@ none;height:27vh;min-height:130px;padding:4px}
 </div>
 </div>
 <input type="file" id="fMedia" multiple accept="video/*,audio/*,image/*" hidden>
+<input type="file" id="fRelink" multiple accept="video/*,audio/*,image/*" hidden>
+<input type="file" id="fOne" accept="video/*,audio/*,image/*" hidden>
 <input type="file" id="fProj" accept=".json,application/json,text/plain,application/octet-stream" hidden>
 <div id="home">
  <div id="homeBody"><div class="wrap">
-  <div class="brand">CutPro <span>Studio</span></div>
+  <div class="brandRow"><div class="brand">CutPro <span>Studio</span></div><button id="bAccount" aria-label="Akun"></button></div>
   <div data-view="beranda"><button class="pri" id="bNew"><i>＋</i>Video baru</button></div>
   <div data-view="beranda alat"><div class="tools">
    <button data-tool="ai"><i>✨</i>AI Auto-Edit</button><button data-tool="short"><i>📱</i>Video 9:16</button><button data-tool="text"><i>🔤</i>Teks &amp; Stiker</button>
@@ -977,7 +339,7 @@ none;height:27vh;min-height:130px;padding:4px}
   <div data-view="beranda proyek"><div class="sec"><b>Proyek</b><span class="note" id="pcount"></span></div><div id="plist"></div></div>
   <div data-view="bantuan"><h3>Cara mulai</h3><p class="note">Tekan Video baru, pilih video atau foto, susun di timeline, lalu tekan Export.</p>
    <h3>Gerakan sentuh</h3><p class="note">Geser ruler atau area kosong untuk memindahkan garis merah. Tap clip lalu geser untuk memindahkannya. Dua jari untuk zoom timeline.</p>
-   <h3>Penyimpanan</h3><p class="note">Proyek tersimpan otomatis di perangkat ini. Menghapus data aplikasi akan menghapus proyek.</p></div>
+   <h3>Penyimpanan</h3><p class="note">Proyek tersimpan otomatis di perangkat ini. Dengan login Google, susunan edit ikut tersinkron. File video dan audio tidak pernah diunggah.</p><h3>Missing File</h3><p class="note">Buka proyek, tekan Relink, lalu pilih file aslinya. Edit kamu tetap utuh.</p></div>
  </div></div>
  <nav id="hnav"><button data-nav="beranda"><i>✂️</i>Beranda</button><button data-nav="proyek"><i>🗂</i>Proyek</button><button data-nav="alat"><i>🧰</i>Alat</button><button data-nav="bantuan"><i>❔</i>Bantuan</button></nav>
 </div>
@@ -986,6 +348,19 @@ none;height:27vh;min-height:130px;padding:4px}
 
 <script>
 "use strict";
+/* ====== KONFIGURASI AKUN ======
+   Terhubung ke proyek Firebase cutpro-studio dan Google Web Client ID resmi.
+   Jangan pernah menaruh client secret di sini. */
+const CUTPRO_CONFIG={
+  googleWebClientId:'156035608189-ok5e5shkratlm6k5k7hjjgl53aet5vr2.apps.googleusercontent.com',
+  firebase:{
+    apiKey:'AIzaSyBl3XajammSMwGhAwNSw7w5xQ9rL1Ne7ao',
+    authDomain:'cutpro-studio.firebaseapp.com',
+    projectId:'cutpro-studio',
+    appId:'1:274783332217:web:3e1fa2e990d38464ebb1a8'
+  }
+};
+const FIREBASE_SDK='https://www.gstatic.com/firebasejs/12.19.0/';  // Firebase Web SDK resmi
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -997,7 +372,7 @@ const isMobile=()=>matchMedia('(max-width:960px)').matches;
 
 /* ---------- state ---------- */
 let P, t=0, sel=null, playing=false, exporting=null;
-const S={imgdur:4,ripple:false,loop:false,safe:false,speed:1,pps:50,pres:540,xres:720,xfps:30,xq:1,xfmt:'auto'};
+const S={keepCopy:true,snap:true,imgdur:4,ripple:false,loop:false,safe:false,speed:1,pps:50,pres:540,xres:720,xfps:30,xq:1,xfmt:'auto'};
 const RT={};               // runtime media: id -> {url,blob,peaks,img,hasAudio,thumb}
 const POOL={};             // media elements: track|mediaId -> {el,gain}
 let undoStack=[], redoStack=[], snap='', aiBackup=null;
@@ -1006,7 +381,7 @@ function baseClip(o){return Object.assign({id:uid(),track:'V1',type:'scene',medi
  x:0,y:0,scale:100,rot:0,opacity:100,kf:false,end:{x:0,y:0,scale:115,rot:0,opacity:100},fit:'cover',
  bright:100,contrast:100,sat:100,blur:0,look:'normal',trans:'none',tdur:0.5,
  text:'',size:72,color:'#ffffff',bgOn:false,bgColor:'#000000',bgAlpha:60,stroke:'#000000',strokeW:6,
- tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
+ locked:false,tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
 function textPreset(k){return {title:{name:'Judul',text:'JUDUL VIDEO',size:110,y:-6,trans:'both'},
  sub:{name:'Subtitle',text:'Tulis subtitle di sini',size:56,y:30,bgOn:true,strokeW:0},
  lower:{name:'Lower third',text:'Pencinta Game Amin',size:52,x:-12,y:26,bgOn:true,bgColor:'#0f766e',bgAlpha:90,strokeW:0,trans:'in'},
@@ -1015,11 +390,14 @@ function newProject(){return {v:1,ratio:'16:9',media:[],tracks:Object.fromEntrie
 /* ---------- history & storage ---------- */
 let saveTimer=0,curId=null,curName='';
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){localStorage.setItem(k,JSON.stringify(v))},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const index=()=>{const l=store.get('cutpro.projects');return Array.isArray(l)?l:[]};
+let acct=store.get('cutpro.session');if(!acct||!acct.uid)acct=null;
+const K=name=>acct?'cutpro.u.'+acct.uid+'.'+name:'cutpro.'+name;
+const index=()=>{const l=store.get(K('projects'));return Array.isArray(l)?l:[]};
 function save(){clearTimeout(saveTimer);try{store.set('cutpro.settings',S);
   if(curId){const list=index(),old=list.find(x=>x.id===curId),used=P.clips.length||P.media.length;
-   if(used||old){store.set('cutpro.p.'+curId,{p:P});const item={id:curId,name:curName,updated:Date.now(),dur:duration(),ratio:P.ratio,thumb:old&&old.thumb||''};
-    store.set('cutpro.projects',[item,...list.filter(x=>x.id!==curId)])}}
+   if(used||old){const prev=store.get(K('p.'+curId)),same=old&&prev&&old.name===curName&&JSON.stringify(prev.p)===JSON.stringify(P);
+    if(!same){store.set(K('p.'+curId),{p:P});const item={id:curId,name:curName,updated:Date.now(),synced:old&&old.synced||0,dur:duration(),ratio:P.ratio,thumb:old&&old.thumb||''};
+     store.set(K('projects'),[item,...list.filter(x=>x.id!==curId)])}}}
   $('#saveState').textContent='Tersimpan '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}catch(e){$('#saveState').textContent='Penyimpanan penuh atau tidak tersedia';toast('Gagal menyimpan proyek: penyimpanan penuh atau diblokir')}}
 function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(save,400)}
 function commit(){const n=JSON.stringify(P);if(n!==snap){undoStack.push(snap);if(undoStack.length>80)undoStack.shift();redoStack=[];snap=n;saveSoon()}renderAll()}
@@ -1056,22 +434,61 @@ async function attach(m,blob){const url=URL.createObjectURL(blob);const r=RT[m.i
  return m}
 function kindOf(f){if(/^video\//.test(f.type)||/\.(mp4|webm|mov|mkv|3gp|m4v)$/i.test(f.name))return'video';if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name))return'image';if(/^audio\//.test(f.type)||/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name))return'audio';return null}
 let importing=false;
-async function addFiles(files){if(!files.length)return;if(exporting)return toast('Tunggu ekspor selesai dulu');if(importing)return toast('Impor sebelumnya masih berjalan');importing=true;toast('Membaca '+files.length+' file…');let ok=0;for(const f of files){const kind=kindOf(f);if(!kind){toast('Format tidak didukung: '+f.name);continue}
-  const lost=P.media.find(m=>m.name===f.name&&m.size===f.size&&!RT[m.id]);
-  const m=lost||{id:uid(),name:f.name,kind,size:f.size,duration:kind==='image'?S.imgdur:0};
-  try{await attach(m,f)}catch(e){delete RT[m.id];toast('Gagal membaca '+f.name+' (codec tidak didukung browser ini)');continue}
-  idbDo('readwrite',s=>s.put(f,m.id));
-  if(!lost){P.media.push(m);if($('#autoAdd').checked)addMediaClip(m,false)}ok++}
- importing=false;if(ok){commit();toast(ok+' file siap di Media Bin')}}
+const isMissing=m=>!m.synth&&!m.sfx&&!RT[m.id];
+const missingMedia=()=>P.media.filter(isMissing);
+const probes=new Map();
+async function probeDuration(f,kind){if(kind==='image')return 0;if(!probes.has(f)){const url=URL.createObjectURL(f);try{const el=await loadEl(kind,url);probes.set(f,isFinite(el.duration)?el.duration:0);el.removeAttribute('src');el.load()}catch(e){probes.set(f,0)}finally{URL.revokeObjectURL(url)}}return probes.get(f)}
+async function matchMissing(f,kind){const list=missingMedia().filter(m=>m.kind===kind),name=f.name.toLowerCase();
+ let hit=list.filter(m=>m.name.toLowerCase()===name&&m.size===f.size);
+ if(!hit.length&&kind!=='image'){const same=list.filter(m=>m.name.toLowerCase()===name);if(same.length){const d=await probeDuration(f,kind);hit=same.filter(m=>d&&Math.abs(m.duration-d)<.5)}}
+ return hit}
+async function connect(m,f){await attach(m,f);m.size=f.size;m.lastModified=f.lastModified||0;m.mime=f.type||m.mime||'';
+ if(S.keepCopy){const ok=await idbDo('readwrite',o=>o.put(f,m.id));if(ok===null)toast('Ruang HP penuh: salinan media tidak disimpan')}}
+async function addFiles(files,relinkOnly){if(!files.length)return;if(exporting)return toast('Tunggu ekspor selesai dulu');if(importing)return toast('Impor sebelumnya masih berjalan');importing=true;toast('Membaca '+files.length+' file…');
+ const mine=P;let added=0,linked=0,skipped=0;
+ try{for(const f of files){if(P!==mine)break;const kind=kindOf(f);if(!kind){toast('Format tidak didukung: '+f.name);continue}
+   const hits=await matchMissing(f,kind);
+   if(hits.length){for(const m of hits){const oldDur=m.duration;try{await connect(m,f);linked++}catch(e){delete RT[m.id];m.duration=oldDur;toast('Gagal membaca '+f.name)}}continue}
+   if(relinkOnly){skipped++;continue}
+   const m={id:uid(),name:f.name,kind,size:f.size,lastModified:f.lastModified||0,mime:f.type||'',duration:kind==='image'?S.imgdur:0};
+   try{await connect(m,f)}catch(e){delete RT[m.id];toast('Gagal membaca '+f.name+' (codec tidak didukung perangkat ini)');continue}
+   P.media.push(m);if($('#autoAdd').checked)addMediaClip(m,false);added++}
+ }finally{importing=false;probes.clear()}
+ if(P!==mine)return;
+ if(linked||added){commit();seek(t)}
+ const left=missingMedia().length;
+ if(linked)toast(linked+' file tersambung kembali'+(left?', '+left+' masih hilang':'. Proyek normal.'));
+ else if(added)toast(added+' file siap di Media Bin');
+ else if(skipped)toast('Tidak ada yang cocok. Gunakan "Pilih pengganti" untuk file dengan nama lain.')}
+async function relocate(id,f){const m=P.media.find(x=>x.id===id);if(!m||!f||busy())return;const kind=kindOf(f);
+ if(kind!==m.kind)return toast('Jenis file harus sama ('+m.kind+')');
+ const before={...m};
+ try{await connect(m,f)}catch(e){delete RT[m.id];Object.assign(m,before);return toast('Gagal membaca '+f.name)}
+ m.name=f.name;P.clips.forEach(c=>{if(c.mediaId===m.id&&c.name===before.name)c.name=m.name});
+ const short=m.kind!=='image'&&P.clips.some(c=>c.mediaId===m.id&&!c.loop&&c.offset+c.dur*c.speed>m.duration+.1);
+ commit();seek(t);toast(short?'Tersambung. File baru lebih pendek: ujung klip menahan frame terakhir.':'File pengganti tersambung')}
+async function rescan(){const mine=P;if(!missingMedia().length)return 0;const keys=new Set(await idbDo('readonly',o=>o.getAllKeys())||[]),known=[];
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))known.push(...((store.get(k)||{}).p||{media:[]}).media)}}catch(e){}
+ let n=0;for(const m of missingMedia()){const twin=known.find(x=>x.id!==m.id&&keys.has(x.id)&&x.kind===m.kind&&x.name===m.name&&x.size===m.size);if(!twin)continue;
+  const blob=await idbDo('readonly',o=>o.get(twin.id));if(P!==mine)return n;if(!blob)continue;try{await attach(m,blob);await idbDo('readwrite',o=>o.put(blob,m.id));n++}catch(e){delete RT[m.id]}}
+ return n}
+function openRelink(){const list=missingMedia();if(!list.length){closeModal();return toast('Semua file sudah tersambung')}
+ modal(`<h3>Missing File (${list.length})</h3><p class="note">Pilih file aslinya. Nama dan ukuran yang cocok tersambung otomatis. Susunan edit tidak berubah.</p><div class="row"><button class="pri" id="rAuto">Pilih file (auto-match)</button><button id="rScan">Pindai ulang</button></div>`
+  +list.map(m=>`<div class="miss"><b>${esc(m.name)}</b><small>${esc(m.kind)} · ${(m.size/1e6).toFixed(1)} MB${m.kind==='image'?'':' · '+fmt(m.duration)}</small><button data-one="${esc(m.id)}">Pilih pengganti</button></div>`).join('')+'<button id="mNo">Tutup</button>');
+ $('#rAuto').onclick=()=>$('#fRelink').click();
+ $('#rScan').onclick=async()=>{const n=await rescan();if(n){commit();seek(t)}openRelink();toast(n?n+' file ditemukan':'Tidak ada salinan yang cocok di aplikasi. Pilih file dari HP.')};
+ $$('[data-one]').forEach(b=>b.onclick=()=>{$('#fOne').dataset.id=b.dataset.one;$('#fOne').click()});
+ $('#mNo').onclick=closeModal}
+function renderMissing(){const n=$('#home').hidden?missingMedia().length:0;$('#missingBar').hidden=!n||restoring;if(n)$('#missingText').textContent='⚠ '+n+' Missing File. Edit kamu tetap aman.'}
 const trackEnd=tr=>P.clips.reduce((a,c)=>c.track===tr?Math.max(a,c.start+c.dur):a,0);
 const duration=()=>P.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0);
 function addClip(c){P.clips.push(c);resolve(c.track,c);sel=c.id;return c}
 function addMediaClip(m,doCommit=true){const tr=m.kind==='audio'?'A1':'V1';addClip(baseClip({track:tr,type:m.kind,mediaId:m.id,name:m.name,start:trackEnd(tr),dur:(m.kind==='image'?S.imgdur:m.duration)||4}));if(doCommit)commit()}
-/* keep a track free of overlaps; the moved clip keeps priority */
-function resolve(track,moved){if(track==='FX')return; /* effects may overlap */
- const list=P.clips.filter(c=>c.track===track).sort((a,b)=>{const am=a===moved?a.start:a.start+a.dur/2,bm=b===moved?b.start:b.start+b.dur/2;return am-bm});
- let end=0;for(const c of list){if(c.start<end-1e-6)c.start=end;end=c.start+c.dur}}
-function closeGaps(track){let end=0;P.clips.filter(c=>c.track===track).sort((a,b)=>a.start-b.start).forEach(c=>{c.start=end;end+=c.dur})}
+function packTrack(list,gapless){const fixed=list.filter(c=>c.locked).sort((a,b)=>a.start-b.start);let end=0;
+ for(const c of list.filter(c=>!c.locked)){let s=gapless?end:Math.max(c.start,end);for(const f of fixed)if(s<f.start+f.dur-1e-6&&s+c.dur>f.start+1e-6)s=f.start+f.dur;c.start=s;end=s+c.dur}}
+function resolve(track,moved){if(!['V1','T1','S1'].includes(track))return;
+ const mid=c=>c===moved?c.start:c.start+c.dur/2;packTrack(P.clips.filter(c=>c.track===track).sort((a,b)=>mid(a)-mid(b)))}
+function closeGaps(track){packTrack(P.clips.filter(c=>c.track===track).sort((a,b)=>a.start-b.start),true)}
 function renderBin(){const b=$('#bin');b.innerHTML=P.media.length?'':'<p class="note">Media Bin kosong. Scene contoh sudah ada di timeline sampai Anda mengunggah file sendiri.</p>';
  for(const m of P.media){if(m.sfx)continue;const r=RT[m.id],d=document.createElement('div');d.className='media';
   d.innerHTML=(r&&r.thumb?`<img class="th" src="${r.thumb}" alt="">`:`<span class="th">${m.kind==='audio'?'♪':m.kind}</span>`)+`<span class="n">${esc(m.name)}<small>${r?(m.kind==='image'?'Gambar':fmt(m.duration)):'Hilang, unggah ulang'}</small></span><button title="Tambah ke timeline">＋</button><button class="dng" title="Hapus dari bin">✕</button>`;
@@ -1093,18 +510,22 @@ async function makeSynth(mood){const cfg={energetic:{bpm:124,root:[57,53,60,55],
   tone(r-24,at,beat*4,.18,'sine',.05);
   for(let b=0;b<4;b++){const bt=at+b*beat;
    for(let k=0;k<cfg.kick;k++){const kt=bt+k*beat/2,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,kt);o.frequency.exponentialRampToValueAtTime(40,kt+.15);g.gain.setValueAtTime(k?.25:.55,kt);g.gain.exponentialRampToValueAtTime(.001,kt+.18);o.connect(g);g.connect(ac.destination);o.start(kt);o.stop(kt+.2)}
-   for(let h=0;h<cfg.hat;h++){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=6000;g.gain.value=.12;s.connect(f);f.connect(g);g.connect(ac.destination);s.start(bt+beat/2+h*beat/4)}
+   for(let h=0;h<cfg.hat;h++){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=6000;g.gain.value=.12;s.connect(f);f.connect(g);f.connect(ac.destination);s.start(bt+beat/2+h*beat/4)}
    for(let a=0;a<cfg.arp;a++)tone(r+12+[0,7,minor?3:4,12][(b*cfg.arp+a)%4],bt+a*beat/cfg.arp,beat/cfg.arp,.05,cfg.wave)}}
  const buf=await ac.startRendering();return{blob:wavBlob(buf),duration:len,peaks:peaksOf(buf)}}
 async function synthMedia(mood){let m=P.media.find(x=>x.synth===mood);if(m&&RT[m.id])return m;const s=await makeSynth(mood);
  if(!m){m={id:'synth-'+mood,name:'Backsound '+mood,kind:'audio',synth:mood,duration:s.duration,size:s.blob.size};P.media.push(m)}
  RT[m.id]={url:URL.createObjectURL(s.blob),blob:s.blob,peaks:s.peaks,hasAudio:true};return m}
-async function restoreMedia(){const mine=P;for(const m of mine.media){if(P!==mine)return;if(RT[m.id])continue;try{if(m.synth){await synthMedia(m.synth);continue}if(m.sfx){await sfxMedia(m.sfx);continue}const b=await idbDo('readonly',s=>s.get(m.id));if(b)await attach(m,b)}catch(e){delete RT[m.id]}}if(P!==mine)return;snap=JSON.stringify(P);renderAll();draw()}
+let restoring=false;
+async function restoreMedia(){const mine=P;restoring=true;renderMissing();
+ for(const m of mine.media){if(P!==mine)return;if(RT[m.id])continue;try{if(m.synth){await synthMedia(m.synth);continue}if(m.sfx){await sfxMedia(m.sfx);continue}const b=await idbDo('readonly',s=>s.get(m.id));if(b)await attach(m,b)}catch(e){delete RT[m.id]}}
+ if(P!==mine)return;await rescan();if(P!==mine)return;restoring=false;snap=JSON.stringify(P);renderAll();draw();
+ const n=missingMedia().length;if(n)toast(n+' Missing File. Tekan Relink untuk menyambungkan.')}
 
 /* ---------- audio engine ---------- */
 let AC=null,master=null,recDest=null;
 function initAudio(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{AC=new C();master=AC.createGain();master.connect(AC.destination)}catch(e){AC=null;return}}if(AC.state==='suspended')AC.resume()}
-function getPlayer(c){const r=RT[c.mediaId];if(!r||r.sfx||(c.type!=='video'&&c.type!=='audio'))return null;const k=c.track+'|'+c.mediaId+'|'+slotOf(c);let p=POOL[k];
+function getPlayer(c){const r=RT[c.mediaId];if(!r||r.sfx||(c.type!=='video'&&c.type!=='audio'))return null;const k=c.type==='audio'?'a|'+c.id:c.track+'|'+c.mediaId+'|'+slotOf(c);let p=POOL[k];
  if(!p||p.url!==r.url){if(p)freePlayer(k);const el=document.createElement(c.type);el.preload='auto';el.playsInline=true;el.src=r.url;el.muted=true;el.onseeked=el.onloadeddata=()=>{if(!playing)draw()};p=POOL[k]={el,url:r.url,gain:null}}
  if(AC&&!p.gain){try{const src=AC.createMediaElementSource(p.el);p.gain=AC.createGain();p.gain.gain.value=0;src.connect(p.gain);p.gain.connect(master);p.src=src}catch(e){p.gain=null}}
  return p}
@@ -1112,10 +533,9 @@ function freePlayer(k){const p=POOL[k];if(!p)return;p.el.pause();p.el.onseeked=p
 const active=(c,time)=>time>=c.start&&time<c.start+c.dur;
 const mediaOf=c=>P.media.find(x=>x.id===c.mediaId);
 function srcTime(c,time){const m=mediaOf(c);let s=c.offset+(time-c.start)*c.speed;const d=m&&m.duration;if(d){s=c.loop?((s%d)+d)%d:Math.min(s,d-.03)}return Math.max(0,s)}
-/* true while a clip is only holding its first or last frame */
 function isHeld(c,time){if(c.loop)return false;const m=mediaOf(c),s=c.offset+(time-c.start)*c.speed;return s<0||!!(m&&m.duration&&s>m.duration-.03)}
 
-/* ---------- transitions between adjacent V1 clips (stored on the incoming clip) ---------- */
+/* ---------- transitions between adjacent V1 clips ---------- */
 const TX={none:['Cut','Potong langsung','✂'],dissolve:['Fade','Pudar halus','◐'],slideL:['Slide Left','Geser ke kiri','⇠'],slideR:['Slide Right','Geser ke kanan','⇢'],
  zoomIn:['Zoom','Perbesar halus','⊕'],dipBlack:['Dip to Black','Gelap sejenak','●'],zoomOut:['Zoom Out','Perkecil halus','⊖'],flash:['Flash White','Kilat putih','✦'],glitch:['Glitch','RGB shift','▚'],blur:['Blur Wipe','Sapuan buram','≋']};
 let joinCache=null,joinKey='';
@@ -1127,7 +547,6 @@ function joins(){const v=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b
   sl=j&&j.d&&prev.mediaId===b.mediaId?1-sl:adj?sl:0;slot[b.id]=sl;prev=b}
  return joinCache={v,list,slot,inn,out}}
 const slotOf=c=>c.track==='V1'?joins().slot[c.id]||0:0;
-/* a clip with a transition stays on screen half the transition longer on that side */
 function inWindow(c,time){if(c.track!=='V1')return active(c,time);const J=joins(),i=J.inn[c.id],o=J.out[c.id];return time>=c.start-(i?i.d/2:0)&&time<c.start+c.dur+(o?o.d/2:0)}
 function txGain(c,time){if(c.track!=='V1')return 1;const J=joins(),i=J.inn[c.id],o=J.out[c.id];let g=1;if(i)g*=clamp((time-i.cut)/i.d+.5,0,1);if(o)g*=1-clamp((time-o.cut)/o.d+.5,0,1);return g}
 
@@ -1152,7 +571,6 @@ async function sfxMedia(name){const id='sfx-'+name,buf=await renderSfx(name);let
  RT[id]={sfx:true,buf,peaks:peaksOf(buf),hasAudio:true};return m}
 const sfxLive=new Map();
 function stopSfx(){for(const n of sfxLive.values()){try{n.src.stop()}catch(e){}n.gain.disconnect()}sfxLive.clear()}
-/* effects are scheduled on the audio clock, slightly ahead, so short sounds are never missed */
 function syncSfx(){if(!playing||!AC){stopSfx();return}const rate=exporting?1:S.speed;
  for(const c of P.clips){const r=RT[c.mediaId];if(!r||!r.sfx)continue;const lead=(c.start-t)/rate,into=Math.max(0,t-c.start);
   if(lead>.15||into>=c.dur||P.tracks[c.track].mute){const n=sfxLive.get(c.id);if(n&&lead>.15){try{n.src.stop()}catch(e){}sfxLive.delete(c.id)}continue}
@@ -1174,8 +592,7 @@ function syncMedia(){const used=new Set(),live=playing||scrubbing;
   const seekTo=tol=>{if(!el.seeking&&Math.abs(el.currentTime-want)>tol)el.currentTime=want};
   if(live&&!held){const r=playing?rate:1;if(el.playbackRate!==r)el.playbackRate=r;seekTo(playing?.3*Math.max(1,rate):.12);if(el.paused&&!el.ended)el.play().catch(()=>{})}
   else{if(!el.paused)el.pause();seekTo(.02)}}
- for(const k in POOL){const p=POOL[k];if(!used.has(p)){if(!p.el.paused)p.el.pause();if(p.gain)p.gain.gain.value=0}}
- /* pre-seek the next clip so cuts and transitions stay clean */
+ for(const k in POOL){const p=POOL[k];if(k.startsWith('a|')&&!P.clips.some(c=>'a|'+c.id===k)){freePlayer(k);continue}if(!used.has(p)){if(!p.el.paused)p.el.pause();if(p.gain)p.gain.gain.value=0}}
  if(playing)for(const c of P.clips){if(c.start>t&&c.start-t<1.2&&!inWindow(c,t)){const p=getPlayer(c);if(p&&!used.has(p)&&p.el.paused&&!p.el.seeking&&Math.abs(p.el.currentTime-srcTime(c,c.start))>.1)p.el.currentTime=srcTime(c,c.start)}}
  syncSfx()}
 
@@ -1221,7 +638,7 @@ function drawVisual(c,time){const W=cv.width,H=cv.height,q=props(c,clamp(time,c.
  if(c.bright!==100||c.contrast!==100||c.sat!==100||c.blur||sep)cx.filter=f;
  if(c.type==='scene')drawScene(cx,W,H,c.scene,time-c.start+c.offset);
  else if(src&&sw){const s=(c.fit==='contain'?Math.min:Math.max)(W/sw,H/sh);cx.drawImage(src,-sw*s/2,-sh*s/2,sw*s,sh*s)}
- else{cx.fillStyle='#2a2f3a';cx.fillRect(-W/2,-H/2,W,H);cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${40*k}px sans-serif`;cx.fillText('Media hilang, unggah ulang',0,0)}
+ else{cx.fillStyle='#2a2f3a';cx.fillRect(-W/2,-H/2,W,H);cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${40*k}px sans-serif`;cx.fillText('Missing File: '+((mediaOf(c)||{}).name||'').slice(0,28),0,0)}
  cx.filter='none';if(c.look==='warm'||c.look==='cool'){cx.globalCompositeOperation='soft-light';cx.fillStyle=c.look==='warm'?'rgba(255,140,30,.45)':'rgba(30,120,255,.45)';cx.fillRect(-W/2,-H/2,W,H)}
  cx.restore()}
 function rgba(h,a){const n=parseInt(String(h).slice(1),16)||0;return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
@@ -1265,18 +682,21 @@ function renderHeads(){const h=$('#heads');h.innerHTML='<div class="corner"></di
 function renderTimeline(){measureView();const total=Math.max(duration()+5,viewW()/S.pps);$('#inner').style.width=total*S.pps+'px';
  const step=[.5,1,2,5,10,15,30,60,120,300,600].find(s=>s*S.pps>=55)||900;let r='';for(let s=0;s<=total;s+=step)r+=`<i style="left:${s*S.pps}px"><span>${Math.floor(s/60)}:${String(+(s%60).toFixed(1)).padStart(2,'0')}</span></i>`;$('#ticks').innerHTML=r;
  const L=$('#lanes');L.innerHTML='';for(const [id] of TRACKS){const lane=document.createElement('div');lane.className='lane '+id;
-  for(const c of P.clips.filter(x=>x.track===id)){const e=document.createElement('div');e.className='clip'+(c.id===sel?' sel':'');e.dataset.id=c.id;e.style.left=c.start*S.pps+'px';e.style.width=c.dur*S.pps+'px';
+  const own=P.clips.filter(x=>x.track===id),rows=new Map(),ends=[];
+  if(id[0]==='A'||id==='FX')for(const c of [...own].sort((a,b)=>a.start-b.start)){let r=ends.findIndex(v=>v<=c.start+.01);if(r<0)r=ends.length;ends[r]=c.start+c.dur;rows.set(c.id,r)}
+  for(const c of own){const e=document.createElement('div');const m=c.mediaId&&P.media.find(x=>x.id===c.mediaId),gone=m&&isMissing(m)&&!restoring;
+   e.className='clip'+(c.id===sel?' sel':'')+(gone?' missing':'')+(c.locked?' locked':'');
+   if(ends.length>1){e.style.top=rows.get(c.id)/ends.length*100+'%';e.style.height=100/ends.length+'%';e.style.bottom='auto'}e.dataset.id=c.id;e.style.left=c.start*S.pps+'px';e.style.width=c.dur*S.pps+'px';
    if(c.type==='audio')e.appendChild(waveform(c));
-   e.insertAdjacentHTML('beforeend',`<b>${esc(c.type==='text'?c.text:c.name)}</b><u class="l"></u><u class="r"></u>`);lane.appendChild(e)}
+   e.insertAdjacentHTML('beforeend',`<b>${c.locked?'🔒 ':''}${gone?'⚠ Missing File · ':c.type==='audio'?'⠿ ':''}${esc(c.type==='text'?c.text:c.name)}</b>${c.type==='audio'&&ends.length<2?`<em>${fmt(c.start)} · ${c.dur.toFixed(1)}s</em>`:''}${c.locked?'':'<u class="l"></u><u class="r"></u>'}`);lane.appendChild(e)}
   if(id==='V1')for(const j of joins().list){const m=document.createElement('button');m.className='tx'+(j.d?' has':'');m.dataset.tx=j.b.id;m.style.left=j.cut*S.pps+'px';m.textContent=TX[j.type][2];m.setAttribute('aria-label','Transisi: '+TX[j.type][0]);m.onclick=()=>openJoin(j.b.id);lane.appendChild(m)}
   L.appendChild(lane)}
- updateHead()}
+ renderMissing();updateHead()}
 function waveform(c){const w=Math.round(clamp(c.dur*S.pps,10,1500)),el=document.createElement('canvas');el.width=w;el.height=40;const g=el.getContext('2d'),pk=RT[c.mediaId]&&RT[c.mediaId].peaks,m=P.media.find(x=>x.id===c.mediaId);g.fillStyle='#fff';
  for(let x=0;x<w;x+=3){const time=c.start+x/w*c.dur;const a=pk&&m?pk[Math.floor(srcTime(c,time)/m.duration*(pk.length-1))]||0:.25+.2*Math.abs(Math.sin(x*.21)*Math.cos(x*.047));const h=Math.max(1,a*38);g.fillRect(x,20-h/2,2,h)}return el}
 const getSel=()=>P.clips.find(c=>c.id===sel);
 function select(id){sel=id;$$('.clip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));renderInspector()}
 const maxDur=c=>{const m=P.media.find(x=>x.id===c.mediaId);return(c.type==='video'||c.type==='audio')&&!c.loop&&m&&m.duration?Math.max(.1,(m.duration-c.offset)/c.speed):3600};
-/* one pointer gesture, captured on the element that received pointerdown */
 function drag(e,move,up){const el=e.currentTarget,id=e.pointerId;let done=false;try{el.setPointerCapture(id)}catch(_){}
  const mv=ev=>{if(ev.pointerId===id&&!done){ev.preventDefault();move(ev)}};
  const end=ev=>{if(done||(ev&&ev.pointerId!==id))return;done=true;el.removeEventListener('pointermove',mv);for(const n of['pointerup','pointercancel','lostpointercapture'])el.removeEventListener(n,end);up&&up(ev)};
@@ -1285,7 +705,6 @@ function drag(e,move,up){const el=e.currentTarget,id=e.pointerId;let done=false;
 let scrubbing=false,scrubTimer=0,cancelGesture=null;
 const timeAt=x=>(x-$('#inner').getBoundingClientRect().left)/S.pps;
 function scrubTo(v){scrubbing=true;clearTimeout(scrubTimer);seek(v);scrubTimer=setTimeout(()=>{scrubbing=false;syncMedia()},160)}
-/* keeps the timeline scrolling while a finger rests near either edge */
 function edgeScroll(apply){let x=null;const s=$('#scroll'),timer=setInterval(()=>{if(x===null)return;const r=s.getBoundingClientRect(),l=r.left+$('#heads').offsetWidth+24;
   const d=x>r.right-28?14:x<l&&s.scrollLeft>0?-14:0;if(d){s.scrollLeft+=d;apply(x)}},50);return{at:v=>{x=v;apply(v)},stop:()=>clearInterval(timer)}}
 function beginScrub(e){const was=playing;pause();initAudio();const es=edgeScroll(x=>scrubTo(timeAt(x)));scrubTo(timeAt(e.clientX));
@@ -1293,27 +712,31 @@ function beginScrub(e){const was=playing;pause();initAudio();const es=edgeScroll
 $('#ruler').addEventListener('pointerdown',e=>{if(exporting||e.button>0)return;e.preventDefault();beginScrub(e)});
 $('#lanes').addEventListener('pointerdown',e=>{if(exporting||e.button>0||e.target.closest('.tx'))return;e.preventDefault();
  const el=e.target.closest('.clip'),c=el&&P.clips.find(x=>x.id===el.dataset.id),touch=e.pointerType!=='mouse',x0=e.clientX,y0=e.clientY;
- if(!c||(touch&&sel!==c.id)){ /* tap: move playhead (and select). drag: scrub, or scroll the tracks vertically */
+ if(!c||c.locked||(touch&&sel!==c.id&&c.type!=='audio')){
   const was=playing,box=$('#scroll'),top0=box.scrollTop;let axis=null;pause();initAudio();const es=edgeScroll(x=>scrubTo(timeAt(x)));
   cancelGesture=drag(e,ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!axis&&Math.hypot(dx,dy)>8)axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
     if(axis==='x')es.at(ev.clientX);else if(axis==='y')box.scrollTop=top0-dy},
    ev=>{es.stop();cancelGesture=null;initAudio();if(ev&&ev.type==='pointerup'&&!axis){scrubTo(timeAt(x0));select(c?c.id:null)}if(was)play()});return}
+ const fresh=touch&&sel!==c.id,box=$('#scroll'),top0=box.scrollTop;let vertical=false;
  select(c.id);pause();initAudio();
  const mode=e.target.tagName==='U'?e.target.className:'move',o={...c};let moved=false;
- const oldEnd=o.start+o.dur,later=P.clips.filter(x=>x.track===c.track&&x!==c&&x.start>=oldEnd-.001).map(x=>[x,x.start]);
+ const oldEnd=o.start+o.dur,later=P.clips.filter(x=>x.track===c.track&&x!==c&&!x.locked&&x.start>=oldEnd-.001).map(x=>[x,x.start]);
  const startScroll=$('#scroll').scrollLeft;
- const es=edgeScroll(cx_=>{const dx=(cx_-x0+$('#scroll').scrollLeft-startScroll)/S.pps;if(Math.abs(cx_-x0)<5&&!moved)return;moved=true;
+ const es=edgeScroll(cx_=>{if(vertical)return;const dx=(cx_-x0+$('#scroll').scrollLeft-startScroll)/S.pps;if(Math.abs(cx_-x0)<5&&!moved)return;moved=true;
   if(mode==='move'){let s=Math.max(0,o.start+dx);const snaps=[0,t];P.clips.forEach(x=>{if(x!==c)snaps.push(x.start,x.start+x.dur)});
-    for(const p of snaps){if(Math.abs(s-p)<8/S.pps){s=p;break}if(Math.abs(s+c.dur-p)<8/S.pps){s=p-c.dur;break}}c.start=Math.max(0,s)}
+    let snapped=false;if(S.snap)for(const p of snaps){if(Math.abs(s-p)<8/S.pps){s=p;snapped=true;break}if(Math.abs(s+c.dur-p)<8/S.pps){s=p-c.dur;snapped=true;break}}c.start=Math.max(0,s);c._snap=snapped}
   else if(mode==='r'){c.dur=clamp(o.dur+dx,.1,maxDur(o));if(S.ripple)later.forEach(([x,s])=>x.start=Math.max(0,s+c.dur-o.dur))}
   else{const timed=o.type==='video'||o.type==='audio';let d=clamp(dx,Math.max(-o.start,timed?-o.offset/o.speed:-1e9),o.dur-.1);c.start=o.start+d;c.dur=o.dur-d;if(timed)c.offset=Math.max(0,o.offset+d*o.speed)}
-  el.style.left=c.start*S.pps+'px';el.style.width=c.dur*S.pps+'px';if(mode!=='move')draw()});
- let cancelled=false;const stop=drag(e,ev=>es.at(ev.clientX),ev=>{es.stop();cancelGesture=null;
+  el.style.left=c.start*S.pps+'px';el.style.width=c.dur*S.pps+'px';const info=$('#dragInfo');info.hidden=false;info.textContent=`Mulai ${fmt(c.start)} · Durasi ${fmt(c.dur)}${c._snap?' · ⌖ Snap':''}`;delete c._snap;
+  const em=el.querySelector('em');if(em)em.textContent=`${fmt(c.start)} · ${c.dur.toFixed(1)}s`;if(mode!=='move')draw()});
+ let cancelled=false;const stop=drag(e,ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;
+  if(fresh&&!moved&&!vertical&&Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx))vertical=true;
+  if(vertical)box.scrollTop=top0-dy;else es.at(ev.clientX)},ev=>{es.stop();cancelGesture=null;$('#dragInfo').hidden=true;
+  if(vertical)return;
   if(cancelled||(ev&&ev.type==='pointercancel')){Object.assign(c,o);later.forEach(([x,s])=>x.start=s);renderTimeline();return}
   if(!moved){scrubTo(timeAt(x0));return}
   if(S.ripple&&mode==='l'){const gap=c.start-o.start;c.start=o.start;later.forEach(([x,s])=>x.start=Math.max(0,s-gap))}resolve(c.track,c);commit();seek(t)});
  cancelGesture=()=>{cancelled=true;stop()}});
-/* two fingers: pinch to zoom, move to pan */
 const fingers=new Map();let pinch=null;
 const pair=()=>{const [a,b]=[...fingers.values()];return{d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
 $('#inner').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1329,18 +752,20 @@ function splitClip(c,at){const l=at-c.start;if(l<.1||c.dur-l<.1)return null;cons
  if(c.type!=='text'&&c.type!=='image')b.offset=c.offset+l*c.speed;if(c.loop){const m=P.media.find(x=>x.id===c.mediaId);if(m)b.offset%=m.duration}
  if(c.kf){Object.assign(b,mid);c.end={...mid}}c.dur=l;
  const tr=c.trans;c.trans=tr==='in'||tr==='both'?'in':'none';b.trans=tr==='out'||tr==='both'?'out':'none';c.fadeOut=0;b.fadeIn=0;P.clips.push(b);return b}
+const lockedMsg=()=>toast('Klip terkunci. Buka kunci dulu.');
 function doSplit(){if(busy())return;if(!P.clips.length)return toast('Belum ada klip di timeline');pause();let c=getSel();if(!c||!active(c,t))c=['V1','T1','S1','A1','A2','FX'].map(tr=>P.clips.find(x=>x.track===tr&&active(x,t))).find(Boolean);
- const b=c&&splitClip(c,t);if(!b)return toast('Geser playhead ke tengah clip untuk split');sel=b.id;commit()}
-function doDelete(){if(busy())return;const c=getSel();if(!c)return toast('Pilih clip dulu');pause();P.clips=P.clips.filter(x=>x!==c);
- if(S.ripple)P.clips.forEach(x=>{if(x.track===c.track&&x.start>=c.start+c.dur-.001)x.start=Math.max(0,x.start-c.dur)});sel=null;commit();seek(t)}
+ if(c&&c.locked)return lockedMsg();const b=c&&splitClip(c,t);if(!b)return toast('Geser playhead ke tengah clip untuk split');sel=b.id;commit()}
+function doDelete(){if(busy())return;const c=getSel();if(!c)return toast('Pilih clip dulu');if(c.locked)return lockedMsg();pause();P.clips=P.clips.filter(x=>x!==c);
+ if(S.ripple)P.clips.forEach(x=>{if(!x.locked&&x.track===c.track&&x.start>=c.start+c.dur-.001)x.start=Math.max(0,x.start-c.dur)});sel=null;commit();seek(t)}
 function doTrim(side){if(busy())return;pause();let c=getSel();if(!c||!active(c,t))c=P.clips.find(x=>x.track==='V1'&&active(x,t));
  if(!c||t-c.start<.1||c.start+c.dur-t<.1)return toast('Letakkan playhead di tengah klip yang mau di-trim');
+ if(c.locked)return lockedMsg();
  const start=c.start,oldDur=c.dur,oldEnd=c.start+c.dur,b=splitClip(c,t),keep=side==='l'?b:c;
  P.clips.splice(P.clips.indexOf(side==='l'?c:b),1);keep.trans=side==='l'?b.trans:c.trans;
- if(S.ripple){if(side==='l')keep.start=start;const removed=oldDur-keep.dur;P.clips.forEach(x=>{if(x!==keep&&x.track===keep.track&&x.start>=oldEnd-.01)x.start=Math.max(0,x.start-removed)})}
+ if(S.ripple){if(side==='l')keep.start=start;const removed=oldDur-keep.dur;P.clips.forEach(x=>{if(x!==keep&&!x.locked&&x.track===keep.track&&x.start>=oldEnd-.01)x.start=Math.max(0,x.start-removed)})}
  sel=keep.id;commit();seek(keep.start)}
-function doDup(){if(busy())return;const c=getSel();if(!c)return toast('Pilih clip dulu');const b=JSON.parse(JSON.stringify(c));b.id=uid();b.tx='none';b.start=c.start+c.dur;
- P.clips.forEach(x=>{if(x.track===c.track&&x.start>=b.start-.001)x.start+=b.dur});P.clips.push(b);resolve(b.track,b);sel=b.id;commit()}
+function doDup(){if(busy())return;const c=getSel();if(!c)return toast('Pilih clip dulu');const b=JSON.parse(JSON.stringify(c));b.id=uid();b.tx='none';b.locked=false;b.start=c.start+c.dur;
+ P.clips.forEach(x=>{if(!x.locked&&x.track===c.track&&x.start>=b.start-.001)x.start+=b.dur});P.clips.push(b);resolve(b.track,b);sel=b.id;commit()}
 function applyLook(c,k){const [,b,co,s]=LOOKS[k];Object.assign(c,{look:k,bright:b,contrast:co,sat:s})}
 
 /* ---------- inspector ---------- */
@@ -1371,6 +796,7 @@ function renderInspector(){const p=$('#pFx'),c=getSel();if(!c){p.innerHTML='<h3>
  const rs=p.querySelector('#iReset');if(rs)rs.onclick=()=>{Object.assign(c,{x:0,y:0,scale:100,rot:0,opacity:100,kf:false});commit()}}
 function setProp(el){const c=getSel();if(!c)return;const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:(el.type==='range'||el.type==='number')?Number(el.value):el.value;
  if(el.type==='number'&&(el.value===''||!isFinite(v)))return;
+ if(c.locked&&['start','dur','speed'].includes(k))return lockedMsg();
  if(k.startsWith('end.'))c.end[k.slice(4)]=v;
  else if(k==='speed'){const used=c.dur*c.speed;c.speed=v;c.dur=used/v}
  else if(k==='dur')c.dur=clamp(v,.1,maxDur(c));else if(k==='start')c.start=Math.max(0,v);else c[k]=v;
@@ -1380,7 +806,7 @@ $('#pFx').addEventListener('input',e=>{if(e.target.dataset.k&&e.target.type!=='n
 $('#pFx').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const c=getSel();if(!c)return;
  const prev=JSON.parse(snap).clips.find(x=>x.id===c.id)||c,oldDur=prev.dur,oldEnd=prev.start+prev.dur;
  if(k!=='speed')setProp(e.target);
- if(S.ripple&&(k==='dur'||k==='speed')){const delta=c.dur-oldDur;P.clips.forEach(x=>{if(x!==c&&x.track===c.track&&x.start>=oldEnd-.05)x.start=Math.max(0,x.start+delta)})}
+ if(S.ripple&&(k==='dur'||k==='speed')){const delta=c.dur-oldDur;P.clips.forEach(x=>{if(x!==c&&!x.locked&&x.track===c.track&&x.start>=oldEnd-.05)x.start=Math.max(0,x.start+delta)})}
  if(k==='start'||k==='dur'||k==='speed')resolve(c.track,c);commit();seek(t)});
 
 /* ---------- transition & SFX panels ---------- */
@@ -1414,7 +840,7 @@ async function smartPlan(info){const prompt='Kamu sutradara editing video YouTub
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:400,messages:[{role:'user',content:prompt}]})});
  if(!r.ok)throw new Error('API menolak ('+r.status+')');const j=await r.json();const txt=j.content.map(x=>x.text||'').join('');return JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1))}
 let aiBusy=false;
-async function runAI(){if(busy())return;if(aiBusy)return toast('AI Auto-Edit sedang bekerja');aiBusy=true;const btn=$('#bAI');btn.disabled=true;btn.textContent='Menganalisis clip…';pause();
+async function runAI(){if(busy())return;if(aiBusy)return toast('AI Auto-Edit sedang bekerja');if(P.clips.some(c=>c.locked))return toast('Buka kunci semua klip dulu sebelum AI Auto-Edit');aiBusy=true;const btn=$('#bAI');btn.disabled=true;btn.textContent='Menganalisis clip…';pause();
  try{
   const style=$('#aiStyle').value,mood=$('#aiMood').value,level=$('#aiLevel').value,avg=Number($('#aiCut').value),src=$('#aiSrc').value,log=[];
   const title=($('#aiTitle').value.trim()||'MOMEN SERU HARI INI').slice(0,60);
@@ -1475,7 +901,6 @@ const Cap=window.Capacitor;
 const isNative=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
 const plugin=n=>isNative&&Cap.Plugins&&Cap.Plugins[n]||null;
 const toB64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.slice(r.result.indexOf('base64,')+7));r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
-/* written in chunks so long videos do not exhaust WebView memory; chunk size is a multiple of 3 for base64 */
 async function writeNative(name,blob,directory){const FS=plugin('Filesystem'),CHUNK=1572864,path='CutPro/'+name;
  for(let at=0;at<blob.size;at+=CHUNK){const data=await toB64(blob.slice(at,at+CHUNK));
   if(at===0)await FS.writeFile({path,directory,data,recursive:true});else await FS.appendFile({path,directory,data});
@@ -1497,7 +922,7 @@ function sanitize(p){if(!p||!Array.isArray(p.clips)||!Array.isArray(p.media))thr
  const color=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
  return{v:1,ratio:['16:9','9:16','1:1','4:5'].includes(p.ratio)?p.ratio:'16:9',
   tracks:Object.fromEntries(TRACKS.map(([k])=>[k,clean(p.tracks&&p.tracks[k],def.tracks[k])])),
-  media:p.media.map(m=>({id:String(m.id).replace(/[^\w-]/g,''),name:String(m.name),kind:['video','image','audio'].includes(m.kind)?m.kind:'image',size:+m.size||0,duration:+m.duration||0,...(['energetic','chill','epic','voice'].includes(m.synth)?{synth:m.synth}:{}),...(SFX[m.sfx]?{sfx:m.sfx}:{})})),
+  media:p.media.map(m=>({id:String(m.id).replace(/[^\w-]/g,''),name:String(m.name),kind:['video','image','audio'].includes(m.kind)?m.kind:'image',size:+m.size||0,duration:+m.duration||0,lastModified:+m.lastModified||0,mime:String(m.mime||''),...(['energetic','chill','epic','voice'].includes(m.synth)?{synth:m.synth}:{}),...(SFX[m.sfx]?{sfx:m.sfx}:{})})),
   clips:p.clips.map(o=>{const c=clean(o,dc);c.id=c.id.replace(/[^\w-]/g,'')||uid();if(!TX[c.tx])c.tx='none';c.txDur=clamp(c.txDur,.2,1.5);c.track=TRACKS.some(x=>x[0]===o.track)?o.track:'V1';c.type=['scene','video','image','audio','text'].includes(o.type)?o.type:'scene';
    c.mediaId=typeof o.mediaId==='string'?o.mediaId.replace(/[^\w-]/g,''):null;c.end=clean(o.end,dc.end);c.look=LOOKS[c.look]?c.look:'normal';c.dur=clamp(c.dur,.1,36000);c.start=Math.max(0,c.start);c.speed=clamp(c.speed,.25,4);
    for(const k of['color','bgColor','stroke'])c[k]=color(c[k],dc[k]);return c})}}
@@ -1505,14 +930,14 @@ async function loadProject(file){try{const j=JSON.parse(await file.text());const
   await openProject(newId(),file.name.replace(/\.json$/i,'').slice(0,40),p);save();
   const lost=P.media.filter(m=>!RT[m.id]).length;toast(lost?`Proyek dimuat. Unggah lagi ${lost} file media agar tersambung.`:'Proyek dimuat')}catch(e){toast('File proyek tidak valid: '+e.message)}}
 function mimeList(){const mp4=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4'],webm=['video/webm;codecs=vp8,opus','video/webm'];return S.xfmt==='mp4'?mp4:S.xfmt==='webm'?webm:[...mp4,...webm]}
-/* export length in SECONDS: the furthest end of any clip that can be seen or heard */
 function exportDuration(){return P.clips.reduce((max,c)=>{const tr=P.tracks[c.track],heard=c.type==='audio';if(heard?(tr.mute||!c.volume):tr.hide)return max;const end=c.start+c.dur;return Number.isFinite(end)?Math.max(max,end):max},0)}
 const bitrate=()=>{const [w,h]=sizeFor(S.xres);return Math.round(w*h*S.xfps*.11*S.xq)};
 function updateEstimate(){const [w,h]=sizeFor(S.xres),b=bitrate()+128000;$('#estimate').textContent=`${w}×${h} · ${S.xfps} fps · ±${(b/1e6).toFixed(1)} Mbps · durasi ${fmt(exportDuration())} · perkiraan ${(b*exportDuration()/8/1e6).toFixed(1)} MB. Ekspor berjalan realtime.`}
 const noRec=msg=>{modal(`<h3>Ekspor tidak bisa dijalankan</h3><p>${esc(msg)}</p><p class="note">Coba Chrome versi terbaru di Android atau desktop, pilih format Otomatis dan resolusi 720p. Jika dibuka di browser bawaan aplikasi (WebView), buka di Chrome. Alternatif: rekam layar saat preview diputar.</p><button id="mNo">Tutup</button>`);$('#mNo').onclick=closeModal};
 const clock=sec=>{const n=Math.floor(sec+1e-6);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function startExport(){if(busy())return;const total=exportDuration();if(!total)return toast('Timeline masih kosong. Impor media dulu.');
+async function startExport(skipCheck){if(busy())return;
+ if(skipCheck!==true&&missingMedia().length)return ask('Ada Missing File',missingMedia().length+' file belum tersambung. Bagian itu akan kosong atau tanpa suara di hasil ekspor. Tetap ekspor?',()=>startExport(true));const total=exportDuration();if(!total)return toast('Timeline masih kosong. Impor media dulu.');
  if(!window.MediaRecorder||!cv.captureStream)return noRec('Browser ini tidak menyediakan MediaRecorder atau canvas.captureStream.');
  pause();initAudio();const mime=mimeList().find(m=>MediaRecorder.isTypeSupported(m));if(!mime)return noRec('Format '+S.xfmt.toUpperCase()+' tidak didukung browser ini.');
  const job=exporting={mime,total,fps:S.xfps,chunks:[],rec:null,cancel:false,done:false,t0:0,paused:0,frame:-1};
@@ -1536,7 +961,6 @@ async function startExport(){if(busy())return;const total=exportDuration();if(!t
    job.timer=setInterval(exportTick,1000/job.fps);exportTick()};
   rec.start(1000)}
  catch(e){job.cancel=true;cleanupExport(job);noRec('Browser menolak memulai rekaman: '+e.message)}}
-/* one clock: real elapsed seconds, clamped to 0..total, one frame per 1/fps slot */
 function exportTick(){const job=exporting;if(!job||job.done||!job.t0||job.rec.state!=='recording')return;
  const elapsed=(performance.now()-job.t0-job.paused)/1000;t=clamp(elapsed,0,job.total);
  if(elapsed>=job.total){finishExport();return}
@@ -1549,7 +973,6 @@ function cleanupExport(job){clearInterval(job.timer);if(exporting===job)exportin
  if(job.stream){job.stream.getTracks().forEach(x=>x.stop());job.stream=job.track=null}
  if(job.lock){job.lock.release().catch(()=>{});job.lock=null}
  layers.forEach(l=>l.width=l.height=1);pause();t=0;setCanvas(S.pres);fitStage();updateHead()}
-/* stops the recorder at once, so nothing is recorded past the last clip */
 function finishExport(){const job=exporting;if(!job||job.done)return;job.done=true;clearInterval(job.timer);playing=false;stopSfx();cancelAnimationFrame(raf);
  if(!job.cancel){const bar=$('#xp');if(bar){bar.value=1;$('#xt').textContent=`${clock(job.total)} / ${clock(job.total)} (100%)`}}
  for(const k in POOL)POOL[k].el.pause();
@@ -1562,9 +985,6 @@ async function showResult(job){cleanupExport(job);if(job.cancel){job.chunks=[];c
  if(isNative&&plugin('Share'))$('#xs').onclick=()=>saveFile(name,blob,'share');
  $('#xd').onclick=()=>saveFile(name,blob);$('#mNo').onclick=()=>{closeModal();URL.revokeObjectURL(url)}}
 
-/* ---------- container repair ----------
-   MediaRecorder writes live-stream files: no total duration, and timestamps that may start at the
-   device clock instead of zero, which players read as a far longer video. Both are patched here. */
 async function fixTimestamps(blob,seconds){const u=new Uint8Array(await blob.arrayBuffer());
  return blob.type.includes('mp4')?new Blob([fixMp4(u,seconds)],{type:blob.type}):new Blob(fixWebm(u,seconds),{type:blob.type})}
 function fixMp4(u,seconds){const v=new DataView(u.buffer),name=p=>String.fromCharCode(u[p+4],u[p+5],u[p+6],u[p+7]);
@@ -1616,7 +1036,6 @@ function openPanel(tab){ui.mob=tab;ui.open=true;if(['pMedia','pAI','pTx','pSfx']
 $$('.tabs button').forEach(b=>b.onclick=()=>{const g=b.parentElement.dataset.group;if(g){ui[g]=b.dataset.tab;showTabs()}else if(ui.open&&ui.mob===b.dataset.tab){ui.open=false;showTabs()}else openPanel(b.dataset.tab)});
 $$('.closeD').forEach(b=>b.onclick=()=>{ui.open=false;showTabs()});
 function setZoom(z,follow=true){S.pps=clamp(z,8,240);$('#zoom').value=S.pps;renderTimeline();updateHead(follow);saveSoon()}
-/* the quick bar sits in the timeline toolbar on desktop and pinned at the bottom on phones */
 const narrow=matchMedia('(max-width:960px)');
 function placeQuick(){narrow.matches?$('#app').appendChild($('#quick')):$('#tools').prepend($('#quick'))}
 narrow.addEventListener('change',()=>{placeQuick();showTabs();fitStage();renderTimeline()});
@@ -1653,12 +1072,11 @@ $$('#looks button').forEach(b=>b.onclick=()=>{const c=getSel();const list=c&&c.t
 function setRhythm(v){$('#aiCut').value=v;$('#aiCutOut').textContent=(+v).toFixed(1)+'s';$$('[data-rhythm]').forEach(b=>b.classList.toggle('on',(v<=2.5&&b.dataset.rhythm==='2')||(v>2.5&&v<6&&b.dataset.rhythm==='4')||(v>=6&&b.dataset.rhythm==='7')))}
 $$('[data-rhythm]').forEach(b=>b.onclick=()=>setRhythm(+b.dataset.rhythm));$('#aiCut').oninput=e=>setRhythm(+e.target.value);
 on('#bAI',runAI);on('#bUndoAI',()=>{if(busy())return;if(!aiBackup)return toast('Belum ada hasil AI Edit untuk dibatalkan');undoStack.push(snap);redoStack=[];restore(aiBackup);aiBackup=null;$('#bUndoAI').classList.add('dim');$('#aiLog').innerHTML='<li>Edit AI dibatalkan.</li>'});
-on('#bExport',startExport);on('#bExport2',startExport);
+on('#bExport',()=>startExport());on('#bExport2',()=>startExport());
 on('#bSaveP',()=>saveFile('proyek-cutpro.json',new Blob([JSON.stringify({project:P},null,1)],{type:'application/json'}),plugin('Share')?'share':'save'));
 on('#bLoadP',()=>$('#fProj').click());$('#fProj').onchange=e=>{if(e.target.files[0])loadProject(e.target.files[0]);e.target.value=''};
 on('#bReset',()=>ask('Kosongkan proyek','Semua clip di proyek ini dihapus. Proyek lain tidak terpengaruh, dan Undo bisa mengembalikannya.',()=>{if(busy())return;pause();const ratio=P.ratio,media=P.media;P=newProject();P.ratio=ratio;P.media=media;sel=null;t=0;commit();fitStage();seek(0);toast('Proyek dikosongkan')}));
-/* drag the selected text or visual directly on the monitor */
-ov.addEventListener('pointerdown',e=>{const c=getSel();if(exporting||!c||c.type==='audio'||!active(c,t))return;e.preventDefault();const r=ov.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,ox0=c.x,oy0=c.y,ex=c.end.x,ey=c.end.y;let moved=false;
+ov.addEventListener('pointerdown',e=>{const c=getSel();if(exporting||!c||c.locked||c.type==='audio'||!active(c,t))return;e.preventDefault();const r=ov.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,ox0=c.x,oy0=c.y,ex=c.end.x,ey=c.end.y;let moved=false;
  drag(e,ev=>{moved=true;const dx=(ev.clientX-x0)/r.width*100,dy=(ev.clientY-y0)/r.height*100;c.x=Math.round(ox0+dx);c.y=Math.round(oy0+dy);c.end.x=Math.round(ex+dx);c.end.y=Math.round(ey+dy);draw()},()=>moved&&commit())});
 addEventListener('keydown',e=>{const el=e.target;if(!$('#home').hidden||!$('#modal').hidden||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!['range','checkbox','color'].includes(el.type)))return;const k=e.key.toLowerCase();
  if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}return}
@@ -1669,10 +1087,8 @@ addEventListener('resize',()=>{fitStage();renderTimeline()});
 if(window.ResizeObserver)new ResizeObserver(()=>fitStage()).observe($('#stageWrap'));
 setInterval(()=>{if(!exporting)save()},5000);addEventListener('pagehide',save);
 
-/* never let an unexpected error leave the UI silent */
 addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))toast('Terjadi kendala: '+e.message)});
 addEventListener('unhandledrejection',e=>toast('Terjadi kendala: '+(e.reason&&e.reason.message||e.reason)));
-/* Android back button (needs @capacitor/app): close the top layer first */
 const App=plugin('App');
 if(App)App.addListener('backButton',()=>{if(exporting)return toast('Tekan Batalkan untuk menghentikan ekspor');
  if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
@@ -1688,17 +1104,21 @@ function renderProjects(){const list=index(),box=$('#plist');$('#pcount').textCo
   d.innerHTML=`<button class="open">${img?`<img class="th" src="${esc(item.thumb)}" alt="">`:'<span class="th">🎬</span>'}<span class="t"><b>${esc(item.name)}</b><small>${fmt(+item.dur||0).slice(0,5)} · ${esc(item.ratio||'16:9')} · ${new Date(item.updated).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</small></span></button><button class="del dng" aria-label="Hapus proyek ${esc(item.name)}">🗑</button>`;
   d.querySelector('.open').onclick=()=>openProject(item.id,item.name);
   d.querySelector('.del').onclick=()=>ask('Hapus proyek','"'+item.name+'" akan dihapus permanen beserta media yang hanya dipakai proyek ini.',()=>deleteProject(item.id));
-  box.appendChild(d)}}
-async function deleteProject(id){const data=store.get('cutpro.p.'+id),mine=data&&data.p&&data.p.media||[];
- store.set('cutpro.projects',index().filter(x=>x.id!==id));store.del('cutpro.p.'+id);if(curId===id)curId=null;
- const used=new Set();for(const x of index()){const d=store.get('cutpro.p.'+x.id);(d&&d.p&&d.p.media||[]).forEach(m=>used.add(m.id))}
+  box.appendChild(d);markMissing(item.id,d)}}
+async function markMissing(id,card){const data=store.get(K('p.'+id));if(!data)return;const files=data.p.media.filter(m=>!m.synth&&!m.sfx);if(!files.length)return;
+ const keys=new Set(await idbDo('readonly',o=>o.getAllKeys())||[]),n=files.filter(m=>!keys.has(m.id)&&!RT[m.id]).length;
+ if(n)card.querySelector('.t').insertAdjacentHTML('beforeend',`<br><span class="badge">Missing File: ${n}</span>`)}
+function mediaInUse(){const used=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))((store.get(k)||{}).p||{media:[]}).media.forEach(m=>used.add(m.id))}}catch(e){}return used}
+async function deleteProject(id){const data=store.get(K('p.'+id)),mine=data&&data.p&&data.p.media||[],item=index().find(x=>x.id===id);
+ if(acct&&item&&item.synced){const dead=store.get(K('deleted'))||{};dead[id]=Date.now();store.set(K('deleted'),dead)}
+ store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id));if(curId===id)curId=null;
+ const used=mediaInUse();
  for(const m of mine){if(used.has(m.id)||m.synth||m.sfx)continue;await idbDo('readwrite',o=>o.delete(m.id));if(RT[m.id]&&RT[m.id].url)URL.revokeObjectURL(RT[m.id].url);delete RT[m.id]}
- renderProjects();toast('Proyek dihapus')}
+ renderProjects();toast('Proyek dihapus');syncSoon()}
 function showEditor(){$('#home').hidden=true;$('#app').inert=false;fitStage();renderTimeline()}
-/* loads a saved project, or a given one (new or imported) */
 async function openProject(id,name,project){if(opening)return;opening=true;
- try{let p=project;if(!p){const d=store.get('cutpro.p.'+id);if(!d)throw new Error('data proyek tidak ditemukan');p=sanitize(d.p)}
-  pause();stopSfx();for(const k in POOL)freePlayer(k);
+ try{let p=project;if(!p){const d=store.get(K('p.'+id));if(!d)throw new Error('data proyek tidak ditemukan');p=sanitize(d.p)}
+  pause();stopSfx();for(const k in POOL)freePlayer(k);restoring=true;
   curId=id;curName=name||'Proyek';P=p;snap=JSON.stringify(P);undoStack=[];redoStack=[];aiBackup=null;sel=null;t=0;joinKey='';selTx=null;
   $('#pname').value=curName;$('#aiLog').innerHTML='';ui.open=false;showTabs();renderAll();showEditor();$('#scroll').scrollLeft=$('#scroll').scrollTop=0;seek(0)}
  catch(e){toast('Proyek tidak bisa dibuka: '+e.message);return}finally{opening=false}
@@ -1706,12 +1126,12 @@ async function openProject(id,name,project){if(opening)return;opening=true;
 function createProject(ratio){const p=newProject();if(ratio)p.ratio=ratio;const n=index().length+1;openProject(newId(),'Video '+n,p)}
 function goHome(){if(busy())return;pause();
  if(curId){save();const list=index(),item=list.find(x=>x.id===curId);
-  if(item&&P.clips.length){try{ /* cover: the first video or picture on V1, else what the monitor shows */
+  if(item&&P.clips.length){try{
     const first=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start)[0],r=first&&RT[first.mediaId];
     if(r&&String(r.thumb||'').startsWith('data:'))item.thumb=r.thumb;
     else{const src=r&&r.img||cv,sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height,c=document.createElement('canvas');c.width=152;c.height=104;const g=c.getContext('2d'),k=Math.min(152/sw,104/sh);g.fillStyle='#000';g.fillRect(0,0,152,104);g.drawImage(src,(152-sw*k)/2,(104-sh*k)/2,sw*k,sh*k);item.thumb=c.toDataURL('image/jpeg',.6)}
-    store.set('cutpro.projects',list)}catch(e){console.warn(e)}}}
- curId=null;stopSfx();for(const k in POOL)freePlayer(k);ui.open=false;showTabs();$('#home').hidden=false;$('#app').inert=true;setView('beranda')}
+    store.set(K('projects'),list)}catch(e){console.warn(e)}}}
+ curId=null;stopSfx();for(const k in POOL)freePlayer(k);ui.open=false;showTabs();$('#home').hidden=false;$('#app').inert=true;setView('beranda');syncSoon()}
 on('#bHome',goHome);
 on('#bNew',()=>{createProject();$('#fMedia').click()});
 on('#bEmpty',()=>$('#fMedia').click());
@@ -1721,6 +1141,115 @@ $$('[data-tool]').forEach(b=>b.onclick=()=>{const tool=b.dataset.tool;if(tool===
  createProject(tool==='short'?'9:16':null);const panel={ai:'pAI',tx:'pTx',sfx:'pSfx',text:'pMedia'}[tool];if(panel)openPanel(panel);
  if(tool==='ai'||tool==='short'||tool==='tx')$('#fMedia').click();
  if(tool==='text')toast('Pilih Teks cepat atau Stiker di panel Media')});
+
+/* ---------- playhead: exactly one second, repeats while held ---------- */
+function holdRepeat(btn,step){let wait=0,rep_=0;const stop=()=>{clearTimeout(wait);clearInterval(rep_)};
+ const go=()=>{if(busy()){stop();return}if(!duration()){stop();return toast('Belum ada klip di timeline')}pause();initAudio();scrubTo(clamp(t+step,0,duration()));updateHead(true)};
+ btn.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();try{btn.setPointerCapture(e.pointerId)}catch(_){}stop();go();wait=setTimeout(()=>rep_=setInterval(go,140),400)});
+ for(const n of['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(n,stop);
+ btn.addEventListener('click',e=>{if(e.detail===0)go()});btn.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',stop)}
+holdRepeat($('#bM1'),-1);holdRepeat($('#bP1'),1);
+on('#bSnap',()=>{S.snap=!S.snap;$('#bSnap').classList.toggle('on',S.snap);saveSoon();toast(S.snap?'Snap aktif':'Snap mati')});
+on('#bLock',()=>{if(busy())return;const c=getSel();if(!c)return toast('Pilih clip dulu');c.locked=!c.locked;commit();toast(c.locked?'Klip dikunci':'Kunci dibuka')});
+on('#bRelink',()=>{if(!busy())openRelink()});
+$('#fRelink').onchange=async e=>{const files=[...e.target.files];e.target.value='';await addFiles(files,true);if(!$('#modal').hidden)openRelink()};
+$('#fOne').onchange=async e=>{const f=e.target.files[0],id=e.target.dataset.id;e.target.value='';await relocate(id,f);if(!$('#modal').hidden)openRelink()};
+$('#keepCopy').onchange=e=>{S.keepCopy=e.target.checked;save();toast(S.keepCopy?'Media baru disalin di HP ini':'Tanpa salinan: setelah aplikasi ditutup, media perlu di-relink')};
+
+/* ---------- account: official Firebase Web SDK + Android Credential Manager ---------- */
+const cloudReady=()=>{const f=CUTPRO_CONFIG.firebase;return !!(CUTPRO_CONFIG.googleWebClientId&&f.apiKey&&f.authDomain&&f.projectId&&f.appId)};
+const nativeGoogle=()=>plugin('CutProGoogle');
+const PERSON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.9 2.4 8.5 7z"/></svg>';
+const httpsUrl=u=>/^https:\/\//.test(u||'');
+let fb=null,fbLoading=null,signingIn=false,syncState='',syncing=false,syncTimer=0;
+function renderAccount(){const b=$('#bAccount');b.classList.toggle('in',!!acct);b.innerHTML=acct&&httpsUrl(acct.photo)?`<img src="${esc(acct.photo)}" alt="" referrerpolicy="no-referrer">`:PERSON;b.title=acct?acct.email:'Mode tamu'}
+function firebase(){if(fb)return Promise.resolve(fb);
+ return fbLoading||(fbLoading=(async()=>{try{
+   if(!navigator.onLine)throw new Error('Tidak ada internet');
+   const [app,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore-lite.js'].map(f=>import(FIREBASE_SDK+f)));
+   const a=app.initializeApp(CUTPRO_CONFIG.firebase);
+   const auth=au.initializeAuth(a,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence],...(isNative?{}:{popupRedirectResolver:au.browserPopupRedirectResolver})});
+   await auth.authStateReady();
+   return fb={au,fs,auth,db:fs.getFirestore(a)}}
+  catch(e){fbLoading=null;throw new Error(navigator.onLine?'Firebase tidak bisa dimuat: '+e.message:'Tidak ada internet')}})())}
+const accountFrom=u=>({mode:'google',uid:u.uid,email:u.email||'',name:u.displayName||u.email||'Akun Google',photo:u.photoURL||''});
+function setAccount(a){if(curId)return;acct=a;syncState='';if(a)store.set('cutpro.session',a);else store.del('cutpro.session');
+ renderAccount();setView(homeView);if(!$('#modal').hidden&&$('#accountModal'))openAccount()}
+const loginError=e=>{const code=e&&e.code||'';if(code==='CANCELED'||/popup-closed|cancelled-popup/.test(code))return toast('Login dibatalkan');
+ toast('Login gagal: '+(code==='auth/unauthorized-domain'?'domain ini belum diizinkan di Firebase Authentication':code==='auth/popup-blocked'?'popup diblokir browser':e&&e.message||e))};
+async function login(){if(signingIn)return toast('Login sedang berjalan');if(curId)return toast('Kembali ke beranda dulu');if(!cloudReady())return toast('Login Google belum dikonfigurasi');
+ if(isNative&&!nativeGoogle())return toast('Login native belum dipasang di APK ini');
+ if(!isNative&&!fb)return toast('Masih memuat, coba sebentar lagi');
+ signingIn=true;try{const {au,auth}=await firebase();let result;
+   if(isNative){const g=await nativeGoogle().signIn({webClientId:CUTPRO_CONFIG.googleWebClientId});result=await au.signInWithCredential(auth,au.GoogleAuthProvider.credential(g.idToken))}
+   else{const provider=new au.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});result=await au.signInWithPopup(auth,provider)}
+   setAccount(accountFrom(result.user));syncNow()}
+ catch(e){loginError(e)}finally{signingIn=false}}
+async function logout(){try{if(isNative&&nativeGoogle())await nativeGoogle().signOut()}catch(e){console.warn(e)}
+ try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
+ setAccount(null);toast('Keluar. Mode tamu aktif.')}
+const guestList=()=>{const l=store.get('cutpro.projects');return Array.isArray(l)?l:[]};
+function adoptGuest(){if(!acct)return;const guest=guestList();for(const g of guest){const d=store.get('cutpro.p.'+g.id);if(d)store.set(K('p.'+g.id),d)}
+ store.set(K('projects'),[...guest.map(g=>({...g,synced:0})),...index().filter(x=>!guest.some(g=>g.id===x.id))]);
+ for(const g of guest)store.del('cutpro.p.'+g.id);store.del('cutpro.projects');renderProjects();openAccount();toast(guest.length+' proyek dipindahkan ke akun ini');syncSoon()}
+function openAccount(){const ready=cloudReady();let h='<div id="accountModal"><h3>Akun Google</h3>';
+ if(acct){h+=`<p><b>${esc(acct.name)}</b><br><span class="note">${esc(acct.email)}</span></p><p class="note" id="syncText">${esc(syncState||(navigator.onLine?'Belum disinkronkan':'Offline. Perubahan disimpan di HP dan dikirim saat online.'))}</p>
+   <div class="row"><button class="pri" id="aSync">Sinkronkan sekarang</button>${guestList().length?`<button id="aAdopt">Pindahkan ${guestList().length} proyek tamu</button>`:''}<button id="aLogin">Ganti akun / login ulang</button><button class="dng" id="aOut">Logout</button></div>`}
+ else{h+='<p class="note">Kamu sedang dalam mode tamu. Semua fitur edit tetap jalan. Login untuk menyinkronkan susunan edit ke HP lain; file video dan audio tidak diunggah.</p>';
+   if(!ready)h+='<p class="note"><b>Login Google belum dikonfigurasi.</b> Isi CUTPRO_CONFIG di index.html.</p>';
+   else if(isNative&&!nativeGoogle())h+='<p class="note">APK ini belum memuat login native. Jalankan native/pasang-login.mjs lalu build ulang.</p>';
+   else h+='<button class="pri" id="aLogin" style="width:100%;min-height:46px">Login dengan Google</button>'}
+ modal(h+'<p><button id="mNo">Tutup</button></p></div>');$('#mNo').onclick=closeModal;
+ const bind=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};bind('#aSync',()=>syncNow(true));bind('#aAdopt',adoptGuest);bind('#aOut',logout);bind('#aLogin',login);
+ const btn=$('#aLogin');if(btn&&!isNative&&!fb){btn.disabled=true;firebase().then(()=>{btn.disabled=false}).catch(e=>{btn.disabled=false;btn.textContent='Coba muat lagi';btn.onclick=openAccount;toast(e.message)})}}
+on('#bAccount',openAccount);
+
+/* ---------- sync (Firestore): project layout and file identities only ---------- */
+const cloudPack=p=>({...p,media:p.media.map(m=>({id:m.id,kind:m.kind,fileName:m.name,fileSize:m.size,lastModified:m.lastModified||0,duration:m.duration,mimeType:m.mime||'',...(m.synth?{synth:m.synth}:{}),...(m.sfx?{sfx:m.sfx}:{})}))});
+const cloudUnpack=p=>sanitize({...p,media:p.media.map(m=>({...m,name:m.fileName,size:m.fileSize,mime:m.mimeType}))});
+async function cloudSession(){const x=await firebase(),user=x.auth.currentUser;if(!user||!acct||user.uid!==acct.uid)throw new Error('Sesi berakhir. Tekan "Ganti akun / login ulang".');return x}
+const withTimeout=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Server tidak menjawab')),ms))]);
+async function pullAll(){const {fs,db}=await cloudSession(),snap_=await withTimeout(fs.getDocs(fs.collection(db,'users',acct.uid,'projects'))),out={};
+ snap_.forEach(d=>{const f=d.data();if(/^[\w-]+$/.test(d.id))out[d.id]={name:String(f.name||'Proyek'),updated:+f.updated||0,deleted:!!f.deleted,data:String(f.data||'')}});return out}
+async function pushDoc(id,doc){const data=doc.data||'';if(new TextEncoder().encode(data).length>900000)throw new Error('Proyek "'+doc.name+'" terlalu besar untuk disinkronkan');
+ const {fs,db}=await cloudSession();await withTimeout(fs.setDoc(fs.doc(db,'users',acct.uid,'projects',id),{name:doc.name,updated:doc.updated,deleted:!!doc.deleted,data}))}
+function putLocal(id,project,meta){const list=index(),old=list.find(x=>x.id===id);store.set(K('p.'+id),{p:project});
+ const item={id,name:meta.name,updated:meta.updated,synced:meta.synced,ratio:project.ratio,dur:project.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0),thumb:old&&old.thumb||''};
+ store.set(K('projects'),old?list.map(x=>x.id===id?item:x):[item,...list])}
+function markSynced(id,v){store.set(K('projects'),index().map(x=>x.id===id?{...x,synced:v}:x))}
+function setSync(text){syncState=text;const e=$('#syncText');if(e)e.textContent=text}
+async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkronisasi butuh login Google');return}
+ if(!navigator.onLine){setSync('Offline. Akan disinkronkan saat online.');if(manual)toast('Sedang offline');return}
+ if(syncing){if(manual)toast('Sinkronisasi masih berjalan');return}syncing=true;const me=acct,same=()=>{if(acct!==me)throw new Error('Akun berubah')};setSync('Menyinkronkan…');
+ try{const remote=await pullAll();same();const dead=store.get(K('deleted'))||{};let up=0,down=0,clash=0,bad=0;
+  const ids=new Set([...Object.keys(remote),...index().map(x=>x.id),...Object.keys(dead)]);
+  for(const id of ids){same();if(id===curId)continue;
+   try{const r=remote[id],l=index().find(x=>x.id===id),gone=dead[id];
+    const send=async item=>{const d=store.get(K('p.'+item.id));if(!d)return;const v=item.updated;await pushDoc(item.id,{name:item.name,updated:v,data:JSON.stringify(cloudPack(d.p))});same();markSynced(item.id,v);up++};
+    const take=()=>{putLocal(id,cloudUnpack(JSON.parse(r.data)),{name:r.name,updated:r.updated,synced:r.updated});down++};
+    if(gone){if(r&&!r.deleted&&r.updated>gone)take();else if(r&&!r.deleted){await pushDoc(id,{name:r.name,updated:gone,deleted:true});same()}delete dead[id];store.set(K('deleted'),dead)}
+    else if(r&&r.deleted){if(l&&l.updated!==l.synced)await send(l);else if(l){store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id))}}
+    else if(!r){if(l)await send(l)}
+    else if(!l)take();
+    else if(r.updated===l.synced){if(l.updated!==l.synced)await send(l)}
+    else if(r.updated===l.updated)markSynced(id,r.updated);
+    else{if(l.updated!==l.synced){const copy=newId(),d=store.get(K('p.'+id));if(d){putLocal(copy,d.p,{name:(l.name+' (konflik)').slice(0,40),updated:Date.now(),synced:0});await send(index().find(x=>x.id===copy));clash++}}take()}
+   }catch(e){same();console.warn(e);bad++}}
+  setSync('Terakhir sinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+` · ${up} dikirim, ${down} diterima`+(clash?`, ${clash} salinan konflik`:'')+(bad?`, ${bad} gagal`:''));
+  if(!$('#home').hidden)renderProjects();if(manual)toast(bad?'Sebagian proyek gagal disinkronkan':'Sinkronisasi selesai')}
+ catch(e){setSync('Gagal sinkron: '+e.message);if(manual)toast('Gagal sinkron: '+e.message)}
+ finally{syncing=false}}
+function syncSoon(){clearTimeout(syncTimer);if(acct&&cloudReady())syncTimer=setTimeout(()=>syncNow(),1500)}
+addEventListener('online',syncSoon);
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||exporting)return;
+ if(!$('#home').hidden)return syncSoon();
+ if(curId&&!restoring&&missingMedia().length){const n=await rescan();if(n){commit();seek(t);toast(n+' file tersambung kembali')}}});
+
+function migrateAccount(){if(!acct)return;
+ if(acct.mode==='local'){const list=index(),guest=store.get('cutpro.projects')||[];
+   for(const x of list){const d=store.get(K('p.'+x.id));if(d){store.set('cutpro.p.'+x.id,d);store.del(K('p.'+x.id))}}
+   store.set('cutpro.projects',[...list,...guest.filter(g=>!list.some(x=>x.id===g.id))]);store.del(K('projects'));acct=null;store.del('cutpro.session')}
+ else if(acct.refreshToken){delete acct.refreshToken;store.set('cutpro.session',acct)}}
 
 /* ---------- volume mixer ---------- */
 const MIX=[['V1','Volume video'],['A1','Audio / voiceover'],['A2','Backsound'],['FX','Sound effect']];
@@ -1734,11 +1263,10 @@ on('#bMix',()=>{if(busy())return;modal('<h3>Mixer volume</h3>'+MIX.map(([k,n])=>
  const saved=store.get('cutpro.settings'),old=store.get('cutpro.draft');
  for(const src of[old&&old.s,saved])if(src)for(const k in S)if(typeof src[k]===typeof S[k])S[k]=src[k];
  if(!saved&&!old&&isMobile())S.pps=30;
- /* the single draft of the previous version becomes the first project */
  if(old&&old.p){try{const p=sanitize(old.p),id=newId();store.set('cutpro.p.'+id,{p});store.set('cutpro.projects',[{id,name:'Draf sebelumnya',updated:Date.now(),dur:p.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0),ratio:p.ratio,thumb:''},...index()]);store.del('cutpro.draft')}catch(e){console.warn(e)}}
  P=newProject();snap=JSON.stringify(P);
  for(const [id,k] of [['#pRes','pres'],['#xRes','xres'],['#xFps','xfps'],['#xQ','xq'],['#xFmt','xfmt'],['#speed','speed'],['#zoom','pps'],['#imgDur','imgdur']])$(id).value=String(S[k]);
- placeQuick();setRhythm(4);showTabs();renderAll();fitStage();$('#app').inert=true;setView('beranda');
+ placeQuick();setRhythm(4);showTabs();renderAll();fitStage();$('#app').inert=true;$('#keepCopy').checked=S.keepCopy;$('#bSnap').classList.toggle('on',S.snap);migrateAccount();renderAccount();setView('beranda');syncSoon();
  $('#smartNote').textContent='Centang smart plan dan isi API key jika ingin teks dibuat AI (perlu internet). Tanpa itu mesin lokal tetap bekerja.';
 })();
 </script>
