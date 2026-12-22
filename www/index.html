@@ -1,128 +1,790 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#171a21">
-<title>CutPro Studio</title>
-<style>
-:root{color-scheme:dark;--bg:#0e1014;--panel:#171a21;--panel2:#1f232c;--line:#2c313c;--fg:#e9ecf2;--mut:#98a1b2;--acc:#2fd3c6;--accfg:#06201e;--red:#ff4d5a;--v:#3d6fd1;--t:#b9721f;--a:#2a8c62;--m:#7b52b8}
-html,body{height:100%}
-html{background:var(--panel)}
-body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-[hidden]{display:none!important}
-*{box-sizing:border-box}
-button,input,select,textarea{font:inherit;color:inherit}
-button,.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
-button:hover,.btn:hover{border-color:var(--mut)}
-button:disabled,button.dim{opacity:.4}
-button,.btn,select,label.check{touch-action:manipulation}
-button:active{transform:scale(.94);filter:brightness(1.35)}
-button{user-select:none;-webkit-user-select:none}
-button.on{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}
-button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
-button.dng{color:var(--red)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-input[type=text],input[type=number],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:100%;min-height:30px}
-textarea{resize:vertical}
-input[type=range]{width:100%;accent-color:var(--acc);min-height:28px}
-input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);background:none;border-radius:6px}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
-#app{height:100%;display:grid;grid-template-columns:270px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) 300px;grid-template-areas:"top top top" "left mon right" "tl tl tl";gap:1px;background:var(--line);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-#top{grid-area:top;background:var(--panel);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 16px}
-#top b{font-size:15px;margin-right:6px}
-#saveState{color:var(--mut);font-size:11px;margin-right:auto}
-.col{background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
-#left{grid-area:left}#right{grid-area:right}
-.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
-.tabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;min-height:38px;color:var(--mut)}
-.tabs button.act{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
-#mtabs{display:none}
-.pane{display:none;padding:10px 12px;overflow:auto;flex:1;min-height:0}
-.pane.act{display:block}
-h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 0 6px;font-weight:600}
-h3:first-child{margin-top:0}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.f{margin:6px 0}
-.f label{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
-.f label output{color:var(--fg);font-variant-numeric:tabular-nums}
-.check{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer;min-height:30px}
-.note{color:var(--mut);font-size:12px;margin:6px 0}
-.media{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:6px;padding:5px;margin:5px 0}
-.media .th{width:52px;height:34px;border-radius:4px;background:var(--bg);object-fit:cover;display:grid;place-items:center;flex:none;font-size:10px;color:var(--mut)}
-.media .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.media small{display:block;color:var(--mut)}
-#mon{grid-area:mon;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
-#stageWrap{flex:1;min-height:0;display:grid;place-items:center;padding:8px;overflow:hidden}
-#stage{position:relative;background:#000;box-shadow:0 0 0 1px var(--line)}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%}
-#ov{touch-action:none;cursor:move}
-#seek{margin:0 12px;width:calc(100% - 24px);flex:none}
-#transport{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;padding:4px 8px 8px}
-#tc{font:600 14px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--acc);margin-right:6px}
-#transport select{width:auto}
-#tl{grid-area:tl;background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
-#tools{display:flex;gap:5px;padding:5px 8px;overflow-x:auto;flex:none;align-items:center;border-bottom:1px solid var(--line)}
-#tools>*{flex:none}
-#tools input[type=range]{width:110px}
-#quick{display:flex;gap:5px}
-#quick i{font-style:normal}
-#projBtns{display:contents}
-#bMenu,.closeD{display:none}
-#scroll{flex:1;min-height:0;min-width:0;overflow:auto;display:flex;align-items:flex-start;overscroll-behavior:contain;position:relative}
-#heads{width:100px;flex:none;position:sticky;left:0;z-index:7;background:var(--panel);border-right:1px solid var(--line)}
-.corner{height:32px;position:sticky;top:0;z-index:2;background:var(--panel2);border-bottom:1px solid var(--line)}
-.head{height:52px;border-bottom:1px solid var(--line);padding:3px 5px;display:flex;flex-direction:column;gap:2px}
-.head span{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden}
-.head div{display:flex;gap:3px}
-.head button{min-height:26px;min-width:0;padding:0 2px;font-size:11px;flex:1}
-#inner{position:relative;flex:none;margin-left:16px;touch-action:none}
-#ruler,#lanes,.lane,.clip,#phHandle{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#ruler{height:32px;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line);cursor:ew-resize;background:var(--panel2)}
-#ticks{position:absolute;inset:0;pointer-events:none}
-#ruler i{position:absolute;bottom:0;width:1px;height:8px;background:var(--mut)}
-#ruler span{position:absolute;left:3px;bottom:9px;font-size:10px;color:var(--mut);white-space:nowrap}
-#phHandle{position:absolute;top:0;width:44px;height:32px;margin-left:-22px;cursor:grab;z-index:6}
-#phHandle::before{content:"";position:absolute;left:11px;top:2px;width:22px;height:30px;background:var(--red);border:2px solid #fff;border-radius:5px 5px 11px 11px}
-.lane{height:52px;position:relative;border-bottom:1px solid var(--line)}
-.clip{position:absolute;top:3px;bottom:3px;border-radius:5px;overflow:hidden;cursor:grab;border:1px solid rgba(255,255,255,.25);min-width:6px}
-.clip.sel{outline:2px solid #fff;outline-offset:-1px;z-index:2}
-.clip b{position:absolute;left:12px;top:3px;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
-.clip canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.6}
-.clip u{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;display:none;background:#fff9}
-.clip.sel u{display:block}
-.clip u.l{left:0}.clip u.r{right:0}
-.V1 .clip{background:var(--v)}.T1 .clip{background:var(--t)}.A1 .clip{background:var(--a)}.A2 .clip{background:var(--m)}.S1 .clip{background:#b0487a}.FX .clip{background:#a39122}
-.tx{position:absolute;bottom:0;width:30px;height:28px;margin-left:-15px;z-index:3;min-height:0;min-width:0;padding:0;border-radius:8px;background:var(--bg);border-color:#fff;font-size:14px}
-.tx.has{background:var(--acc);color:var(--accfg)}
-.sfx{display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:6px;padding:5px 6px;margin:5px 0}
-.sfx span{flex:1;min-width:0}.sfx small{display:block;color:var(--mut)}
-#ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:5;pointer-events:none}
-.fxtabs{display:flex;gap:4px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}
-.fxtabs button{flex:1;padding:0 4px;white-space:normal;line-height:1.15}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.chips button{white-space:normal;line-height:1.2;padding:3px}
-#aiLog{margin:6px 0;padding-left:18px}
-#aiLog li{margin:3px 0;overflow-wrap:anywhere}
-#modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:30;padding:16px}
-#modal>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(420px,100%);max-height:90%;overflow:auto}
-#modal video{width:100%;max-height:45vh;background:#000}
-progress{width:100%;accent-color:var(--acc);height:12px}
-#toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:40;max-width:90%;text-align:center;pointer-events:none}
-.stk{font-size:24px;min-height:44px}
-@media(min-width:961px){#app{grid-template-rows:auto minmax(0,1fr) clamp(240px,40%,320px)}#quick span{margin-left:1px}}
-@media(max-width:960px){
- #app{display:flex;flex-direction:column;position:relative;overflow:hidden}
- button,.btn,select,input[type=text],input[type=number],input[type=password]{min-height:40px;min-width:40px}
- input[type=range]{min-height:40px}input[type=checkbox]{width:24px;height:24px}
- #top{order:0;flex:none;padding:4px 16px;gap:4px;position:relative;z-index:20}
- #saveState{font-size:10px}
- #bMenu{display:inline-flex}
- #projBtns{display:none;position:absolute;right:12px;top:100%;flex-direction:column;gap:6px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
- #projBtns.open{display:flex}
- #mon{order:1;flex:none}
- #stageWrap{flex:none;height:27vh;min-height:130px;padding:4px}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CutPro Studio</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #131722;
+      --panel-2: #1a2030;
+      --border: #273046;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .profile-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px 5px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .avatar-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      color: #071018;
+      font-weight: 800;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .btn {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #07131d; border-color: transparent; }
+    .btn.success { background: var(--accent-2); color: #05160b; border-color: transparent; }
+    .btn.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    .btn.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+    main {
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .missing-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .missing-banner.show { display: flex; }
+
+    .preview-box {
+      background: #06080c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .timeline-wrap {
+      position: relative;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 12px 12px;
+      user-select: none;
+    }
+
+    .track-bar {
+      position: relative;
+      height: 44px;
+      background: #101522;
+      border-radius: 8px;
+      border: 1px solid #232c42;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .clip-pill {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 4%;
+      right: 4%;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      padding: 4px 8px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .playhead-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2.5px;
+      background: var(--danger);
+      left: 0%;
+      z-index: 5;
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+
+    .playhead-cap {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .playhead-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .draft-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .draft-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .status-log {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>CutPro Studio</span>
+      <span class="brand-badge">Capacitor v6</span>
+    </div>
+
+    <div class="profile-box">
+      <button id="btnGoogleLogin" class="btn primary" type="button">Masuk Google</button>
+      <button id="btnProfileMenu" class="avatar-btn" type="button" style="display:none;">
+        <span class="avatar-circle" id="userAvatar">U</span>
+        <span id="userLabel">Akun</span>
+      </button>
+      <button id="btnLogout" class="btn danger" type="button" style="display:none;">Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="missingBanner" class="missing-banner">
+      <div>
+        <strong>Missing File terdeteksi:</strong> <span id="missingFileInfo">File mentahan lokal belum terhubung.</span>
+        <div class="muted" style="color:#fde68a;">Draft, transisi, backsound &amp; SFX tetap tersimpan aman tanpa upload video besar.</div>
+      </div>
+      <label class="btn warn" style="margin:0;">
+        Auto-Match File
+        <input id="inputRelinkFile" type="file" accept="video/*" hidden />
+      </label>
+    </div>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Project &amp; Metadata Aset (Sinkron Firestore)</span>
+        <span class="muted" id="syncStatus">Belum login</span>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="muted">Nama Draft Project</label>
+          <input id="projectTitle" type="text" value="Draft Edit CutPro" />
+        </div>
+        <div>
+          <label class="muted">Durasi Total (detik)</label>
+          <input id="projectDuration" type="number" min="5" max="3600" value="30" />
+        </div>
+        <div>
+          <label class="muted">Transisi Aktif</label>
+          <select id="transitionSelect">
+            <option value="Smooth Fade">Smooth Fade</option>
+            <option value="Zoom Whip">Zoom Whip</option>
+            <option value="Slide Glitch">Slide Glitch</option>
+            <option value="Cross Dissolve">Cross Dissolve</option>
+          </select>
+        </div>
+        <div>
+          <label class="muted">Backsound &amp; SFX</label>
+          <input id="audioMetaInput" type="text" value="BGM: Chill Beat.mp3 | SFX: Whoosh.wav" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <label class="btn">
+          Pilih Video Lokal (Metadata Saja)
+          <input id="inputSourceVideo" type="file" accept="video/*" hidden />
+        </label>
+        <button id="btnSaveDraft" class="btn success" type="button">Simpan &amp; Sync Draft</button>
+        <button id="btnPullDrafts" class="btn" type="button">Muat Draft Cloud</button>
+      </div>
+
+      <div class="status-log" id="mediaMetaSummary">Sumber mentahan: belum dipilih</div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Preview &amp; Kontrol Playhead Timeline</span>
+        <span class="muted" id="activeTransitionLabel">Transisi: Smooth Fade</span>
+      </div>
+
+      <div class="preview-box">
+        <div>
+          <div class="muted">Posisi Garis Merah Playhead</div>
+          <div style="font-size:18px;font-weight:700;margin-top:2px;" id="previewTimeBig">0.0s / 30.0s</div>
+        </div>
+        <div class="muted" id="previewAudioInfo">BGM: Chill Beat.mp3 | SFX: Whoosh.wav</div>
+      </div>
+
+      <div class="timeline-wrap" style="margin-top:10px;">
+        <div id="trackBar" class="track-bar" title="Ketuk untuk memindah playhead">
+          <div class="clip-pill">
+            <span id="clipLabel">Clip Mentahan</span>
+            <span id="clipDurationTag">30.0s</span>
+          </div>
+          <div id="playheadLine" class="playhead-line">
+            <div class="playhead-cap"></div>
+          </div>
+        </div>
+
+        <div class="playhead-controls">
+          <div class="step-group">
+            <button id="btnStepBack1s" class="btn" type="button" aria-label="Mundur 1 detik">◀ -1s</button>
+            <span class="time-readout" id="playheadReadout">0.0s</span>
+            <button id="btnStepForward1s" class="btn" type="button" aria-label="Maju 1 detik">+1s ▶</button>
+          </div>
+          <div class="step-group">
+            <button id="btnPlayToggle" class="btn primary" type="button">Play</button>
+            <button id="btnResetPlayhead" class="btn" type="button">0.0s</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Daftar Draft Tersimpan (Lokal &amp; Cloud)</span>
+        <span class="muted" id="draftCount">0 draft</span>
+      </div>
+      <div id="draftList" class="draft-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const CUTPRO_CONFIG = {
+      firebaseApiKey: "AIzaSyBl3XajammSMwGhAwNSw7w5xQ9rL1Ne7ao",
+      firebaseAuthDomain: "cutpro-studio.firebaseapp.com",
+      firebaseProjectId: "cutpro-studio",
+      firebaseStorageBucket: "cutpro-studio.firebasestorage.app",
+      firebaseMessagingSenderId: "274783332217",
+      firebaseAppId: "1:274783332217:web:3e1fa2e990d38464ebb1a8",
+      googleWebClientId: "156035608189-ok5e5shkratlm6k5k7hjjgl53aet5vr2.apps.googleusercontent.com",
+      androidPackageName: "com.pencintagameamin.cutprostudio"
+    };
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const app = initializeApp({
+      apiKey: CUTPRO_CONFIG.firebaseApiKey,
+      authDomain: CUTPRO_CONFIG.firebaseAuthDomain,
+      projectId: CUTPRO_CONFIG.firebaseProjectId,
+      storageBucket: CUTPRO_CONFIG.firebaseStorageBucket,
+      messagingSenderId: CUTPRO_CONFIG.firebaseMessagingSenderId,
+      appId: CUTPRO_CONFIG.firebaseAppId
+    });
+
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    const LOCAL_DRAFTS_KEY = "cutpro_studio_local_drafts_v1";
+
+    const state = {
+      user: null,
+      playheadSec: 0,
+      durationSec: 30,
+      isPlaying: false,
+      playTimer: null,
+      sourceMedia: null, // { name, size, lastModified, missing }
+      drafts: []
+    };
+
+    const el = {
+      btnGoogleLogin: document.getElementById("btnGoogleLogin"),
+      btnProfileMenu: document.getElementById("btnProfileMenu"),
+      btnLogout: document.getElementById("btnLogout"),
+      userAvatar: document.getElementById("userAvatar"),
+      userLabel: document.getElementById("userLabel"),
+      syncStatus: document.getElementById("syncStatus"),
+      missingBanner: document.getElementById("missingBanner"),
+      missingFileInfo: document.getElementById("missingFileInfo"),
+      inputRelinkFile: document.getElementById("inputRelinkFile"),
+      inputSourceVideo: document.getElementById("inputSourceVideo"),
+      projectTitle: document.getElementById("projectTitle"),
+      projectDuration: document.getElementById("projectDuration"),
+      transitionSelect: document.getElementById("transitionSelect"),
+      audioMetaInput: document.getElementById("audioMetaInput"),
+      btnSaveDraft: document.getElementById("btnSaveDraft"),
+      btnPullDrafts: document.getElementById("btnPullDrafts"),
+      mediaMetaSummary: document.getElementById("mediaMetaSummary"),
+      activeTransitionLabel: document.getElementById("activeTransitionLabel"),
+      previewTimeBig: document.getElementById("previewTimeBig"),
+      previewAudioInfo: document.getElementById("previewAudioInfo"),
+      trackBar: document.getElementById("trackBar"),
+      clipLabel: document.getElementById("clipLabel"),
+      clipDurationTag: document.getElementById("clipDurationTag"),
+      playheadLine: document.getElementById("playheadLine"),
+      btnStepBack1s: document.getElementById("btnStepBack1s"),
+      btnStepForward1s: document.getElementById("btnStepForward1s"),
+      playheadReadout: document.getElementById("playheadReadout"),
+      btnPlayToggle: document.getElementById("btnPlayToggle"),
+      btnResetPlayhead: document.getElementById("btnResetPlayhead"),
+      draftCount: document.getElementById("draftCount"),
+      draftList: document.getElementById("draftList")
+    };
+
+    function loadLocalDrafts() {
+      try {
+        const raw = localStorage.getItem(LOCAL_DRAFTS_KEY);
+        state.drafts = raw ? JSON.parse(raw) : [];
+      } catch {
+        state.drafts = [];
+      }
+    }
+
+    function saveLocalDrafts() {
+      localStorage.setItem(LOCAL_DRAFTS_KEY, JSON.stringify(state.drafts));
+    }
+
+    function clampPlayhead() {
+      const dur = Math.max(1, Number(el.projectDuration.value) || 30);
+      state.durationSec = dur;
+      if (state.playheadSec < 0) state.playheadSec = 0;
+      if (state.playheadSec > dur) state.playheadSec = dur;
+    }
+
+    function renderTimelineAndPreview() {
+      clampPlayhead();
+      const pct = (state.playheadSec / state.durationSec) * 100;
+      el.playheadLine.style.left = `${pct}%`;
+      el.playheadReadout.textContent = `${state.playheadSec.toFixed(1)}s`;
+      el.previewTimeBig.textContent = `${state.playheadSec.toFixed(1)}s / ${state.durationSec.toFixed(1)}s`;
+      el.clipDurationTag.textContent = `${state.durationSec.toFixed(1)}s`;
+      el.activeTransitionLabel.textContent = `Transisi: ${el.transitionSelect.value}`;
+      el.previewAudioInfo.textContent = el.audioMetaInput.value || "Tanpa audio metadata";
+
+      if (state.sourceMedia) {
+        el.clipLabel.textContent = state.sourceMedia.name + (state.sourceMedia.missing ? " [Missing]" : "");
+        const sizeMb = state.sourceMedia.size ? (state.sourceMedia.size / (1024 * 1024)).toFixed(1) + " MB" : "metadata";
+        el.mediaMetaSummary.textContent = `Sumber mentahan: ${state.sourceMedia.name} (${sizeMb}) — status: ${state.sourceMedia.missing ? "Missing File (menunggu auto-match)" : "Terhubung"}`;
+        el.missingBanner.classList.toggle("show", Boolean(state.sourceMedia.missing));
+        el.missingFileInfo.textContent = `"${state.sourceMedia.name}" belum ditemukan di perangkat aktif.`;
+      } else {
+        el.clipLabel.textContent = "Clip Mentahan";
+        el.mediaMetaSummary.textContent = "Sumber mentahan: belum dipilih";
+        el.missingBanner.classList.remove("show");
+      }
+    }
+
+    function stepPlayhead(deltaSec) {
+      state.playheadSec = Number((state.playheadSec + deltaSec).toFixed(1));
+      renderTimelineAndPreview();
+    }
+
+    function setPlaying(nextPlaying) {
+      state.isPlaying = nextPlaying;
+      el.btnPlayToggle.textContent = state.isPlaying ? "Pause" : "Play";
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      if (state.isPlaying) {
+        state.playTimer = setInterval(() => {
+          if (state.playheadSec >= state.durationSec) {
+            state.playheadSec = 0;
+          } else {
+            state.playheadSec = Number((state.playheadSec + 0.1).toFixed(1));
+          }
+          renderTimelineAndPreview();
+        }, 100);
+      }
+    }
+
+    function renderDrafts() {
+      el.draftCount.textContent = `${state.drafts.length} draft`;
+      el.draftList.innerHTML = "";
+      if (!state.drafts.length) {
+        el.draftList.innerHTML = `<div class="muted">Belum ada draft tersimpan.</div>`;
+        return;
+      }
+
+      state.drafts.forEach((d) => {
+        const row = document.createElement("div");
+        row.className = "draft-item";
+        const missingTag = d.sourceMedia?.missing ? " • Missing File" : "";
+        row.innerHTML = `
+          <div>
+            <strong>${d.title || "Untitled Draft"}</strong>
+            <div class="muted">${d.transition || "Smooth Fade"} • ${d.durationSec || 30}s${missingTag}</div>
+          </div>
+          <button class="btn" type="button">Buka</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          el.projectTitle.value = d.title || "Draft Edit CutPro";
+          el.projectDuration.value = d.durationSec || 30;
+          el.transitionSelect.value = d.transition || "Smooth Fade";
+          el.audioMetaInput.value = d.audioMeta || "";
+          state.playheadSec = Number(d.playheadSec || 0);
+          state.sourceMedia = d.sourceMedia ? { ...d.sourceMedia } : null;
+          renderTimelineAndPreview();
+        });
+        el.draftList.appendChild(row);
+      });
+    }
+
+    async function saveAndSyncDraft() {
+      clampPlayhead();
+      const id = (el.projectTitle.value || "draft")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || `draft-${Date.now()}`;
+
+      const payload = {
+        id,
+        title: el.projectTitle.value.trim() || "Draft Edit CutPro",
+        durationSec: state.durationSec,
+        playheadSec: state.playheadSec,
+        transition: el.transitionSelect.value,
+        audioMeta: el.audioMetaInput.value.trim(),
+        sourceMedia: state.sourceMedia,
+        updatedAtLocal: new Date().toISOString()
+      };
+
+      const idx = state.drafts.findIndex((x) => x.id === id);
+      if (idx >= 0) state.drafts[idx] = payload;
+      else state.drafts.unshift(payload);
+      saveLocalDrafts();
+      renderDrafts();
+
+      if (state.user) {
+        try {
+          el.syncStatus.textContent = "Menyinkronkan ke Firestore...";
+          await setDoc(
+            doc(db, "users", state.user.uid, "drafts", id),
+            {
+              ...payload,
+              updatedAt: serverTimestamp()
+            },
+            { merge: true }
+          );
+          el.syncStatus.textContent = `Tersinkron (${state.user.email || state.user.uid})`;
+        } catch (err) {
+          el.syncStatus.textContent = `Gagal sync cloud: ${err.message}`;
+        }
+      } else {
+        el.syncStatus.textContent = "Tersimpan lokal (login Google untuk sync cloud)";
+      }
+    }
+
+    async function pullCloudDrafts() {
+      if (!state.user) {
+        el.syncStatus.textContent = "Login Google dulu untuk memuat draft cloud";
+        return;
+      }
+      try {
+        el.syncStatus.textContent = "Memuat draft cloud...";
+        const snap = await getDocs(collection(db, "users", state.user.uid, "drafts"));
+        const cloudItems = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          const hasSource = Boolean(data.sourceMedia && data.sourceMedia.name);
+          cloudItems.push({
+            ...data,
+            sourceMedia: hasSource ? { ...data.sourceMedia, missing: true } : null
+          });
+        });
+        if (cloudItems.length) {
+          state.drafts = cloudItems;
+          saveLocalDrafts();
+          renderDrafts();
+        }
+        el.syncStatus.textContent = `Cloud dimuat (${cloudItems.length} draft)`;
+      } catch (err) {
+        el.syncStatus.textContent = `Gagal memuat cloud: ${err.message}`;
+      }
+    }
+
+    function applyPickedFile(file, isRelink) {
+      if (!file) return;
+      if (isRelink && state.sourceMedia && state.sourceMedia.name && file.name !== state.sourceMedia.name) {
+        const ok = confirm(`Nama file "${file.name}" berbeda dengan "${state.sourceMedia.name}". Tetap cocokkan?`);
+        if (!ok) return;
+      }
+      state.sourceMedia = {
+        name: file.name,
+        size: file.size || 0,
+        lastModified: file.lastModified || 0,
+        missing: false
+      };
+      renderTimelineAndPreview();
+      saveAndSyncDraft();
+    }
+
+    el.inputSourceVideo.addEventListener("change", (e) => applyPickedFile(e.target.files?.[0], false));
+    el.inputRelinkFile.addEventListener("change", (e) => applyPickedFile(e.target.files?.[0], true));
+
+    el.btnStepBack1s.addEventListener("click", () => {
+      setPlaying(false);
+      stepPlayhead(-1);
+    });
+
+    el.btnStepForward1s.addEventListener("click", () => {
+      setPlaying(false);
+      stepPlayhead(1);
+    });
+
+    el.btnResetPlayhead.addEventListener("click", () => {
+      setPlaying(false);
+      state.playheadSec = 0;
+      renderTimelineAndPreview();
+    });
+
+    el.btnPlayToggle.addEventListener("click", () => {
+      setPlaying(!state.isPlaying);
+    });
+
+    el.trackBar.addEventListener("click", (e) => {
+      const rect = el.trackBar.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      setPlaying(false);
+      state.playheadSec = Number((ratio * state.durationSec).toFixed(1));
+      renderTimelineAndPreview();
+    });
+
+    el.projectDuration.addEventListener("input", renderTimelineAndPreview);
+    el.transitionSelect.addEventListener("change", renderTimelineAndPreview);
+    el.audioMetaInput.addEventListener("input", renderTimelineAndPreview);
+    el.btnSaveDraft.addEventListener("click", saveAndSyncDraft);
+    el.btnPullDrafts.addEventListener("click", pullCloudDrafts);
+
+    el.btnGoogleLogin.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+          await signInWithRedirect(auth, provider);
+        } else {
+          el.syncStatus.textContent = `Login gagal: ${err.message}`;
+        }
+      }
+    });
+
+    el.btnLogout.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    getRedirectResult(auth).catch(() => {});
+
+    onAuthStateChanged(auth, async (user) => {
+      state.user = user;
+      if (user) {
+        el.btnGoogleLogin.style.display = "none";
+        el.btnProfileMenu.style.display = "inline-flex";
+        el.btnLogout.style.display = "inline-flex";
+        const name = user.displayName || user.email || "Akun Google";
+        el.userLabel.textContent = name;
+        if (user.photoURL) {
+          el.userAvatar.innerHTML = `<img src="${user.photoURL}" alt="Profil" referrerpolicy="no-referrer" />`;
+        } else {
+          el.userAvatar.textContent = (name[0] || "U").toUpperCase();
+        }
+        el.syncStatus.textContent = `Terhubung: ${user.email || user.uid}`;
+        await pullCloudDrafts();
+      } else {
+        el.btnGoogleLogin.style.display = "inline-flex";
+        el.btnProfileMenu.style.display = "none";
+        el.btnLogout.style.display = "none";
+        el.userAvatar.textContent = "U";
+        el.syncStatus.textContent = "Belum login";
+      }
+    });
+
+    loadLocalDrafts();
+    renderDrafts();
+    renderTimelineAndPreview();
+  </script>
+</body>
+</html>
+none;height:27vh;min-height:130px;padding:4px}
  #seek{display:none}
  #transport{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:2px 8px 4px}
  #transport>*{flex:none}
