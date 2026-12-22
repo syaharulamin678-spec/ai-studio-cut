@@ -48,6 +48,38 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Apply custom app icon to Android mipmap folders
+        run: |
+          ICON_SRC=""
+          if [ -f "app-icon.png" ]; then
+            ICON_SRC="app-icon.png"
+          elif [ -f "www/app-icon.png" ]; then
+            ICON_SRC="www/app-icon.png"
+          fi
+
+          if [ -n "$ICON_SRC" ]; then
+            python3 - <<'EOF'
+          import os
+          import shutil
+
+          src = os.environ.get("ICON_SRC", "")
+          res_root = "android/app/src/main/res"
+
+          if src and os.path.exists(src) and os.path.isdir(res_root):
+              for folder in os.listdir(res_root):
+                  if folder.startswith("mipmap"):
+                      target_dir = os.path.join(res_root, folder)
+                      if os.path.isdir(target_dir):
+                          for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                              shutil.copyfile(src, os.path.join(target_dir, name))
+              print("Applied custom app icon from:", src)
+          else:
+              print("No custom icon file found, keeping default Capacitor icon.")
+          EOF
+          else
+            echo "No custom icon file found, keeping default Capacitor icon."
+          fi
+
       - name: Ensure media and storage permissions in AndroidManifest.xml
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
