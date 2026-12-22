@@ -1,0 +1,11 @@
+{
+  "appId": "com.pencintagameamin.cutprostudio",
+  "appName": "CutPro Studio",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
