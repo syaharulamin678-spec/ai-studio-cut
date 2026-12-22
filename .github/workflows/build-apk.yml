@@ -43,7 +43,11 @@ jobs:
 
       - name: Install native login script
         run: |
-          node native/pasang-login.mjs
+          if [ -f "native/pasang-login.mjs" ]; then
+            node native/pasang-login.mjs
+          else
+            echo "native/pasang-login.mjs not found, skipping."
+          fi
 
       - name: Initialize or Sync Capacitor Android
         run: |
