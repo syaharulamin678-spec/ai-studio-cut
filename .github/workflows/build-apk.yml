@@ -43,6 +43,10 @@ jobs:
 
       - name: Initialize or Sync Capacitor Android
         run: |
+          mkdir -p www
+          if [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
+            cp "index.html" "www/index.html"
+          fi
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -50,35 +54,52 @@ jobs:
 
       - name: Apply custom app icon to Android mipmap folders
         run: |
-          ICON_SRC=""
-          if [ -f "app-icon.png" ]; then
-            ICON_SRC="app-icon.png"
-          elif [ -f "www/app-icon.png" ]; then
-            ICON_SRC="www/app-icon.png"
-          fi
-
-          if [ -n "$ICON_SRC" ]; then
-            python3 - <<'EOF'
+          python3 - <<'EOF'
           import os
           import shutil
 
-          src = os.environ.get("ICON_SRC", "")
+          candidates = [
+              "app-icon.jpg",
+              "app-icon.jpeg",
+              "app-icon.png",
+              "icon.jpg",
+              "icon.jpeg",
+              "icon.png",
+              "www/app-icon.jpg",
+              "www/app-icon.jpeg",
+              "www/app-icon.png",
+              "www/icon.jpg",
+              "www/icon.jpeg",
+              "www/icon.png",
+          ]
+
+          src = next((p for p in candidates if os.path.isfile(p)), "")
+
+          if not src:
+              for folder in [".", "www"]:
+                  if os.path.isdir(folder):
+                      for fname in sorted(os.listdir(folder)):
+                          if fname.lower().endswith((".jpg", ".jpeg", ".png")):
+                              src = os.path.join(folder, fname)
+                              break
+                  if src:
+                      break
+
           res_root = "android/app/src/main/res"
 
-          if src and os.path.exists(src) and os.path.isdir(res_root):
+          if src and os.path.isdir(res_root):
+              copied_count = 0
               for folder in os.listdir(res_root):
                   if folder.startswith("mipmap"):
                       target_dir = os.path.join(res_root, folder)
                       if os.path.isdir(target_dir):
                           for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
                               shutil.copyfile(src, os.path.join(target_dir, name))
-              print("Applied custom app icon from:", src)
+                              copied_count += 1
+              print(f"Applied custom app icon from {src} ({copied_count} files updated).")
           else:
               print("No custom icon file found, keeping default Capacitor icon.")
           EOF
-          else
-            echo "No custom icon file found, keeping default Capacitor icon."
-          fi
 
       - name: Ensure media and storage permissions in AndroidManifest.xml
         run: |
