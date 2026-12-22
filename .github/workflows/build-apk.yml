@@ -90,7 +90,7 @@ jobs:
           if src and os.path.isdir(res_root):
               copied_count = 0
               for folder in os.listdir(res_root):
-                  if folder.startswith("mipmap"):
+                  if folder.startswith("mipmap") and not folder.startswith("mipmap-anydpi"):
                       target_dir = os.path.join(res_root, folder)
                       if os.path.isdir(target_dir):
                           for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
