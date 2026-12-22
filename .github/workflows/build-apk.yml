@@ -41,6 +41,10 @@ jobs:
             npm install
           fi
 
+      - name: Install native login script
+        run: |
+          node native/pasang-login.mjs
+
       - name: Initialize or Sync Capacitor Android
         run: |
           mkdir -p www
