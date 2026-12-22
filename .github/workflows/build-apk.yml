@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "dev-firebase-sync"]
   workflow_dispatch:
 
 jobs:
@@ -51,6 +51,34 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Restore fixed debug keystore
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$DEBUG_KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "$HOME/.android/debug.keystore"
+            cp "$HOME/.android/debug.keystore" "android/app/debug.keystore" 2>/dev/null || true
+            python3 - <<'EOF'
+          import glob
+
+          for gradle_path in glob.glob("android/**/build.gradle", recursive=True):
+              with open(gradle_path, "r", encoding="utf-8") as f:
+                  src = f.read()
+              if "signingConfigs" in src and "debug {" in src and "storeFile" not in src:
+                  patched = src.replace(
+                      "debug {",
+                      'debug {\n            storeFile file(System.getenv("HOME") + "/.android/debug.keystore")\n            storePassword "android"\n            keyAlias "androiddebugkey"\n            keyPassword "android"',
+                      1,
+                  )
+                  with open(gradle_path, "w", encoding="utf-8") as f:
+                      f.write(patched)
+          EOF
+            echo "Fixed debug keystore restored and wired to debug signing."
+          else
+            echo "DEBUG_KEYSTORE_B64 is empty; skipping fixed keystore restore."
+          fi
 
       - name: Apply custom app icon to Android mipmap folders
         run: |
