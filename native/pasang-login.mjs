@@ -1,4 +1,4 @@
-// Memasang login Google resmi (Android Credential Manager) ke proyek android/ Capacitor.
+// Memasang login Google resmi (Google Sign-In & Credential Manager) ke proyek android/ Capacitor.
 // Jalankan dari akar proyek: node native/pasang-login.mjs   (aman dijalankan berulang)
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -63,6 +63,7 @@ public class CutProGooglePlugin extends Plugin {
 }
 `;
 
+// 1. Pastikan proyek Capacitor Android lengkap
 if (!hasAndroidProject()) {
   warn('Struktur android/ belum lengkap; membuat ulang proyek Capacitor Android.');
   try {
@@ -80,6 +81,7 @@ if (!hasAndroidProject()) {
   fail('Folder android/ tetap tidak lengkap setelah "npx cap add android" dan "npx cap sync android".');
 }
 
+// 2. Salin google-services.json jika tersedia
 const googleServicesCandidates = [
   join(SCRIPT_DIR, 'google-services.json'),
   'google-services.json',
@@ -92,6 +94,7 @@ if (foundGoogleServices) {
   console.log('Menyalin google-services.json dari ' + foundGoogleServices + ' ke ' + targetGoogleServices);
 }
 
+// 3. Temukan MainActivity.java & baca package name
 const mainPath = findFile(JAVA_ROOT, 'MainActivity.java');
 if (!mainPath) {
   fail('MainActivity.java tidak ditemukan di dalam ' + JAVA_ROOT);
@@ -108,6 +111,7 @@ if (!pkg) {
   fail('Nama package tidak terbaca dari ' + mainPath);
 }
 
+// 4. Salin CutProGooglePlugin.java ke folder package Android
 const mainDir = dirname(mainPath);
 mkdirSync(mainDir, { recursive: true });
 
@@ -123,6 +127,7 @@ const renderedPlugin = pluginSource.replace(/__PACKAGE__/g, pkg);
 const targetPluginPath = join(mainDir, 'CutProGooglePlugin.java');
 writeFileSync(targetPluginPath, renderedPlugin, 'utf8');
 
+// 5. Daftarkan CutProGooglePlugin di MainActivity.java jika belum ada
 const registerLine = 'registerPlugin(CutProGooglePlugin.class);';
 if (!mainContent.includes(registerLine)) {
   if (/super\.onCreate\s*\(/.test(mainContent)) {
@@ -157,23 +162,42 @@ if (!mainContent.includes(registerLine)) {
   writeFileSync(mainPath, mainContent, 'utf8');
 }
 
+// 6. Tambahkan dependensi Gradle satu per satu agar tidak dobel/nabrak
 let gradleContent = readFileSync(GRADLE_PATH, 'utf8');
-const credentialMarker = 'com.google.android.libraries.identity.googleid:googleid';
+if (!/dependencies\s*\{/m.test(gradleContent)) {
+  fail('Blok dependencies { ... } tidak ditemukan di ' + GRADLE_PATH);
+}
 
-if (!gradleContent.includes(credentialMarker)) {
-  if (!/dependencies\s*\{/m.test(gradleContent)) {
-    fail('Blok dependencies { ... } tidak ditemukan di ' + GRADLE_PATH);
+const requiredDeps = [
+  {
+    marker: 'com.google.android.gms:play-services-auth',
+    line: '    implementation "com.google.android.gms:play-services-auth:21.2.0"'
+  },
+  {
+    marker: 'androidx.credentials:credentials:',
+    line: '    implementation "androidx.credentials:credentials:1.3.0"'
+  },
+  {
+    marker: 'androidx.credentials:credentials-play-services-auth',
+    line: '    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"'
+  },
+  {
+    marker: 'com.google.android.libraries.identity.googleid:googleid',
+    line: '    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"'
   }
+];
 
-  const injectedDeps = [
-    'dependencies {',
-    '    implementation "androidx.credentials:credentials:1.3.0"',
-    '    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"',
-    '    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"'
-  ].join('\n');
+const missingLines = requiredDeps
+  .filter((dep) => !gradleContent.includes(dep.marker))
+  .map((dep) => dep.line);
 
-  gradleContent = gradleContent.replace(/dependencies\s*\{/m, injectedDeps);
+if (missingLines.length > 0) {
+  gradleContent = gradleContent.replace(
+    /dependencies\s*\{/m,
+    ['dependencies {', ...missingLines].join('\n')
+  );
   writeFileSync(GRADLE_PATH, gradleContent, 'utf8');
+  console.log('Menambahkan dependensi Google Auth/Credential Manager ke ' + GRADLE_PATH);
 }
 
 console.log('Login Google resmi terpasang untuk package ' + pkg);
