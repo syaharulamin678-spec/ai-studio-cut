@@ -41,14 +41,6 @@ jobs:
             npm install
           fi
 
-      - name: Install native login script
-        run: |
-          if [ -f "native/pasang-login.mjs" ]; then
-            node native/pasang-login.mjs
-          else
-            echo "native/pasang-login.mjs not found, skipping."
-          fi
-
       - name: Initialize or Sync Capacitor Android
         run: |
           mkdir -p www
@@ -59,6 +51,14 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Install native login script
+        run: |
+          if [ -f "native/pasang-login.mjs" ]; then
+            node native/pasang-login.mjs
+          else
+            echo "native/pasang-login.mjs not found, skipping."
+          fi
 
       - name: Restore fixed debug keystore
         env:
