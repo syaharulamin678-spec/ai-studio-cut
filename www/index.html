@@ -23,7 +23,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
 button.dng{color:var(--red)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-input[type=text],input[type=number],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:100%;min-height:30px}
+input[type=text],input[type=number],input[type=password],input[type=email],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:100%;min-height:30px}
 textarea{resize:vertical}
 input[type=range]{width:100%;accent-color:var(--acc);min-height:28px}
 input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);background:none;border-radius:6px}
@@ -114,7 +114,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 @media(min-width:961px){#app{grid-template-rows:auto minmax(0,1fr) clamp(240px,40%,320px)}#quick span{margin-left:1px}}
 @media(max-width:960px){
  #app{display:flex;flex-direction:column;position:relative;overflow:hidden}
- button,.btn,select,input[type=text],input[type=number],input[type=password]{min-height:40px;min-width:40px}
+ button,.btn,select,input[type=text],input[type=number],input[type=password],input[type=email]{min-height:40px;min-width:40px}
  input[type=range]{min-height:40px}input[type=checkbox]{width:24px;height:24px}
  #top{order:0;flex:none;padding:4px 16px;gap:4px;position:relative;z-index:20}
  #saveState{font-size:10px}
@@ -204,6 +204,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 #bAccount.in{border:2px solid var(--acc)}
 #bAccount img,#bAccount svg{width:100%;height:100%;object-fit:cover}
 #bAccount svg{width:24px;height:24px}
+.authForm{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -339,7 +340,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <div data-view="beranda proyek"><div class="sec"><b>Proyek</b><span class="note" id="pcount"></span></div><div id="plist"></div></div>
   <div data-view="bantuan"><h3>Cara mulai</h3><p class="note">Tekan Video baru, pilih video atau foto, susun di timeline, lalu tekan Export.</p>
    <h3>Gerakan sentuh</h3><p class="note">Geser ruler atau area kosong untuk memindahkan garis merah. Tap clip lalu geser untuk memindahkannya. Dua jari untuk zoom timeline.</p>
-   <h3>Penyimpanan</h3><p class="note">Proyek tersimpan otomatis di perangkat ini. Dengan login Google, susunan edit ikut tersinkron. File video dan audio tidak pernah diunggah.</p><h3>Missing File</h3><p class="note">Buka proyek, tekan Relink, lalu pilih file aslinya. Edit kamu tetap utuh.</p></div>
+   <h3>Penyimpanan</h3><p class="note">Proyek tersimpan otomatis di perangkat ini. Dengan login akun email, susunan edit ikut tersinkron. File video dan audio tidak pernah diunggah.</p><h3>Missing File</h3><p class="note">Buka proyek, tekan Relink, lalu pilih file aslinya. Edit kamu tetap utuh.</p></div>
  </div></div>
  <nav id="hnav"><button data-nav="beranda"><i>✂️</i>Beranda</button><button data-nav="proyek"><i>🗂</i>Proyek</button><button data-nav="alat"><i>🧰</i>Alat</button><button data-nav="bantuan"><i>❔</i>Bantuan</button></nav>
 </div>
@@ -349,10 +350,9 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 <script>
 "use strict";
 /* ====== KONFIGURASI AKUN ======
-   Terhubung ke proyek Firebase cutpro-studio dan Google Web Client ID resmi.
+   Terhubung ke proyek Firebase cutpro-studio.
    Jangan pernah menaruh client secret di sini. */
 const CUTPRO_CONFIG={
-  googleWebClientId:'156035608189-ok5e5shkratlm6k5k7hjjgl53aet5vr2.apps.googleusercontent.com',
   firebase:{
     apiKey:'AIzaSyBl3XajammSMwGhAwNSw7w5xQ9rL1Ne7ao',
     authDomain:'cutpro-studio.firebaseapp.com',
@@ -1156,9 +1156,8 @@ $('#fRelink').onchange=async e=>{const files=[...e.target.files];e.target.value=
 $('#fOne').onchange=async e=>{const f=e.target.files[0],id=e.target.dataset.id;e.target.value='';await relocate(id,f);if(!$('#modal').hidden)openRelink()};
 $('#keepCopy').onchange=e=>{S.keepCopy=e.target.checked;save();toast(S.keepCopy?'Media baru disalin di HP ini':'Tanpa salinan: setelah aplikasi ditutup, media perlu di-relink')};
 
-/* ---------- account: official Firebase Web SDK + Android Credential Manager ---------- */
-const cloudReady=()=>{const f=CUTPRO_CONFIG.firebase;return !!(CUTPRO_CONFIG.googleWebClientId&&f.apiKey&&f.authDomain&&f.projectId&&f.appId)};
-const nativeGoogle=()=>plugin('CutProGooglePlugin')||plugin('CutProGoogle');
+/* ---------- account: official Firebase Web SDK (Email & Password) ---------- */
+const cloudReady=()=>{const f=CUTPRO_CONFIG.firebase;return !!(f.apiKey&&f.authDomain&&f.projectId&&f.appId)};
 const PERSON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.9 2.4 8.5 7z"/></svg>';
 const httpsUrl=u=>/^https:\/\//.test(u||'');
 let fb=null,fbLoading=null,signingIn=false,syncState='',syncing=false,syncTimer=0;
@@ -1170,47 +1169,59 @@ function firebase(){if(fb)return Promise.resolve(fb);
    const a=app.initializeApp(CUTPRO_CONFIG.firebase);
    const auth=au.initializeAuth(a,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence],...(isNative?{}:{popupRedirectResolver:au.browserPopupRedirectResolver})});
    await auth.authStateReady();
+   au.onAuthStateChanged(auth,u=>{if(u)setAccount(accountFrom(u));else if(acct)setAccount(null)});
    return fb={au,fs,auth,db:fs.getFirestore(a)}}
   catch(e){fbLoading=null;throw new Error(navigator.onLine?'Firebase tidak bisa dimuat: '+e.message:'Tidak ada internet')}})())}
-const accountFrom=u=>({mode:'google',uid:u.uid,email:u.email||'',name:u.displayName||u.email||'Akun Google',photo:u.photoURL||''});
-function setAccount(a){if(curId)return;acct=a;syncState='';if(a)store.set('cutpro.session',a);else store.del('cutpro.session');
+const accountFrom=u=>({mode:'email',uid:u.uid,email:u.email||'',name:u.displayName||u.email||'Akun CutPro',photo:u.photoURL||''});
+function setAccount(a){if(curId)return;const same=(!acct&&!a)||(acct&&a&&acct.uid===a.uid&&acct.email===a.email);if(same)return;
+ acct=a;syncState='';if(a)store.set('cutpro.session',a);else store.del('cutpro.session');
  renderAccount();setView(homeView);if(!$('#modal').hidden&&$('#accountModal'))openAccount()}
-const loginError=e=>{const code=e&&e.code||'';if(code==='CANCELED'||/popup-closed|cancelled-popup/.test(code))return toast('Login dibatalkan');
- toast('Login gagal: '+(code==='auth/unauthorized-domain'?'domain ini belum diizinkan di Firebase Authentication':code==='auth/popup-blocked'?'popup diblokir browser':e&&e.message||e))};
-async function login(){if(signingIn)return toast('Login sedang berjalan');if(curId)return toast('Kembali ke beranda dulu');if(!cloudReady())return toast('Login Google belum dikonfigurasi');
- const gPlugin=nativeGoogle();
- if(isNative&&!gPlugin)return toast('Login native belum dipasang di APK ini');
- if(!isNative&&!fb)return toast('Masih memuat, coba sebentar lagi');
- signingIn=true;try{const {au,auth}=await firebase();let result;
-   if(isNative){const g=await gPlugin.signIn({webClientId:CUTPRO_CONFIG.googleWebClientId});
-    if(!g||!g.idToken)throw new Error('idToken Google tidak diterima dari plugin native');
-    result=await au.signInWithCredential(auth,au.GoogleAuthProvider.credential(g.idToken))}
-   else{const provider=new au.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});result=await au.signInWithPopup(auth,provider)}
-   setAccount(accountFrom(result.user));syncNow()}
- catch(e){loginError(e)}finally{signingIn=false}}
-async function logout(){const gPlugin=nativeGoogle();try{if(isNative&&gPlugin&&typeof gPlugin.signOut==='function')await gPlugin.signOut()}catch(e){console.warn(e)}
- try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
+const authErrorText=e=>{const code=e&&e.code||'';
+ if(code==='auth/invalid-email')return 'Format email tidak valid.';
+ if(code==='auth/user-not-found'||code==='auth/invalid-credential'||code==='auth/wrong-password')return 'Email atau kata sandi salah.';
+ if(code==='auth/email-already-in-use')return 'Email sudah terdaftar. Silakan tekan Masuk.';
+ if(code==='auth/weak-password')return 'Kata sandi minimal 6 karakter.';
+ if(code==='auth/network-request-failed')return 'Koneksi internet bermasalah.';
+ return e&&e.message||String(e)};
+async function submitEmailAuth(mode){if(signingIn)return toast('Proses sedang berjalan');if(curId)return toast('Kembali ke beranda dulu');if(!cloudReady())return toast('Firebase belum dikonfigurasi');
+ const email=($('#authEmail')&&$('#authEmail').value||'').trim();
+ const pass=($('#authPass')&&$('#authPass').value)||'';
+ const msgEl=$('#authMsg');
+ if(!email||!pass){if(msgEl)msgEl.textContent='Isi email dan kata sandi terlebih dahulu.';return toast('Isi email dan kata sandi dulu')}
+ if(mode==='register'&&pass.length<6){if(msgEl)msgEl.textContent='Kata sandi minimal 6 karakter.';return toast('Kata sandi minimal 6 karakter')}
+ signingIn=true;if(msgEl)msgEl.textContent=mode==='register'?'Mendaftarkan akun...':'Masuk ke akun...';
+ try{const {au,auth}=await firebase();
+  const cred=mode==='register'?await au.createUserWithEmailAndPassword(auth,email,pass):await au.signInWithEmailAndPassword(auth,email,pass);
+  setAccount(accountFrom(cred.user));toast(mode==='register'?'Akun berhasil dibuat':'Berhasil masuk');syncNow()}
+ catch(e){const txt=authErrorText(e);if(msgEl)msgEl.textContent='Gagal: '+txt;toast('Gagal: '+txt)}
+ finally{signingIn=false}}
+async function logout(){try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
  setAccount(null);toast('Keluar. Mode tamu aktif.')}
 const guestList=()=>{const l=store.get('cutpro.projects');return Array.isArray(l)?l:[]};
 function adoptGuest(){if(!acct)return;const guest=guestList();for(const g of guest){const d=store.get('cutpro.p.'+g.id);if(d)store.set(K('p.'+g.id),d)}
  store.set(K('projects'),[...guest.map(g=>({...g,synced:0})),...index().filter(x=>!guest.some(g=>g.id===x.id))]);
  for(const g of guest)store.del('cutpro.p.'+g.id);store.del('cutpro.projects');renderProjects();openAccount();toast(guest.length+' proyek dipindahkan ke akun ini');syncSoon()}
-function openAccount(){const ready=cloudReady();let h='<div id="accountModal"><h3>Akun Google</h3>';
+function openAccount(){const ready=cloudReady();let h='<div id="accountModal"><h3>Akun CutPro</h3>';
  if(acct){h+=`<p><b>${esc(acct.name)}</b><br><span class="note">${esc(acct.email)}</span></p><p class="note" id="syncText">${esc(syncState||(navigator.onLine?'Belum disinkronkan':'Offline. Perubahan disimpan di HP dan dikirim saat online.'))}</p>
-   <div class="row"><button class="pri" id="aSync">Sinkronkan sekarang</button>${guestList().length?`<button id="aAdopt">Pindahkan ${guestList().length} proyek tamu</button>`:''}<button id="aLogin">Ganti akun / login ulang</button><button class="dng" id="aOut">Logout</button></div>`}
- else{h+='<p class="note">Kamu sedang dalam mode tamu. Semua fitur edit tetap jalan. Login untuk menyinkronkan susunan edit ke HP lain; file video dan audio tidak diunggah.</p>';
-   if(!ready)h+='<p class="note"><b>Login Google belum dikonfigurasi.</b> Isi CUTPRO_CONFIG di index.html.</p>';
-   else if(isNative&&!nativeGoogle())h+='<p class="note">APK ini belum memuat login native. Jalankan native/pasang-login.mjs lalu build ulang.</p>';
-   else h+='<button class="pri" id="aLogin" style="width:100%;min-height:46px">Login dengan Google</button>'}
+   <div class="row"><button class="pri" id="aSync">Sinkronkan sekarang</button>${guestList().length?`<button id="aAdopt">Pindahkan ${guestList().length} proyek tamu</button>`:''}<button class="dng" id="aOut">Logout</button></div>`}
+ else{h+='<p class="note">Kamu sedang dalam mode tamu. Semua fitur edit tetap jalan. Masuk atau daftar dengan email untuk menyinkronkan susunan edit ke HP lain; file video dan audio tidak diunggah.</p>';
+   if(!ready)h+='<p class="note"><b>Firebase belum dikonfigurasi.</b> Isi CUTPRO_CONFIG di index.html.</p>';
+   else h+=`<div class="authForm">
+     <input type="email" id="authEmail" placeholder="Alamat email" autocomplete="email" value="${esc(acct&&acct.email||'')}">
+     <input type="password" id="authPass" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password">
+     <div class="row"><button class="pri" id="aLogin" style="flex:1;min-height:42px">Masuk</button><button id="aReg" style="flex:1;min-height:42px">Daftar</button></div>
+     <p class="note" id="authMsg"></p>
+   </div>`}
  modal(h+'<p><button id="mNo">Tutup</button></p></div>');$('#mNo').onclick=closeModal;
- const bind=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};bind('#aSync',()=>syncNow(true));bind('#aAdopt',adoptGuest);bind('#aOut',logout);bind('#aLogin',login);
- const btn=$('#aLogin');if(btn&&!isNative&&!fb){btn.disabled=true;firebase().then(()=>{btn.disabled=false}).catch(e=>{btn.disabled=false;btn.textContent='Coba muat lagi';btn.onclick=openAccount;toast(e.message)})}}
+ const bind=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};bind('#aSync',()=>syncNow(true));bind('#aAdopt',adoptGuest);bind('#aOut',logout);
+ bind('#aLogin',()=>submitEmailAuth('login'));bind('#aReg',()=>submitEmailAuth('register'));
+ if(!acct&&ready&&!fb){firebase().catch(e=>{const m=$('#authMsg');if(m)m.textContent=e.message})}}
 on('#bAccount',openAccount);
 
 /* ---------- sync (Firestore): project layout and file identities only ---------- */
 const cloudPack=p=>({...p,media:p.media.map(m=>({id:m.id,kind:m.kind,fileName:m.name,fileSize:m.size,lastModified:m.lastModified||0,duration:m.duration,mimeType:m.mime||'',...(m.synth?{synth:m.synth}:{}),...(m.sfx?{sfx:m.sfx}:{})}))});
 const cloudUnpack=p=>sanitize({...p,media:p.media.map(m=>({...m,name:m.fileName,size:m.fileSize,mime:m.mimeType}))});
-async function cloudSession(){const x=await firebase(),user=x.auth.currentUser;if(!user||!acct||user.uid!==acct.uid)throw new Error('Sesi berakhir. Tekan "Ganti akun / login ulang".');return x}
+async function cloudSession(){const x=await firebase(),user=x.auth.currentUser;if(!user||!acct||user.uid!==acct.uid)throw new Error('Sesi berakhir. Silakan login ulang.');return x}
 const withTimeout=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Server tidak menjawab')),ms))]);
 async function pullAll(){const {fs,db}=await cloudSession(),snap_=await withTimeout(fs.getDocs(fs.collection(db,'users',acct.uid,'projects'))),out={};
  snap_.forEach(d=>{const f=d.data();if(/^[\w-]+$/.test(d.id))out[d.id]={name:String(f.name||'Proyek'),updated:+f.updated||0,deleted:!!f.deleted,data:String(f.data||'')}});return out}
@@ -1221,7 +1232,7 @@ function putLocal(id,project,meta){const list=index(),old=list.find(x=>x.id===id
  store.set(K('projects'),old?list.map(x=>x.id===id?item:x):[item,...list])}
 function markSynced(id,v){store.set(K('projects'),index().map(x=>x.id===id?{...x,synced:v}:x))}
 function setSync(text){syncState=text;const e=$('#syncText');if(e)e.textContent=text}
-async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkronisasi butuh login Google');return}
+async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkronisasi butuh login akun');return}
  if(!navigator.onLine){setSync('Offline. Akan disinkronkan saat online.');if(manual)toast('Sedang offline');return}
  if(syncing){if(manual)toast('Sinkronisasi masih berjalan');return}syncing=true;const me=acct,same=()=>{if(acct!==me)throw new Error('Akun berubah')};setSync('Menyinkronkan…');
  try{const remote=await pullAll();same();const dead=store.get(K('deleted'))||{};let up=0,down=0,clash=0,bad=0;
