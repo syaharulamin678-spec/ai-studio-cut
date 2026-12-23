@@ -1158,7 +1158,7 @@ $('#keepCopy').onchange=e=>{S.keepCopy=e.target.checked;save();toast(S.keepCopy?
 
 /* ---------- account: official Firebase Web SDK + Android Credential Manager ---------- */
 const cloudReady=()=>{const f=CUTPRO_CONFIG.firebase;return !!(CUTPRO_CONFIG.googleWebClientId&&f.apiKey&&f.authDomain&&f.projectId&&f.appId)};
-const nativeGoogle=()=>plugin('CutProGoogle');
+const nativeGoogle=()=>plugin('CutProGooglePlugin')||plugin('CutProGoogle');
 const PERSON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.9 2.4 8.5 7z"/></svg>';
 const httpsUrl=u=>/^https:\/\//.test(u||'');
 let fb=null,fbLoading=null,signingIn=false,syncState='',syncing=false,syncTimer=0;
@@ -1178,14 +1178,17 @@ function setAccount(a){if(curId)return;acct=a;syncState='';if(a)store.set('cutpr
 const loginError=e=>{const code=e&&e.code||'';if(code==='CANCELED'||/popup-closed|cancelled-popup/.test(code))return toast('Login dibatalkan');
  toast('Login gagal: '+(code==='auth/unauthorized-domain'?'domain ini belum diizinkan di Firebase Authentication':code==='auth/popup-blocked'?'popup diblokir browser':e&&e.message||e))};
 async function login(){if(signingIn)return toast('Login sedang berjalan');if(curId)return toast('Kembali ke beranda dulu');if(!cloudReady())return toast('Login Google belum dikonfigurasi');
- if(isNative&&!nativeGoogle())return toast('Login native belum dipasang di APK ini');
+ const gPlugin=nativeGoogle();
+ if(isNative&&!gPlugin)return toast('Login native belum dipasang di APK ini');
  if(!isNative&&!fb)return toast('Masih memuat, coba sebentar lagi');
  signingIn=true;try{const {au,auth}=await firebase();let result;
-   if(isNative){const g=await nativeGoogle().signIn({webClientId:CUTPRO_CONFIG.googleWebClientId});result=await au.signInWithCredential(auth,au.GoogleAuthProvider.credential(g.idToken))}
+   if(isNative){const g=await gPlugin.signIn({webClientId:CUTPRO_CONFIG.googleWebClientId});
+    if(!g||!g.idToken)throw new Error('idToken Google tidak diterima dari plugin native');
+    result=await au.signInWithCredential(auth,au.GoogleAuthProvider.credential(g.idToken))}
    else{const provider=new au.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});result=await au.signInWithPopup(auth,provider)}
    setAccount(accountFrom(result.user));syncNow()}
  catch(e){loginError(e)}finally{signingIn=false}}
-async function logout(){try{if(isNative&&nativeGoogle())await nativeGoogle().signOut()}catch(e){console.warn(e)}
+async function logout(){const gPlugin=nativeGoogle();try{if(isNative&&gPlugin&&typeof gPlugin.signOut==='function')await gPlugin.signOut()}catch(e){console.warn(e)}
  try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
  setAccount(null);toast('Keluar. Mode tamu aktif.')}
 const guestList=()=>{const l=store.get('cutpro.projects');return Array.isArray(l)?l:[]};
