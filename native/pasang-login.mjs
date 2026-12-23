@@ -1,7 +1,7 @@
 // Memasang login Google resmi (Android Credential Manager) ke proyek android/ Capacitor.
 // Jalankan dari akar proyek: node native/pasang-login.mjs   (aman dijalankan berulang)
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +19,8 @@ const fail = (message) => {
 const warn = (message) => {
   console.warn('PERINGATAN: ' + message);
 };
+
+const hasAndroidProject = () => existsSync(JAVA_ROOT) && existsSync(GRADLE_PATH);
 
 const findFile = (dir, targetName) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -61,19 +63,20 @@ public class CutProGooglePlugin extends Plugin {
 }
 `;
 
-if (!existsSync(JAVA_ROOT) || !existsSync(GRADLE_PATH)) {
-  warn('Struktur android/ belum lengkap; menjalankan npx cap add android & npx cap sync android otomatis.');
+if (!hasAndroidProject()) {
+  warn('Struktur android/ belum lengkap; membuat ulang proyek Capacitor Android.');
   try {
-    if (!existsSync(ANDROID_DIR)) {
-      execSync('npx cap add android', { stdio: 'inherit' });
+    if (existsSync(ANDROID_DIR)) {
+      rmSync(ANDROID_DIR, { recursive: true, force: true });
     }
+    execSync('npx cap add android', { stdio: 'inherit' });
     execSync('npx cap sync android', { stdio: 'inherit' });
   } catch (err) {
     fail('Gagal menyiapkan proyek Capacitor Android: ' + (err?.message || err));
   }
 }
 
-if (!existsSync(JAVA_ROOT) || !existsSync(GRADLE_PATH)) {
+if (!hasAndroidProject()) {
   fail('Folder android/ tetap tidak lengkap setelah "npx cap add android" dan "npx cap sync android".');
 }
 
