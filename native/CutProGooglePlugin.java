@@ -61,8 +61,16 @@ public class CutProGooglePlugin extends Plugin {
             return;
         }
 
-        if (result.getResultCode() == Activity.RESULT_CANCELED) {
-            call.reject("Login Google dibatalkan");
+        int resultCode = result.getResultCode();
+        if (resultCode == Activity.RESULT_CANCELED) {
+            Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
+            Exception err = task.getException();
+            if (err instanceof ApiException) {
+                ApiException apiErr = (ApiException) err;
+                call.reject("Login Google dibatalkan (resultCode=" + resultCode + ", status=" + apiErr.getStatusCode() + "): " + apiErr.getMessage());
+                return;
+            }
+            call.reject("Login Google dibatalkan (resultCode=" + resultCode + ")");
             return;
         }
 
@@ -82,7 +90,7 @@ public class CutProGooglePlugin extends Plugin {
             payload.put("displayName", account.getDisplayName());
             call.resolve(payload);
         } catch (ApiException e) {
-            call.reject("Login Google gagal (kode " + e.getStatusCode() + "): " + e.getMessage(), e);
+            call.reject("Login Google gagal (resultCode=" + resultCode + ", status=" + e.getStatusCode() + "): " + e.getMessage(), e);
         }
     }
 
@@ -92,4 +100,3 @@ public class CutProGooglePlugin extends Plugin {
         signInClient.signOut().addOnCompleteListener(task -> call.resolve());
     }
 }
-
