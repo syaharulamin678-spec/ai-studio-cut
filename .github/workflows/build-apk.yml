@@ -60,6 +60,24 @@ jobs:
             echo "native/pasang-login.mjs not found, skipping."
           fi
 
+      - name: Place google-services.json into Android app
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          mkdir -p android/app
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | tr -d '\n\r ' | base64 -d > android/app/google-services.json
+            echo "google-services.json restored from secret."
+          elif [ -f "google-services.json" ]; then
+            cp "google-services.json" "android/app/google-services.json"
+            echo "google-services.json copied from root."
+          elif [ -f "native/google-services.json" ]; then
+            cp "native/google-services.json" "android/app/google-services.json"
+            echo "google-services.json copied from native/."
+          else
+            echo "Warning: google-services.json not found."
+          fi
+
       - name: Restore fixed debug keystore
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
