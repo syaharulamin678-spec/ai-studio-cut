@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "274783332217",
+    "project_id": "cutpro-studio",
+    "storage_bucket": "cutpro-studio.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:274783332217:android:ea25963e45e234e0ebb1a8",
+        "android_client_info": {
+          "package_name": "com.pencintagameamin.cutprostudio"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "274783332217-m35mjo0drlhrqpcb6l28qf4u294nk4d1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEOTqXKx43N9A8Lm5PPzA4a_05e6dKQOY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "274783332217-m35mjo0drlhrqpcb6l28qf4u294nk4d1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
