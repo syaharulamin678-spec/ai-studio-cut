@@ -1,12 +1,14 @@
 // Memasang login Google resmi (Android Credential Manager) ke proyek android/ Capacitor.
 // Jalankan dari akar proyek: node native/pasang-login.mjs   (aman dijalankan berulang)
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const JAVA_ROOT = join('android', 'app', 'src', 'main', 'java');
-const GRADLE_PATH = join('android', 'app', 'build.gradle');
+const ANDROID_DIR = 'android';
+const JAVA_ROOT = join(ANDROID_DIR, 'app', 'src', 'main', 'java');
+const GRADLE_PATH = join(ANDROID_DIR, 'app', 'build.gradle');
 const PLUGIN_TEMPLATE_PATH = join(SCRIPT_DIR, 'CutProGooglePlugin.java');
 
 const fail = (message) => {
@@ -46,11 +48,8 @@ public class CutProGooglePlugin extends Plugin {
 
     @PluginMethod
     public void signIn(PluginCall call) {
-        Log.i(TAG, "signIn dipanggil pada package ${pkg}");
-        JSObject ret = new JSObject();
-        ret.put("status", "ready");
-        ret.put("message", "Placeholder CutProGooglePlugin terpasang. Lengkapi alur Credential Manager jika diperlukan.");
-        call.resolve(ret);
+        Log.w(TAG, "signIn dipanggil pada placeholder CutProGooglePlugin (${pkg})");
+        call.reject("idToken Google tidak diterima dari plugin native: pasang implementasi Credential Manager / Google Sign-In pada CutProGooglePlugin.java");
     }
 
     @PluginMethod
@@ -63,7 +62,31 @@ public class CutProGooglePlugin extends Plugin {
 `;
 
 if (!existsSync(JAVA_ROOT) || !existsSync(GRADLE_PATH)) {
-  fail('Folder android/ tidak ditemukan. Jalankan "npx cap add android" dan "npx cap sync android" dulu.');
+  warn('Struktur android/ belum lengkap; menjalankan npx cap add android & npx cap sync android otomatis.');
+  try {
+    if (!existsSync(ANDROID_DIR)) {
+      execSync('npx cap add android', { stdio: 'inherit' });
+    }
+    execSync('npx cap sync android', { stdio: 'inherit' });
+  } catch (err) {
+    fail('Gagal menyiapkan proyek Capacitor Android: ' + (err?.message || err));
+  }
+}
+
+if (!existsSync(JAVA_ROOT) || !existsSync(GRADLE_PATH)) {
+  fail('Folder android/ tetap tidak lengkap setelah "npx cap add android" dan "npx cap sync android".');
+}
+
+const googleServicesCandidates = [
+  join(SCRIPT_DIR, 'google-services.json'),
+  'google-services.json',
+];
+const foundGoogleServices = googleServicesCandidates.find((p) => existsSync(p));
+if (foundGoogleServices) {
+  const targetGoogleServices = join(ANDROID_DIR, 'app', 'google-services.json');
+  mkdirSync(dirname(targetGoogleServices), { recursive: true });
+  copyFileSync(foundGoogleServices, targetGoogleServices);
+  console.log('Menyalin google-services.json dari ' + foundGoogleServices + ' ke ' + targetGoogleServices);
 }
 
 const mainPath = findFile(JAVA_ROOT, 'MainActivity.java');
@@ -151,4 +174,3 @@ if (!gradleContent.includes(credentialMarker)) {
 }
 
 console.log('Login Google resmi terpasang untuk package ' + pkg);
-
