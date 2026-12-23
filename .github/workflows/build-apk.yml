@@ -52,14 +52,6 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Install native login script
-        run: |
-          if [ -f "native/pasang-login.mjs" ]; then
-            node native/pasang-login.mjs
-          else
-            echo "native/pasang-login.mjs not found, skipping."
-          fi
-
       - name: Place google-services.json into Android app
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
@@ -68,14 +60,22 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
             echo "$GOOGLE_SERVICES_JSON_B64" | tr -d '\n\r ' | base64 -d > android/app/google-services.json
             echo "google-services.json restored from secret."
-          elif [ -f "google-services.json" ]; then
-            cp "google-services.json" "android/app/google-services.json"
-            echo "google-services.json copied from root."
           elif [ -f "native/google-services.json" ]; then
             cp "native/google-services.json" "android/app/google-services.json"
             echo "google-services.json copied from native/."
+          elif [ -f "google-services.json" ]; then
+            cp "google-services.json" "android/app/google-services.json"
+            echo "google-services.json copied from root."
           else
             echo "Warning: google-services.json not found."
+          fi
+
+      - name: Install native login script
+        run: |
+          if [ -f "native/pasang-login.mjs" ]; then
+            node native/pasang-login.mjs
+          else
+            echo "native/pasang-login.mjs not found, skipping."
           fi
 
       - name: Restore fixed debug keystore
@@ -86,6 +86,7 @@ jobs:
             mkdir -p "$HOME/.android"
             echo "$DEBUG_KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "$HOME/.android/debug.keystore"
             cp "$HOME/.android/debug.keystore" "android/app/debug.keystore" 2>/dev/null || true
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null | grep -i "SHA1:" || true
             python3 - <<'EOF'
           import glob
 
