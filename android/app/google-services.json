@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "274783332217-60tuprrijj5f7p5r00bv6qhrqj2eevbi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pencintagameamin.cutprostudio",
+            "certificate_hash": "881fd526ee4eac4115b25f7a8a978051b019a32b"
+          }
+        },
+        {
           "client_id": "274783332217-m35mjo0drlhrqpcb6l28qf4u294nk4d1.apps.googleusercontent.com",
           "client_type": 3
         }
