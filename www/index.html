@@ -205,6 +205,8 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 #bAccount img,#bAccount svg{width:100%;height:100%;object-fit:cover}
 #bAccount svg{width:24px;height:24px}
 .authForm{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.trashItem{display:flex;flex-direction:column;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
+.trashItem small{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -337,7 +339,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
    <button data-tool="ai"><i>✨</i>AI Auto-Edit</button><button data-tool="short"><i>📱</i>Video 9:16</button><button data-tool="text"><i>🔤</i>Teks &amp; Stiker</button>
    <button data-tool="tx"><i>⧓</i>Transisi</button><button data-tool="sfx"><i>🔊</i>Sound Effect</button><button data-tool="json"><i>📂</i>Muat .json</button>
   </div></div>
-  <div data-view="beranda proyek"><div class="sec"><b>Proyek</b><span class="note" id="pcount"></span></div><div id="plist"></div></div>
+  <div data-view="beranda proyek"><div class="sec"><b>Proyek</b><div class="row"><span class="note" id="pcount"></span><button id="bTrash" hidden>🗑 Sampah</button></div></div><div id="plist"></div></div>
   <div data-view="bantuan"><h3>Cara mulai</h3><p class="note">Tekan Video baru, pilih video atau foto, susun di timeline, lalu tekan Export.</p>
    <h3>Gerakan sentuh</h3><p class="note">Geser ruler atau area kosong untuk memindahkan garis merah. Tap clip lalu geser untuk memindahkannya. Dua jari untuk zoom timeline.</p>
    <h3>Penyimpanan</h3><p class="note">Proyek tersimpan otomatis di perangkat ini. Dengan login akun email, susunan edit ikut tersinkron. File video dan audio tidak pernah diunggah.</p><h3>Missing File</h3><p class="note">Buka proyek, tekan Relink, lalu pilih file aslinya. Edit kamu tetap utuh.</p></div>
@@ -1094,27 +1096,62 @@ if(App)App.addListener('backButton',()=>{if(exporting)return toast('Tekan Batalk
  if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
  else if(!$('#home').hidden){save();App.exitApp()}else if(ui.open){ui.open=false;showTabs()}else goHome()});
 
-/* ---------- home & projects ---------- */
+/* ---------- home, projects & trash (login required) ---------- */
 const newId=()=>'p'+Date.now().toString(36)+uid();
 let homeView='beranda',opening=false;
+const trashList=()=>{const l=store.get(K('trash'));return Array.isArray(l)?l:[]};
+function saveTrash(list){store.set(K('trash'),list)}
 function setView(v){homeView=v;$$('#home [data-view]').forEach(e=>e.hidden=!e.dataset.view.split(' ').includes(v));$$('#hnav button').forEach(b=>b.classList.toggle('act',b.dataset.nav===v));$('#homeBody').scrollTop=0;renderProjects()}
-function renderProjects(){const list=index(),box=$('#plist');$('#pcount').textContent=list.length?list.length+' proyek':'';box.innerHTML='';
+function renderProjects(){const list=index(),box=$('#plist'),bt=$('#bTrash');
+ $('#pcount').textContent=list.length?list.length+' proyek':'';
+ if(bt){const n=acct?trashList().length:0;bt.hidden=!acct;bt.textContent='🗑 Sampah'+(n?' ('+n+')':'')}
+ box.innerHTML='';
  if(!list.length){box.innerHTML='<div class="empty">Belum ada proyek.<br>Tekan <b>Video baru</b> untuk mulai.</div>';return}
  for(const item of list){const d=document.createElement('div');d.className='proj';const img=String(item.thumb||'').startsWith('data:image/');
   d.innerHTML=`<button class="open">${img?`<img class="th" src="${esc(item.thumb)}" alt="">`:'<span class="th">🎬</span>'}<span class="t"><b>${esc(item.name)}</b><small>${fmt(+item.dur||0).slice(0,5)} · ${esc(item.ratio||'16:9')} · ${new Date(item.updated).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</small></span></button><button class="del dng" aria-label="Hapus proyek ${esc(item.name)}">🗑</button>`;
   d.querySelector('.open').onclick=()=>openProject(item.id,item.name);
-  d.querySelector('.del').onclick=()=>ask('Hapus proyek','"'+item.name+'" akan dihapus permanen beserta media yang hanya dipakai proyek ini.',()=>deleteProject(item.id));
+  d.querySelector('.del').onclick=()=>ask('Hapus proyek',acct?'"'+item.name+'" akan dipindahkan ke Sampah dan bisa dipulihkan kembali saat login.':'"'+item.name+'" akan dihapus permanen beserta media yang hanya dipakai proyek ini.',()=>deleteProject(item.id));
   box.appendChild(d);markMissing(item.id,d)}}
 async function markMissing(id,card){const data=store.get(K('p.'+id));if(!data)return;const files=data.p.media.filter(m=>!m.synth&&!m.sfx);if(!files.length)return;
  const keys=new Set(await idbDo('readonly',o=>o.getAllKeys())||[]),n=files.filter(m=>!keys.has(m.id)&&!RT[m.id]).length;
  if(n)card.querySelector('.t').insertAdjacentHTML('beforeend',`<br><span class="badge">Missing File: ${n}</span>`)}
-function mediaInUse(){const used=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))((store.get(k)||{}).p||{media:[]}).media.forEach(m=>used.add(m.id))}}catch(e){}return used}
+function mediaInUse(){const used=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))((store.get(k)||{}).p||{media:[]}).media.forEach(m=>used.add(m.id));
+ if(/^cutpro\.u\.[^.]+\.trash$/.test(k)){const tl=store.get(k)||[];for(const t of tl)(t.p&&t.p.media||[]).forEach(m=>used.add(m.id))}}}catch(e){}return used}
+async function cleanupUnusedMedia(mine){const used=mediaInUse();
+ for(const m of mine){if(used.has(m.id)||m.synth||m.sfx)continue;await idbDo('readwrite',o=>o.delete(m.id));if(RT[m.id]&&RT[m.id].url)URL.revokeObjectURL(RT[m.id].url);delete RT[m.id]}}
 async function deleteProject(id){const data=store.get(K('p.'+id)),mine=data&&data.p&&data.p.media||[],item=index().find(x=>x.id===id);
- if(acct&&item&&item.synced){const dead=store.get(K('deleted'))||{};dead[id]=Date.now();store.set(K('deleted'),dead)}
+ if(acct&&item){
+  const entry={id,name:item.name,ratio:item.ratio||'16:9',dur:+item.dur||0,thumb:item.thumb||'',deletedAt:Date.now(),synced:item.synced||0,p:data&&data.p||newProject()};
+  saveTrash([entry,...trashList().filter(x=>x.id!==id)]);
+  if(item.synced){const dead=store.get(K('deleted'))||{};dead[id]=entry.deletedAt;store.set(K('deleted'),dead)}
+  store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id));if(curId===id)curId=null;
+  renderProjects();toast('Proyek dipindahkan ke Sampah');syncSoon();return}
  store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id));if(curId===id)curId=null;
- const used=mediaInUse();
- for(const m of mine){if(used.has(m.id)||m.synth||m.sfx)continue;await idbDo('readwrite',o=>o.delete(m.id));if(RT[m.id]&&RT[m.id].url)URL.revokeObjectURL(RT[m.id].url);delete RT[m.id]}
- renderProjects();toast('Proyek dihapus');syncSoon()}
+ await cleanupUnusedMedia(mine);renderProjects();toast('Proyek dihapus');syncSoon()}
+function restoreProject(id){if(!acct)return toast('Login terlebih dahulu untuk memulihkan proyek');
+ const list=trashList(),entry=list.find(x=>x.id===id);if(!entry)return;
+ const p=sanitize(entry.p||newProject()),now=Date.now();
+ store.set(K('p.'+id),{p});
+ const item={id,name:entry.name,updated:now,synced:0,dur:p.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0),ratio:p.ratio,thumb:entry.thumb||''};
+ store.set(K('projects'),[item,...index().filter(x=>x.id!==id)]);
+ saveTrash(list.filter(x=>x.id!==id));
+ const dead=store.get(K('deleted'))||{};if(dead[id]){delete dead[id];store.set(K('deleted'),dead)}
+ renderProjects();openTrash();toast('"'+entry.name+'" berhasil dipulihkan');syncSoon()}
+async function purgeTrashItem(id){if(!acct)return;
+ const list=trashList(),entry=list.find(x=>x.id===id);if(!entry)return;
+ saveTrash(list.filter(x=>x.id!==id));
+ await cleanupUnusedMedia(entry.p&&entry.p.media||[]);
+ renderProjects();openTrash();toast('"'+entry.name+'" dihapus permanen')}
+function openTrash(){if(!acct)return openAccount();
+ const list=trashList();
+ let h=`<h3>Sampah Proyek (${list.length})</h3><p class="note">Fitur recovery proyek hanya tersedia setelah login. Proyek yang dihapus dapat dipulihkan kembali ke daftar proyek aktif.</p>`;
+ if(!list.length)h+='<p class="note">Belum ada proyek di Sampah.</p>';
+ else h+=list.map(it=>`<div class="trashItem"><div><b>${esc(it.name)}</b><br><small>${fmt(+it.dur||0).slice(0,5)} · ${esc(it.ratio||'16:9')} · ${(it.p&&it.p.clips?it.p.clips.length:0)} klip · dihapus ${new Date(it.deletedAt).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div><div class="row"><button class="pri" data-tr-res="${esc(it.id)}">Pulihkan</button><button class="dng" data-tr-del="${esc(it.id)}">Hapus Permanen</button></div></div>`).join('');
+ modal(h+'<p><button id="mNo">Tutup</button></p>');
+ $('#mNo').onclick=closeModal;
+ $$('[data-tr-res]').forEach(b=>b.onclick=()=>restoreProject(b.dataset.trRes));
+ $$('[data-tr-del]').forEach(b=>b.onclick=()=>ask('Hapus permanen','Proyek ini tidak bisa dipulihkan lagi.',()=>purgeTrashItem(b.dataset.trDel)))}
+on('#bTrash',openTrash);
 function showEditor(){$('#home').hidden=true;$('#app').inert=false;fitStage();renderTimeline()}
 async function openProject(id,name,project){if(opening)return;opening=true;
  try{let p=project;if(!p){const d=store.get(K('p.'+id));if(!d)throw new Error('data proyek tidak ditemukan');p=sanitize(d.p)}
