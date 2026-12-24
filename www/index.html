@@ -207,6 +207,55 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .authForm{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .trashItem{display:flex;flex-direction:column;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
 .trashItem small{color:var(--mut)}
+.teRow{display:flex;gap:8px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;content-visibility:auto;contain-intrinsic-size:auto 90px}
+.teRow.playing{border-color:var(--acc)}
+.teRow.marked{border-left-color:#ffe14d}
+.teRow.cur{content-visibility:visible;background:#262c38}
+.teMain{flex:1;min-width:0}
+.teHead{display:flex;gap:6px;align-items:center;margin-bottom:4px}
+.teHead small{color:var(--mut);margin-right:auto;white-space:nowrap;overflow:hidden}
+.teAt{font:600 12px ui-monospace,Menlo,Consolas,monospace;color:var(--acc);font-variant-numeric:tabular-nums}
+.teHead [data-a=mark]{color:var(--mut)}.teHead [data-a=mark].on{color:#ffe14d;border-color:#ffe14d;background:var(--panel2)}
+.teRow textarea{resize:none;display:block}
+.teActs{display:none;gap:4px;margin-top:5px}.teActs button{flex:1;padding:0 2px;min-width:0;font-size:12px}
+.teRow.cur .teActs{display:flex}
+.tePick{display:none;flex:none;margin-top:8px}
+#tePanel.picking .tePick{display:block}#tePanel.picking .teActs{display:none}
+#tePanel{grid-area:te;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel)}
+.teTop{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);flex:none}
+.teTop b{white-space:nowrap}.teTop button{flex:none}.teTop #teCount{color:var(--mut);font-size:11px;margin-right:auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.teTop .check{margin:0;gap:5px;font-size:12px}
+#teList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 10px}
+.teEmpty{text-align:center;padding:24px 10px}
+#teSelBar{flex:none;display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:6px 10px;border-top:1px solid var(--line);background:var(--panel2);max-height:40%;overflow:auto}
+#teSelBar #teNum{font-weight:700;margin-right:auto}
+#teSelBar .brk{flex-basis:100%;height:0}
+#teSelBar select{width:auto;flex:1;min-width:110px}#teSelBar input{width:64px}
+#teBar{flex:none;display:grid;grid-template-columns:1fr 1.5fr 1fr auto auto;gap:5px;padding:6px 10px;border-top:1px solid var(--line)}
+#teBar button{min-width:0;padding:0 6px;min-height:40px;white-space:normal;line-height:1.1;font-size:12px}
+.teFound{max-height:45vh;overflow:auto}.teFound .check{align-items:flex-start;margin:4px 0}.teFound input{flex:none}
+.teFound small{display:block;color:var(--mut)}.teFound mark{background:#ffe14d;color:#000;border-radius:3px;padding:0 2px}
+.clip.marked{box-shadow:inset 0 -4px 0 #ffe14d}
+@media(min-width:961px){
+ #app.te{grid-template-columns:minmax(0,1fr) clamp(340px,32%,440px);grid-template-areas:"top top" "mon te" "tl te"}
+ #app.te #left,#app.te #right{display:none}
+}
+@media(max-width:960px){
+ #app.te{display:flex;flex-direction:column}
+ #app.te #tl,#app.te #mtabs,#app.te #quick,#app.te #left,#app.te #right{display:none}
+ #app.te #mon{flex:none}#app.te #stageWrap{flex:none;height:30vh;min-height:110px}
+ #tePanel{order:2;flex:1 1 0}
+ .tePick{margin-top:12px}
+}
+@media(max-width:960px) and (max-height:700px){#app.te #transport{display:none}.teTop{padding:2px 10px}}
+@media(max-width:960px) and (min-aspect-ratio:8/5){
+ #app.te{display:grid;grid-template-columns:minmax(0,45%) minmax(0,55%);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "mon te"}
+ #app.te #stageWrap{flex:1;height:auto;min-height:0}
+ #app.te #transport{display:flex}
+ #teSelBar{max-height:55%;padding:3px 8px;gap:3px}#teSelBar button,#teSelBar select,#teSelBar input{min-height:32px}#teSelBar .brk{display:none}
+ #teBar{padding:3px 8px}#teBar button{min-height:32px}
+}
+@media(max-width:420px){#quick span{font-size:9px;letter-spacing:-.02em}}
 </style>
 </head>
 <body>
@@ -228,6 +277,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <div class="grid2"><button data-scene="0">Scene Siang</button><button data-scene="1">Scene Senja</button><button data-scene="2">Scene Malam</button><button data-scene="3">Scene Nether</button></div>
   <h3>Auto Text</h3>
   <button class="pri" id="bAutoText" style="width:100%">✨ Auto Text dari suara / teks</button>
+  <button id="bTranscript" style="width:100%;margin-top:6px">📝 Edit Keterangan</button>
   <h3>Teks cepat</h3>
   <div class="grid2"><button data-text="title">Judul</button><button data-text="sub">Subtitle</button><button data-text="lower">Lower third</button><button data-text="cta">Ajakan subscribe</button></div>
   <div class="f"><label for="chain">Subtitle berantai (satu baris satu clip)</label><textarea id="chain" rows="3" placeholder="Halo semuanya&#10;Hari ini kita coba addon baru"></textarea></div>
@@ -280,6 +330,13 @@ progress{width:100%;accent-color:var(--acc);height:12px}
  </div>
 </main>
 
+<aside id="tePanel" aria-label="Edit Keterangan" hidden>
+ <div class="teTop"><b>📝 Keterangan</b><span id="teCount"></span><button id="teAdd" title="Tambah baris di posisi playhead" aria-label="Tambah baris di posisi playhead">＋ Baris</button><label class="check" title="Tampilkan juga teks buatan sendiri di T1"><input type="checkbox" id="teManual"> Manual</label><button id="teClose" aria-label="Tutup Edit Keterangan">✕</button></div>
+ <div id="teList"></div>
+ <div id="teSelBar" hidden><span id="teNum">0 dipilih</span><button id="teAll">Semua</button><button id="teMergeBtn">Gabung</button><button id="teDelBtn" class="dng">🗑 Hapus</button><span class="brk"></span><select id="teStyle" aria-label="Ubah gaya baris terpilih"></select><input type="number" id="teSec" value="0.5" min="0" step="0.1" aria-label="Detik"><button id="teEarlier" title="Geser lebih awal">◀ Lebih awal</button><button id="teLater" title="Geser lebih lambat">Tunda ▶</button><button id="teDurBtn">Jadikan durasi</button></div>
+ <div id="teBar"><button id="teSelect">☑ Pilih</button><button id="teFill">🧹 Hapus kata pengisi</button><button id="teMarkBtn">★ Sorotan</button><button id="teUndo" aria-label="Undo">↶</button><button id="teRedo" aria-label="Redo">↷</button></div>
+</aside>
+
 <div id="tl">
  <div id="tools">
   <div id="quick" role="toolbar" aria-label="Aksi cepat">
@@ -287,6 +344,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <button id="bSplit" title="Split (S atau C)"><i>✂</i><span>Split</span></button>
   <button id="qAI" title="AI Auto-Edit"><i>✨</i><span>AI Edit</span></button>
   <button id="qText" title="Auto Text"><i>🔤</i><span>Auto Teks</span></button>
+  <button id="qCap" title="Edit Keterangan"><i>📝</i><span>Subtitle</span></button>
   <button id="bUndo" title="Undo (Ctrl+Z)"><i>↶</i><span>Undo</span></button>
   <button id="bRedo" title="Redo (Ctrl+Y)"><i>↷</i><span>Redo</span></button>
   <button id="bExport" title="Export Video"><i>⤓</i><span>Export</span></button>
@@ -386,7 +444,7 @@ function baseClip(o){return Object.assign({id:uid(),track:'V1',type:'scene',medi
  x:0,y:0,scale:100,rot:0,opacity:100,kf:false,end:{x:0,y:0,scale:115,rot:0,opacity:100},fit:'cover',
  bright:100,contrast:100,sat:100,blur:0,look:'normal',trans:'none',tdur:0.5,
  text:'',size:72,color:'#ffffff',bgOn:false,bgColor:'#000000',bgAlpha:60,stroke:'#000000',strokeW:6,
- anim:'none',hl:'#ffe14d',auto:'',
+ anim:'none',hl:'#ffe14d',auto:'',mark:false,
  locked:false,tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
 function textPreset(k){return {title:{name:'Judul',text:'JUDUL VIDEO',size:110,y:-6,trans:'both'},
  sub:{name:'Subtitle',text:'Tulis subtitle di sini',size:56,y:30,bgOn:true,strokeW:0},
@@ -651,7 +709,7 @@ function drawVisual(c,time){const W=cv.width,H=cv.height,q=props(c,clamp(time,c.
  cx.filter='none';if(c.look==='warm'||c.look==='cool'){cx.globalCompositeOperation='soft-light';cx.fillStyle=c.look==='warm'?'rgba(255,140,30,.45)':'rgba(30,120,255,.45)';cx.fillRect(-W/2,-H/2,W,H)}
  cx.restore()}
 function rgba(h,a){const n=parseInt(String(h).slice(1),16)||0;return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
-function drawText(c,time){const W=cv.width,H=cv.height,k=Math.min(W,H)/1080,q=props(c,time),fs=c.size*k;cx.save();cx.globalAlpha=transAlpha(c,time)*q.opacity/100;
+function drawText(c,time){if(!String(c.text).trim())return;const base=c.mark?c.hl:c.color,spot=c.mark?c.color:c.hl,W=cv.width,H=cv.height,k=Math.min(W,H)/1080,q=props(c,time),fs=c.size*k;cx.save();cx.globalAlpha=transAlpha(c,time)*q.opacity/100;
  cx.translate(W/2+c.x/100*W,H/2+c.y/100*H);cx.rotate(c.rot*Math.PI/180);
  if(c.anim==='pop'||c.anim==='pophl'){const u=clamp((time-c.start)/.22,0,1)-1,pop=.7+.3*(1+2.7*u*u*u+1.7*u*u);cx.scale(pop,pop)}
  cx.font=`800 ${fs}px system-ui,Roboto,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
@@ -663,8 +721,8 @@ function drawText(c,time){const W=cv.width,H=cv.height,k=Math.min(W,H)/1080,q=pr
   /* the highlighted word advances in proportion to word length over the clip */
   const rows=lines.map(l=>l.split(' ').filter(Boolean)),all=rows.flat(),sum=all.reduce((n,w)=>n+w.length+1,0),pos=clamp((time-c.start)/c.dur,0,.999)*sum;
   let cur=0,acc=0;while(cur<all.length-1&&acc+all[cur].length+1<=pos)acc+=all[cur++].length+1;
-  cx.textAlign='left';let n=0;rows.forEach((words,i)=>{const y=-th/2+lh*(i+.5);let x=-cx.measureText(words.join(' ')).width/2;for(const w of words){paint(w,x,y,n++===cur?c.hl:c.color);x+=cx.measureText(w+' ').width}})}
- else lines.forEach((l,i)=>paint(l,0,-th/2+lh*(i+.5),c.color));
+  cx.textAlign='left';let n=0;rows.forEach((words,i)=>{const y=-th/2+lh*(i+.5);let x=-cx.measureText(words.join(' ')).width/2;for(const w of words){paint(w,x,y,n++===cur?spot:base);x+=cx.measureText(w+' ').width}})}
+ else lines.forEach((l,i)=>paint(l,0,-th/2+lh*(i+.5),base));
  cx.restore()}
 function draw(){withJoins(drawPass)}
 function drawPass(){const W=cv.width,H=cv.height;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
@@ -691,7 +749,7 @@ function seek(v){if(exporting)return;stopSfx();t=clamp(v,0,duration());syncMedia
 let viewCache=300;
 const viewW=()=>viewCache;
 const measureView=()=>viewCache=Math.max(60,$('#scroll').clientWidth-$('#heads').offsetWidth-16);
-function updateHead(follow){$('#tc').textContent=fmt(t);const x=t*S.pps;$('#ph').style.left=$('#phHandle').style.left=x+'px';const d=duration();$('#seek').value=d?t/d*1000:0;
+function updateHead(follow){teFollow();$('#tc').textContent=fmt(t);const x=t*S.pps;$('#ph').style.left=$('#phHandle').style.left=x+'px';const d=duration();$('#seek').value=d?t/d*1000:0;
  if(follow){const s=$('#scroll'),w=viewW();if(x<s.scrollLeft||x>s.scrollLeft+w-20)s.scrollLeft=Math.max(0,x-30)}}
 
 /* ---------- timeline ---------- */
@@ -704,7 +762,7 @@ function renderTimeline(){measureView();const total=Math.max(duration()+5,viewW(
   const own=P.clips.filter(x=>x.track===id),rows=new Map(),ends=[];
   if(id[0]==='A'||id==='FX')for(const c of [...own].sort((a,b)=>a.start-b.start)){let r=ends.findIndex(v=>v<=c.start+.01);if(r<0)r=ends.length;ends[r]=c.start+c.dur;rows.set(c.id,r)}
   for(const c of own){const e=document.createElement('div');const m=c.mediaId&&P.media.find(x=>x.id===c.mediaId),gone=m&&isMissing(m)&&!restoring;
-   e.className='clip'+(c.id===sel?' sel':'')+(gone?' missing':'')+(c.locked?' locked':'');
+   e.className='clip'+(c.id===sel?' sel':'')+(gone?' missing':'')+(c.locked?' locked':'')+(c.mark?' marked':'');
    if(ends.length>1){e.style.top=rows.get(c.id)/ends.length*100+'%';e.style.height=100/ends.length+'%';e.style.bottom='auto'}e.dataset.id=c.id;e.style.left=c.start*S.pps+'px';e.style.width=c.dur*S.pps+'px';
    if(c.type==='audio')e.appendChild(waveform(c));
    e.insertAdjacentHTML('beforeend',`<b>${c.locked?'🔒 ':''}${gone?'⚠ Missing File · ':c.type==='audio'?'⠿ ':''}${esc(c.type==='text'?c.text:c.name)}</b>${c.type==='audio'&&ends.length<2?`<em>${fmt(c.start)} · ${c.dur.toFixed(1)}s</em>`:''}${c.locked?'':'<u class="l"></u><u class="r"></u>'}`);lane.appendChild(e)}
@@ -717,7 +775,7 @@ function waveform(c){const w=Math.round(clamp(c.dur*S.pps,10,1500)),pk=RT[c.medi
  const el=document.createElement('canvas');el.width=w;el.height=40;const g=el.getContext('2d');g.fillStyle='#fff';waves.set(c.id,{key,pk,el});
  for(let x=0;x<w;x+=3){const time=c.start+x/w*c.dur;let src=c.offset+(time-c.start)*c.speed;if(m&&m.duration)src=c.loop?((src%m.duration)+m.duration)%m.duration:Math.min(src,m.duration-.03);const a=pk&&m&&m.duration?pk[Math.floor(Math.max(0,src)/m.duration*(pk.length-1))]||0:.25+.2*Math.abs(Math.sin(x*.21)*Math.cos(x*.047));const h=Math.max(1,a*38);g.fillRect(x,20-h/2,2,h)}return el}
 const getSel=()=>P.clips.find(c=>c.id===sel);
-function select(id){sel=id;$$('.clip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));renderInspector()}
+function select(id){sel=id;if(TE.open&&TE.current!==id&&teClip(id)){TE.current=id;$$('#teList .teRow').forEach(e=>e.classList.toggle('cur',e.dataset.id===id));teScroll(id)}$$('.clip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));renderInspector()}
 const maxDur=c=>{const m=P.media.find(x=>x.id===c.mediaId);return(c.type==='video'||c.type==='audio')&&!c.loop&&m&&m.duration?Math.max(.1,(m.duration-c.offset)/c.speed):3600};
 function drag(e,move,up){const el=e.currentTarget,id=e.pointerId;let done=false;try{el.setPointerCapture(id)}catch(_){}
  const mv=ev=>{if(ev.pointerId===id&&!done){ev.preventDefault();move(ev)}};
@@ -802,7 +860,7 @@ let fxTab=0;
 function renderInspector(){const p=$('#pFx'),c=getSel();if(!c){p.innerHTML='<h3>Effect Controls</h3><p class="note">Pilih clip di timeline untuk mengatur transform, warna, transisi, teks, atau audionya. Di layar sentuh: tap untuk memilih, lalu geser.</p>';return}
  const timing=()=>`<div class="grid2">${N('start','Start (detik)',0)}${N('dur','Durasi (detik)',.1)}</div>`;
  let sec;
- if(c.type==='text'){sec={'Teks':`<div class="f"><label>Isi teks</label><textarea data-k="text" rows="3" aria-label="Isi teks">${esc(c.text)}</textarea></div>${R('size','Font Size',20,500)}${Col('color','Warna teks')}${Chk('bgOn','Pakai box latar')}${Col('bgColor','Warna box')}${R('bgAlpha','Opacity box',0,100,1,'%')}${Col('stroke','Warna outline')}${R('strokeW','Tebal outline',0,20)}${Sel('anim','Animasi teks',ANIMS)}${Col('hl','Warna sorot kata')}`,
+ if(c.type==='text'){sec={'Teks':`<div class="f"><label>Isi teks</label><textarea data-k="text" rows="3" aria-label="Isi teks">${esc(c.text)}</textarea></div>${R('size','Font Size',20,500)}${Col('color','Warna teks')}${Chk('bgOn','Pakai box latar')}${Col('bgColor','Warna box')}${R('bgAlpha','Opacity box',0,100,1,'%')}${Col('stroke','Warna outline')}${R('strokeW','Tebal outline',0,20)}${Sel('anim','Animasi teks',ANIMS)}${Col('hl','Warna sorot kata')}${Chk('mark','Sorotan (seluruh teks pakai warna sorot)')}`,
    'Posisi & Fade':`${R('x','Position X',-50,50,.5,'%')}${R('y','Position Y',-50,50,.5,'%')}${R('rot','Rotation',-180,180,1,'°')}${R('opacity','Opacity',0,100,1,'%')}${Sel('trans','Efek fade',FADES)}${R('tdur','Durasi fade',.1,3,.1,'s')}`,
    'Waktu':timing()}}
  else if(c.type==='audio'){sec={'Audio':`${R('volume','Volume',0,200,1,'%')}${R('fadeIn','Fade In',0,10,.1,'s')}${R('fadeOut','Fade Out',0,10,.1,'s')}${R('duck','Volume saat ada suara utama',0,100,5,'%')}<p class="note">Angka di bawah 100% mengaktifkan auto-ducking.</p>${Chk('loop','Ulangi (loop) audio')}`,'Waktu':timing()}}
@@ -1111,7 +1169,7 @@ function openAutoText(){if(busy()||atJob)return;pause();const have=autoClips(),s
  ${pick('atPos','Posisi',[[30,'Bawah'],[0,'Tengah'],[-30,'Atas']],AT.pos)}${pick('atStyle','Gaya teks',Object.entries(AT_STYLES).map(([k,v])=>[k,v[0]]),AT.style)}</div>
  <label class="check"><input type="checkbox" id="atUpper" ${AT.upper?'checked':''}> HURUF BESAR semua</label>
  <p class="note" id="atInfo"></p>
- <div class="row">${voice?`<button class="pri" id="atRun" ${sources.length?'':'disabled'}>Transkrip &amp; buat teks</button>`:`<button class="pri" id="atGo">${have.length?'Generate ulang':'Buat Auto Text'}</button>`}${have.length?`<button id="atRestyle">Ganti gaya saja</button><button class="dng" id="atClear">Hapus Auto Text (${have.length})</button>`:''}<button id="mNo">Tutup</button></div>`);
+ <div class="row">${voice?`<button class="pri" id="atRun" ${sources.length?'':'disabled'}>Transkrip &amp; buat teks</button>`:`<button class="pri" id="atGo">${have.length?'Generate ulang':'Buat Auto Text'}</button>`}${have.length?`<button id="atEdit">📝 Edit Keterangan</button><button id="atRestyle">Ganti gaya saja</button><button class="dng" id="atClear">Hapus Auto Text (${have.length})</button>`:''}<button id="mNo">Tutup</button></div>`);
  const info=()=>{const show=(id,v)=>{const e=$('#'+id+'W');if(e)e.hidden=!v},srt=!voice&&/-->/.test(AT.text);
   show('atSplit',!srt);show('atWords',!srt&&AT.split==='phrase');
   if(voice){const s=atSources().find(x=>x[0]===AT.source);$('#atInfo').textContent=s?atSourceInfo(s[2]):'';
@@ -1128,7 +1186,139 @@ function openAutoText(){if(busy()||atJob)return;pause();const have=autoClips(),s
  if(!voice){$('#atImport').onclick=()=>$('#atFile').click();$('#atFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)atImport(f)}}
  $('#atTabVoice').onclick=()=>{AT.tab='voice';openAutoText()};$('#atTabText').onclick=()=>{AT.tab='text';openAutoText()};
  if(voice)$('#atRun').onclick=transcribeAuto;else $('#atGo').onclick=generateAutoText;
- if(have.length){$('#atRestyle').onclick=restyleAutoText;$('#atClear').onclick=()=>ask('Hapus Auto Text','Semua teks hasil Auto Text (yang tidak dikunci) dihapus. Teks buatan sendiri tetap ada.',clearAutoText)}}
+ if(have.length){$('#atEdit').onclick=()=>{closeModal();openTE()};$('#atRestyle').onclick=restyleAutoText;$('#atClear').onclick=()=>ask('Hapus Auto Text','Semua teks hasil Auto Text (yang tidak dikunci) dihapus. Teks buatan sendiri tetap ada.',clearAutoText)}}
+
+/* ---------- Edit Keterangan (transcript editor): a second view of the text clips on T1 ---------- */
+const TE={open:false,select:false,picked:new Set(),manual:false,current:'',playing:'',rows:[]};
+const teAll=()=>P.clips.filter(c=>c.track==='T1'&&c.type==='text').sort((a,b)=>a.start-b.start);
+const teRows=()=>teAll().filter(c=>TE.manual||c.auto);
+const teClip=id=>P.clips.find(c=>c.id===id&&c.track==='T1'&&c.type==='text');
+const teTime=v=>fmt(v).slice(0,7);
+const teHeight=text=>Math.min(5,Math.max(1,text.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/30)),0)));
+/* clips that bulk actions work on: the ticked ones, never locked ones */
+const tePicked=()=>teRows().filter(c=>TE.picked.has(c.id)&&!c.locked);
+function openTE(){if(busy()||atJob)return;pause();if(TE.open)return teRefresh();
+ TE.open=true;TE.select=false;TE.picked.clear();TE.manual=!teAll().some(c=>c.auto)&&teAll().length>0;ui.open=false;showTabs();
+ $('#tePanel').hidden=false;$('#app').classList.add('te');$('#teList').innerHTML='';
+ const at=teRows().find(c=>active(c,t))||teRows()[0];TE.current=at?at.id:'';fitStage();renderTimeline();teRefresh();if(at){teScroll(at.id);teJump(at)}}
+function closeTE(){if(!TE.open)return;teFlush();TE.open=false;TE.picked.clear();$('#tePanel').hidden=true;$('#app').classList.remove('te');$('#teList').innerHTML='';fitStage();renderTimeline()}
+/* typing is applied to the clip at once; this turns it into one undo step */
+function teFlush(){const a=document.activeElement;if(a&&a.closest&&a.closest('#teList')&&a.tagName==='TEXTAREA')a.blur();if(TE.open&&JSON.stringify(P)!==snap)commit()}
+function teNewRow(id){const d=document.createElement('div');d.className='teRow';d.dataset.id=id;
+ d.innerHTML=`<input type="checkbox" class="tePick" aria-label="Pilih baris"><div class="teMain"><div class="teHead"><button data-a="play" title="Putar baris ini" aria-label="Putar baris ini">▶︎</button><button data-a="jump" class="teAt" title="Lompat ke waktu ini"></button><small></small><button data-a="mark" title="Sorotan" aria-label="Sorotan">★</button></div><textarea aria-label="Teks keterangan" placeholder="Ketik keterangan…"></textarea><div class="teActs"><button data-a="split" title="Pecah di posisi kursor">✂ Pecah</button><button data-a="merge">⇩ Gabung</button><button data-a="add">＋ Baris</button><button data-a="del" class="dng">🗑 Hapus</button></div></div>`;
+ return d}
+function teRefresh(){if(!TE.open)return;const list=$('#teList'),rows=teRows(),old=new Map([...list.querySelectorAll('.teRow')].map(e=>[e.dataset.id,e]));
+ TE.rows=rows.map(c=>({id:c.id,start:c.start,end:c.start+c.dur}));
+ const ids=new Set(rows.map(c=>c.id));for(const id of TE.picked)if(!ids.has(id))TE.picked.delete(id);
+ if(!ids.has(TE.current))TE.current='';
+ for(const [id,e] of old)if(!ids.has(id))e.remove();
+ const none=list.querySelector('.teEmpty');if(none)none.remove();
+ let ref=list.firstElementChild;
+ for(const c of rows){let e=old.get(c.id);if(!e)e=teNewRow(c.id);
+  if(e===ref)ref=ref.nextElementSibling;else list.insertBefore(e,ref);
+  const area=e.querySelector('textarea');if(area.value!==c.text)area.value=c.text;area.rows=teHeight(c.text);area.readOnly=!!c.locked;
+  e.querySelector('.teAt').textContent=teTime(c.start);e.querySelector('small').textContent=`${c.dur.toFixed(1)} dtk${c.locked?' · 🔒':''}${c.auto?'':' · manual'}`;
+  e.querySelector('.tePick').checked=TE.picked.has(c.id);e.querySelector('[data-a=mark]').classList.toggle('on',!!c.mark);
+  e.classList.toggle('marked',!!c.mark);e.classList.toggle('cur',c.id===TE.current);e.classList.toggle('playing',c.id===TE.playing)}
+ if(!rows.length){const p=document.createElement('div');p.className='teEmpty';p.innerHTML=`<p>Belum ada keterangan di track T1.</p><p class="note">Buat dengan Auto Text, atau tambah baris di posisi playhead.</p><button class="pri" data-a="auto">✨ Buka Auto Text</button>`;list.appendChild(p)}
+ $('#teCount').textContent=rows.length+' baris';$('#teManual').checked=TE.manual;$('#tePanel').classList.toggle('picking',TE.select);$('#teSelBar').hidden=!TE.select;
+ $('#teSelect').classList.toggle('on',TE.select);$('#teNum').textContent=TE.picked.size+' dipilih';
+ $('#teUndo').classList.toggle('dim',!undoStack.length);$('#teRedo').classList.toggle('dim',!redoStack.length)}
+function teScroll(id){const e=$(`#teList .teRow[data-id="${id}"]`);if(e)e.scrollIntoView({block:'nearest'})}
+/* called whenever the playhead moves */
+function teFollow(){if(!TE.open)return;const row=TE.rows.find(r=>t>=r.start&&t<r.end),id=row?row.id:'';if(id===TE.playing)return;
+ const was=$('#teList .teRow.playing');if(was)was.classList.remove('playing');TE.playing=id;if(!id)return;
+ const e=$(`#teList .teRow[data-id="${id}"]`);if(e){e.classList.add('playing');const a=document.activeElement;if(playing&&!(a&&a.tagName==='TEXTAREA'))e.scrollIntoView({block:'nearest'})}}
+function teSetCurrent(id){TE.current=id;$$('#teList .teRow').forEach(e=>e.classList.toggle('cur',e.dataset.id===id));if(teClip(id))select(id)}
+/* show the line on the canvas, a little after its start so that entry animations have finished */
+function teJump(c){seek(c.start+Math.min(.3,c.dur/2))}
+function tePlay(c){if(playing&&stopAt!==null&&TE.current===c.id)return pause();pause();seek(c.start);play();stopAt=c.start+c.dur-.001}
+function teDone(message){commit();seek(t);if(message)toast(message)}
+
+/* ----- add, split, merge, delete (other T1 clips are never moved) ----- */
+function teCopy(c,o){return Object.assign(JSON.parse(JSON.stringify(c)),{id:uid(),locked:false,mark:false,name:'Auto Text',auto:c.auto||'te-'+uid()},o)}
+const teNextStart=(time,skip)=>teAll().reduce((m,x)=>x!==skip&&x.start>=time-.001?Math.min(m,x.start):m,Infinity);
+function teFocus(id){teSetCurrent(id);teScroll(id);const a=$(`#teList .teRow[data-id="${id}"] textarea`);if(a)a.focus()}
+function teAddAfter(c){const end=c.start+c.dur,room=teNextStart(end-.001,c)-end;let n;
+ if(room>=.4)n=teCopy(c,{text:'',start:end,dur:Math.min(2,room)});
+ else if(c.dur>=.8&&!c.locked){const half=c.dur/2;c.dur=half;n=teCopy(c,{text:'',start:c.start+half,dur:half})}
+ else return toast('Tidak ada ruang di T1 untuk baris baru');
+ P.clips.push(n);teDone();teFocus(n.id)}
+function teAddAtPlayhead(){if(busy())return;teFlush();pause();
+ if(teAll().some(c=>active(c,t)))return toast('Sudah ada teks di posisi playhead. Pakai ＋ Baris atau Pecah.');
+ const room=teNextStart(t,null)-t;if(room<.3)return toast('Ruang di T1 terlalu sempit di posisi ini');
+ const near=teRows().reduce((b,c)=>!b||Math.abs(c.start-t)<Math.abs(b.start-t)?c:b,null),o={text:'',start:t,dur:Math.min(2,room)};
+ const n=near?teCopy(near,o):atStyle(baseClip({track:'T1',type:'text',name:'Auto Text',auto:'te-'+uid(),...o}));
+ P.clips.push(n);teDone();teFocus(n.id)}
+function teSplit(c,area){const text=c.text;let at=area?area.selectionStart:0;
+ if(!(at>0&&at<text.length&&text.slice(0,at).trim()&&text.slice(at).trim())){const gaps=[...text.matchAll(/\s+/g)].map(m=>m.index);at=gaps.sort((a,b)=>Math.abs(a-text.length/2)-Math.abs(b-text.length/2))[0]||0}
+ const a=text.slice(0,at).trim(),b=text.slice(at).trim();
+ if(!a||!b)return toast('Baris ini hanya satu kata. Taruh kursor di tempat pemisahan.');
+ if(c.dur<.4)return toast('Baris terlalu singkat untuk dipecah');
+ const first=clamp(c.dur*a.length/(a.length+b.length),.2,c.dur-.2),n=teCopy(c,{text:b,start:c.start+first,dur:c.dur-first,mark:!!c.mark});
+ c.text=a;c.dur=first;P.clips.push(n);teDone('Baris dipecah')}
+/* two or more neighbouring rows become one; returns false when another T1 clip sits between them */
+function teMergeClips(list){const first=list[0],last=list[list.length-1],end=last.start+last.dur;
+ if(teAll().some(x=>!list.includes(x)&&x.start>first.start&&x.start<end-.001))return false;
+ first.text=list.map(c=>c.text.trim()).filter(Boolean).join(' ');first.dur=end-first.start;first.mark=list.some(c=>c.mark);
+ P.clips=P.clips.filter(x=>x===first||!list.includes(x));if(list.some(c=>c.id===sel))sel=first.id;TE.current=first.id;return true}
+function teMerge(c){const rows=teRows(),n=rows[rows.findIndex(x=>x.id===c.id)+1];
+ if(!n)return toast('Tidak ada baris di bawahnya');if(c.locked||n.locked)return lockedMsg();
+ if(!teMergeClips([c,n]))return toast('Ada teks lain di T1 di antara kedua baris ini');teDone('Baris digabung')}
+function teDelete(list){if(!list.length)return;P.clips=P.clips.filter(c=>!list.includes(c));if(list.some(c=>c.id===sel))sel=null;list.forEach(c=>TE.picked.delete(c.id));teDone(list.length+' baris dihapus. Undo bisa mengembalikannya.')}
+function teMark(list){if(!list.length)return;const on=!list.every(c=>c.mark);list.forEach(c=>c.mark=on);teDone(list.length>1?`${list.length} baris ${on?'disorot':'tidak disorot lagi'}`:'')}
+
+/* ----- bulk actions on the ticked rows ----- */
+function teNeed(){const list=tePicked();if(!list.length)toast(TE.picked.size?'Baris yang dipilih terkunci':'Pilih baris dulu');return list}
+function teBulkStyle(key){const list=teNeed(),style=AT_STYLES[key];if(!list.length||!style)return;
+ list.forEach(c=>{Object.assign(c,style[2]);if(style[1])c.text=c.text.toLocaleUpperCase('id-ID')});teDone(`Gaya ${style[0]} diterapkan ke ${list.length} baris`)}
+function teBulkShift(sign){const list=teNeed();if(!list.length)return;const want=Math.abs(+$('#teSec').value)||0;if(!want)return toast('Isi jumlah detik dulu');
+ const others=teAll().filter(x=>!list.includes(x));let room=want;
+ for(const c of list)room=Math.min(room,sign>0?others.reduce((m,x)=>x.start>=c.start?Math.min(m,x.start-c.start-c.dur):m,Infinity):c.start-others.reduce((m,x)=>x.start<c.start?Math.max(m,x.start+x.dur):m,0));
+ room=Math.max(0,room);if(room<.005)return toast('Tidak bisa digeser: sudah menempel teks lain atau awal timeline');
+ list.forEach(c=>c.start=Math.max(0,c.start+sign*room));teDone(`Digeser ${room.toFixed(2)} detik${room<want-.005?' (dibatasi teks di sebelahnya)':''}`)}
+function teBulkDur(){const list=teNeed();if(!list.length)return;const want=+$('#teSec').value;if(!(want>=.2))return toast('Durasi minimal 0,2 detik');
+ list.forEach(c=>c.dur=clamp(want,.2,Math.max(.2,teNextStart(c.start+.001,c)-c.start)));teDone('Durasi diubah (tidak melewati teks berikutnya)')}
+function teBulkMerge(){const list=teNeed();if(list.length<2)return list.length&&toast('Pilih minimal 2 baris berurutan');
+ const rows=teRows(),from=rows.indexOf(list[0]);if(list.some((c,i)=>rows[from+i]!==c))return toast('Gabung hanya untuk baris yang berurutan');
+ if(!teMergeClips(list))return toast('Ada teks lain di T1 di antara baris yang dipilih');TE.picked.clear();teDone(list.length+' baris digabung')}
+
+/* ----- filler words ----- */
+/* sure fillers are ticked in the preview; words that often carry meaning are only suggested */
+const TE_SURE=/^(e{2,}|e+h+|e+m+|h+m+|u+h+|u+m+|anu)$/;
+function teFillers(text){const out=[],words=[...text.matchAll(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu)],stop=/[,.;:!?…]/;
+ words.forEach((m,i)=>{const w=m[0].toLowerCase(),before=text.slice(0,m.index).trimEnd(),after=text.slice(m.index+m[0].length).trimStart(),
+   prev=i?words[i-1][0].toLowerCase():'',next=words[i+1]?words[i+1][0].toLowerCase():'',edgeBefore=!before||stop.test(before.slice(-1)),edgeAfter=!after||stop.test(after[0]);
+  let sure=null;
+  if(TE_SURE.test(w))sure=true;
+  else if(w==='kayaknya')sure=false;
+  else if(w==='gitu'&&edgeAfter&&!['kayak','seperti','begitu','caranya','kalau','jadi','bukan','dari'].includes(prev))sure=false;
+  else if(w==='ya'&&(edgeAfter||(edgeBefore&&['jadi','oke','nah','gitu'].includes(next))))sure=false;
+  if(sure!==null)out.push({from:m.index,to:m.index+m[0].length,word:m[0],sure})});
+ return out}
+function teStrip(text,hits){let out=text;
+ for(const h of [...hits].sort((a,b)=>b.from-a.from)){let from=h.from,to=h.to;const tail=out.slice(to).match(/^\s*(\.{2,}|[,;:…\-]+)/);
+  if(tail)to+=tail[0].length;else if(/^\s*([.!?]|$)/.test(out.slice(to))){const lead=out.slice(0,from).match(/[,;:]\s*$/);if(lead)from-=lead[0].length}
+  out=out.slice(0,from)+' '+out.slice(to)}
+ out=out.split('\n').map(l=>l.replace(/[ \t]+/g,' ').replace(/ ([,.;:!?…])/g,'$1').replace(/([,;:])(?=[,.;:!?])/g,'').replace(/([.!?…]) ?[,;:]/g,'$1').replace(/^[\s,.;:!?…\-]+/,'').replace(/[\s,;:\-]+$/,'')).filter(Boolean).join('\n');
+ const first=text.match(/\p{L}/u);if(first&&first[0]!==first[0].toLowerCase())out=out.replace(/\p{L}/u,x=>x.toLocaleUpperCase('id-ID'));
+ return out}
+function teFillerPreview(){if(busy())return;teFlush();pause();
+ const scope=(TE.select&&TE.picked.size?tePicked():teRows()).filter(c=>!c.locked),found=[];
+ for(const c of scope)for(const h of teFillers(c.text))found.push({id:c.id,at:c.start,text:c.text,...h,on:h.sure});
+ if(!found.length)return toast('Tidak ada kata pengisi yang ditemukan');
+ const shown=found.slice(0,500),context=f=>`${f.from>24?'…':''}${esc(f.text.slice(Math.max(0,f.from-24),f.from))}<mark>${esc(f.word)}</mark>${esc(f.text.slice(f.to,f.to+24))}${f.text.length>f.to+24?'…':''}`;
+ modal(`<h3>Hapus kata pengisi</h3><p class="note">Yang sudah tercentang hampir pasti pengisi. Yang bertanda <b>cek dulu</b> (ya, gitu, kayaknya) bisa bermakna, jadi centang sendiri bila memang tidak perlu. Hanya teks yang berubah; video dan suara tidak dipotong.</p>
+ <div class="teFound">${shown.map((f,i)=>`<label class="check"><input type="checkbox" data-i="${i}" ${f.on?'checked':''}><span><small>${teTime(f.at)}${f.sure?'':' · <b>cek dulu</b>'}</small>${context(f)}</span></label>`).join('')}</div>
+ ${found.length>shown.length?`<p class="note">Menampilkan ${shown.length} dari ${found.length}. Jalankan lagi untuk sisanya.</p>`:''}
+ <div class="row" style="justify-content:flex-end"><button id="mNo">Batal</button><button class="pri" id="teApply"></button></div>`);
+ const label=()=>{const n=shown.filter(f=>f.on).length;$('#teApply').textContent=`Hapus ${n} kata`;$('#teApply').disabled=!n};
+ $$('.teFound input').forEach(i=>i.onchange=()=>{shown[+i.dataset.i].on=i.checked;label()});label();
+ $('#mNo').onclick=closeModal;
+ $('#teApply').onclick=()=>{const by=new Map();for(const f of shown)if(f.on)(by.get(f.id)||by.set(f.id,[]).get(f.id)).push(f);
+  let words=0,gone=0;for(const [id,hits] of by){const c=teClip(id);if(!c||c.locked)continue;words+=hits.length;const text=teStrip(c.text,hits);
+   if(/[\p{L}\p{N}]/u.test(text))c.text=text;else{P.clips=P.clips.filter(x=>x!==c);if(sel===id)sel=null;gone++}}
+  closeModal();teDone(`${words} kata pengisi dihapus${gone?`, ${gone} baris kosong ikut dibuang`:''}`)}}
 
 /* ---------- transition & SFX panels ---------- */
 let selTx=null,txDur=.6;
@@ -1347,7 +1537,7 @@ document.addEventListener('visibilitychange',()=>{const j=exporting;if(document.
  else if(j&&j.rec&&j.rec.state==='paused'){j.paused+=performance.now()-j.hiddenAt;j.rec.resume();playing=true;initAudio()}});
 
 /* ---------- render & bindings ---------- */
-function renderAll(){$('#emptyHint').hidden=!!P.clips.length;$('#stage').style.visibility=P.clips.length?'visible':'hidden';renderTx();renderBin();renderHeads();renderTimeline();renderInspector();updateEstimate();
+function renderAll(){teRefresh();$('#emptyHint').hidden=!!P.clips.length;$('#stage').style.visibility=P.clips.length?'visible':'hidden';renderTx();renderBin();renderHeads();renderTimeline();renderInspector();updateEstimate();
  $('#ratio').value=P.ratio;$('#bUndo').classList.toggle('dim',!undoStack.length);$('#bRedo').classList.toggle('dim',!redoStack.length);$('#bUndoAI').classList.toggle('dim',!aiBackup);
  $('#bRipple').classList.toggle('on',S.ripple);$('#bLoop').classList.toggle('on',S.loop);$('#bSafe').classList.toggle('on',S.safe);if(!playing){syncMedia();draw()}}
 const ui={left:'pMedia',right:'pFx',mob:'pMedia',open:false};
@@ -1365,6 +1555,38 @@ const on=(id,fn)=>$(id).onclick=fn;
 on('#bUndo',undo);on('#bRedo',redo);/* each fresh opening points at the selected clip again */
 const openAutoTextFresh=()=>{AT.source='';openAutoText()};
 on('#bAutoText',openAutoTextFresh);on('#qText',openAutoTextFresh);
+/* ----- Edit Keterangan events ----- */
+let teFrame=0;
+$('#teList').addEventListener('focusin',e=>{if(e.target.tagName!=='TEXTAREA')return;const c=teClip(e.target.closest('.teRow').dataset.id);if(!c)return;pause();teSetCurrent(c.id);if(!active(c,t))teJump(c)});
+$('#teList').addEventListener('input',e=>{if(e.target.tagName!=='TEXTAREA')return;const c=teClip(e.target.closest('.teRow').dataset.id);if(!c||c.locked)return;
+ c.text=e.target.value;e.target.rows=teHeight(c.text);saveSoon();const label=$(`.clip[data-id="${c.id}"] b`);if(label)label.textContent=c.text;
+ cancelAnimationFrame(teFrame);teFrame=requestAnimationFrame(draw)});
+$('#teList').addEventListener('change',e=>{const row=e.target.closest('.teRow');
+ if(e.target.tagName==='TEXTAREA'){if(JSON.stringify(P)!==snap)commit();return}
+ if(e.target.classList.contains('tePick')){const id=row.dataset.id;e.target.checked?TE.picked.add(id):TE.picked.delete(id);$('#teNum').textContent=TE.picked.size+' dipilih'}});
+$('#teList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.dataset.a==='auto'){closeTE();return openAutoTextFresh()}
+ const row=e.target.closest('.teRow');if(!row)return;const id=row.dataset.id;
+ if(!b){if(TE.select&&!e.target.closest('textarea,input')){const box=row.querySelector('.tePick');box.click()}return}
+ if(busy())return;teFlush();const c=teClip(id);if(!c)return;const a=b.dataset.a,area=row.querySelector('textarea');
+ if(a==='play'){const same=TE.current===id;if(!same)pause();teSetCurrent(id);return tePlay(c)}
+ pause();teSetCurrent(id);
+ if(a==='jump')return teJump(c);
+ if(a==='add')return teAddAfter(c);
+ if(a==='merge')return teMerge(c);
+ if(c.locked)return lockedMsg();
+ if(a==='mark')teMark([c]);else if(a==='split')teSplit(c,area);else if(a==='del')teDelete([c])});
+const teBulk=fn=>()=>{if(busy())return;teFlush();pause();fn()};
+on('#bTranscript',openTE);on('#qCap',()=>TE.open?closeTE():openTE());on('#teClose',closeTE);
+on('#teSelect',()=>{teFlush();TE.select=!TE.select;if(!TE.select)TE.picked.clear();teRefresh()});
+on('#teAll',()=>{const rows=teRows(),all=rows.every(c=>TE.picked.has(c.id));TE.picked=new Set(all?[]:rows.map(c=>c.id));teRefresh()});
+on('#teFill',teFillerPreview);
+on('#teMarkBtn',teBulk(()=>{const list=TE.select?teNeed():[teClip(TE.current)].filter(c=>c&&!c.locked);if(!TE.select&&!list.length)return toast('Ketuk satu baris dulu, atau pakai Pilih');teMark(list)}));
+on('#teDelBtn',teBulk(()=>{const list=teNeed();if(list.length)ask('Hapus baris',`${list.length} keterangan dihapus dari T1.`,()=>teDelete(list))}));
+on('#teMergeBtn',teBulk(teBulkMerge));on('#teLater',teBulk(()=>teBulkShift(1)));on('#teEarlier',teBulk(()=>teBulkShift(-1)));on('#teDurBtn',teBulk(teBulkDur));
+$('#teStyle').innerHTML='<option value="">Gaya…</option>'+Object.entries(AT_STYLES).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
+$('#teStyle').onchange=e=>{const key=e.target.value;e.target.value='';if(key)teBulk(()=>teBulkStyle(key))()};
+on('#teAdd',teAddAtPlayhead);$('#teManual').onchange=e=>{teFlush();TE.manual=e.target.checked;teRefresh()};
+on('#teUndo',()=>{teFlush();pause();undo()});on('#teRedo',()=>{teFlush();pause();redo()});
 on('#qPlay',togglePlay);on('#qAI',()=>{if(narrow.matches&&ui.open&&ui.mob==='pAI'){ui.open=false;showTabs()}else openPanel('pAI')});
 on('#bMenu',()=>$('#projBtns').classList.toggle('open'));
 document.addEventListener('click',e=>{if(!e.target.closest('#bMenu'))$('#projBtns').classList.remove('open')});
@@ -1415,7 +1637,7 @@ addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))toa
 addEventListener('unhandledrejection',e=>toast('Terjadi kendala: '+(e.reason&&e.reason.message||e.reason)));
 const App=plugin('App');
 if(App)App.addListener('backButton',()=>{if(exporting)return toast('Tekan Batalkan untuk menghentikan ekspor');
- if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
+ if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if(TE.open)closeTE();else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
  else if(!$('#home').hidden){save();App.exitApp()}else if(ui.open){ui.open=false;showTabs()}else goHome()});
 
 /* ---------- home, projects & trash (login required) ---------- */
@@ -1484,7 +1706,7 @@ async function openProject(id,name,project){if(opening)return;opening=true;
  catch(e){toast('Proyek tidak bisa dibuka: '+e.message);return}finally{opening=false}
  await restoreMedia()}
 function createProject(ratio){const p=newProject();if(ratio)p.ratio=ratio;const n=index().length+1;openProject(newId(),'Video '+n,p)}
-function goHome(){if(busy())return;pause();
+function goHome(){if(busy())return;pause();closeTE();
  if(curId){save();const list=index(),item=list.find(x=>x.id===curId);
   if(item&&P.clips.length){try{
     const first=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start)[0],r=first&&RT[first.mediaId];
