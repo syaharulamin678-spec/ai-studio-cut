@@ -512,11 +512,11 @@ async function makeSynth(mood){const cfg={energetic:{bpm:124,root:[57,53,60,55],
   tone(r-24,at,beat*4,.18,'sine',.05);
   for(let b=0;b<4;b++){const bt=at+b*beat;
    for(let k=0;k<cfg.kick;k++){const kt=bt+k*beat/2,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,kt);o.frequency.exponentialRampToValueAtTime(40,kt+.15);g.gain.setValueAtTime(k?.25:.55,kt);g.gain.exponentialRampToValueAtTime(.001,kt+.18);o.connect(g);g.connect(ac.destination);o.start(kt);o.stop(kt+.2)}
-   for(let h=0;h<cfg.hat;h++){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=6000;g.gain.value=.12;s.connect(f);f.connect(g);f.connect(ac.destination);s.start(bt+beat/2+h*beat/4)}
+   for(let h=0;h<cfg.hat;h++){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=6000;g.gain.value=.12;s.connect(f);f.connect(g);g.connect(ac.destination);s.start(bt+beat/2+h*beat/4)}
    for(let a=0;a<cfg.arp;a++)tone(r+12+[0,7,minor?3:4,12][(b*cfg.arp+a)%4],bt+a*beat/cfg.arp,beat/cfg.arp,.05,cfg.wave)}}
  const buf=await ac.startRendering();return{blob:wavBlob(buf),duration:len,peaks:peaksOf(buf)}}
-async function synthMedia(mood){let m=P.media.find(x=>x.synth===mood);if(m&&RT[m.id])return m;const s=await makeSynth(mood);
- if(!m){m={id:'synth-'+mood,name:'Backsound '+mood,kind:'audio',synth:mood,duration:s.duration,size:s.blob.size};P.media.push(m)}
+async function synthMedia(mood){const mine=P;let m=mine.media.find(x=>x.synth===mood);if(m&&RT[m.id])return m;const s=await makeSynth(mood);
+ if(!m){m={id:'synth-'+mood,name:'Backsound '+mood,kind:'audio',synth:mood,duration:s.duration,size:s.blob.size};mine.media.push(m)}
  RT[m.id]={url:URL.createObjectURL(s.blob),blob:s.blob,peaks:s.peaks,hasAudio:true};return m}
 let restoring=false;
 async function restoreMedia(){const mine=P;restoring=true;renderMissing();
@@ -540,8 +540,10 @@ function isHeld(c,time){if(c.loop)return false;const m=mediaOf(c),s=c.offset+(ti
 /* ---------- transitions between adjacent V1 clips ---------- */
 const TX={none:['Cut','Potong langsung','✂'],dissolve:['Fade','Pudar halus','◐'],slideL:['Slide Left','Geser ke kiri','⇠'],slideR:['Slide Right','Geser ke kanan','⇢'],
  zoomIn:['Zoom','Perbesar halus','⊕'],dipBlack:['Dip to Black','Gelap sejenak','●'],zoomOut:['Zoom Out','Perkecil halus','⊖'],flash:['Flash White','Kilat putih','✦'],glitch:['Glitch','RGB shift','▚'],blur:['Blur Wipe','Sapuan buram','≋']};
-let joinCache=null,joinKey='';
-function joins(){const v=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start);
+let joinCache=null,joinKey='',joinMemo=null;
+/* clips do not change inside one draw/sync pass, so the transition map is computed once per pass */
+function withJoins(fn){if(joinMemo)return fn();joinMemo=joins();try{return fn()}finally{joinMemo=null}}
+function joins(){if(joinMemo)return joinMemo;const v=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start);
  const key=v.map(c=>[c.id,c.start,c.dur,c.tx,c.txDur,c.mediaId].join()).join(';');if(joinCache&&key===joinKey&&v.every((c,i)=>c===joinCache.v[i]))return joinCache;joinKey=key;
  const list=[],slot={},inn={},out={};let prev=null,sl=0;
  for(const b of v){const adj=prev&&Math.abs(b.start-prev.start-prev.dur)<.05;let j=null;
@@ -569,7 +571,7 @@ function renderSfx(name){return sfxCache[name]||(sfxCache[name]=(async()=>{const
  if(name==='click')osc('triangle',[[0,1800],[.04,900]],[[.002,.6],[.07,0]]);
  if(name==='riser'){osc('sawtooth',[[0,110],[1.45,1200]],[[1.3,.3],[1.5,0]]);noise('bandpass',[[0,400],[1.45,6000]],2,[[1.35,.5],[1.5,0]])}
  return ac.startRendering()})())}
-async function sfxMedia(name){const id='sfx-'+name,buf=await renderSfx(name);let m=P.media.find(x=>x.id===id);if(!m){m={id,name:SFX[name][0],kind:'audio',sfx:name,duration:buf.duration,size:0};P.media.push(m)}
+async function sfxMedia(name){const id='sfx-'+name,mine=P,buf=await renderSfx(name);let m=mine.media.find(x=>x.id===id);if(!m){m={id,name:SFX[name][0],kind:'audio',sfx:name,duration:buf.duration,size:0};mine.media.push(m)}
  RT[id]={sfx:true,buf,peaks:peaksOf(buf),hasAudio:true};return m}
 const sfxLive=new Map();
 function stopSfx(){for(const n of sfxLive.values()){try{n.src.stop()}catch(e){}n.gain.disconnect()}sfxLive.clear()}
@@ -584,7 +586,8 @@ function syncSfx(){if(!playing||!AC){stopSfx();return}const rate=exporting?1:S.s
 function duckFactor(c,time){if(c.duck>=100)return 1;let near=0;for(const o of P.clips){const main=(o.track==='A1'&&o.type==='audio')||(o.type==='video'&&!(RT[o.mediaId]&&RT[o.mediaId].hasAudio===false));
   if(!main||P.tracks[o.track].mute||!o.volume)continue;const d=time<o.start?o.start-time:time>o.start+o.dur?time-o.start-o.dur:0;near=Math.max(near,1-d/.4)}
  return 1-Math.max(0,near)*(1-c.duck/100)}
-function syncMedia(){const used=new Set(),live=playing||scrubbing;
+function syncMedia(){withJoins(syncMediaPass)}
+function syncMediaPass(){const used=new Set(),live=playing||scrubbing;
  for(const c of P.clips){if(!inWindow(c,t))continue;const p=getPlayer(c);if(!p)continue;used.add(p);
   const el=p.el,want=srcTime(c,t),held=isHeld(c,t),rate=clamp(c.speed*(exporting?1:S.speed),.0625,16);
   const local=clamp(t-c.start,0,c.dur);let v=c.volume/100*duckFactor(c,t)*txGain(c,t)*P.tracks[c.track].vol/100;
@@ -650,7 +653,8 @@ function drawText(c,time){const W=cv.width,H=cv.height,k=Math.min(W,H)/1080,q=pr
  const lh=fs*1.2,th=lines.length*lh,tw=Math.max(...lines.map(l=>cx.measureText(l).width));
  if(c.bgOn){cx.fillStyle=rgba(c.bgColor,c.bgAlpha/100);cx.fillRect(-tw/2-fs*.35,-th/2-fs*.15,tw+fs*.7,th+fs*.3)}
  lines.forEach((l,i)=>{const y=-th/2+lh*(i+.5);if(c.strokeW>0){cx.strokeStyle=c.stroke;cx.lineWidth=c.strokeW*k*2;cx.strokeText(l,0,y)}cx.fillStyle=c.color;cx.fillText(l,0,y)});cx.restore()}
-function draw(){const W=cv.width,H=cv.height;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+function draw(){withJoins(drawPass)}
+function drawPass(){const W=cv.width,H=cv.height;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
  const at=duration()>0?Math.min(t,duration()-.001):0;
  if(!P.tracks.V1.hide){const j=joins().list.find(j=>j.d&&Math.abs(at-j.cut)<j.d/2);if(j)drawTransition(j,at);else P.clips.filter(c=>c.track==='V1'&&active(c,at)).forEach(c=>drawVisual(c,at))}
  for(const tr of['T1','S1'])if(!P.tracks[tr].hide)P.clips.filter(c=>c.track===tr&&active(c,at)).forEach(c=>drawText(c,at));
@@ -694,8 +698,11 @@ function renderTimeline(){measureView();const total=Math.max(duration()+5,viewW(
   if(id==='V1')for(const j of joins().list){const m=document.createElement('button');m.className='tx'+(j.d?' has':'');m.dataset.tx=j.b.id;m.style.left=j.cut*S.pps+'px';m.textContent=TX[j.type][2];m.setAttribute('aria-label','Transisi: '+TX[j.type][0]);m.onclick=()=>openJoin(j.b.id);lane.appendChild(m)}
   L.appendChild(lane)}
  renderMissing();updateHead()}
-function waveform(c){const w=Math.round(clamp(c.dur*S.pps,10,1500)),el=document.createElement('canvas');el.width=w;el.height=40;const g=el.getContext('2d'),pk=RT[c.mediaId]&&RT[c.mediaId].peaks,m=P.media.find(x=>x.id===c.mediaId);g.fillStyle='#fff';
- for(let x=0;x<w;x+=3){const time=c.start+x/w*c.dur;const a=pk&&m?pk[Math.floor(srcTime(c,time)/m.duration*(pk.length-1))]||0:.25+.2*Math.abs(Math.sin(x*.21)*Math.cos(x*.047));const h=Math.max(1,a*38);g.fillRect(x,20-h/2,2,h)}return el}
+const waves=new Map();
+function waveform(c){const w=Math.round(clamp(c.dur*S.pps,10,1500)),pk=RT[c.mediaId]&&RT[c.mediaId].peaks,m=P.media.find(x=>x.id===c.mediaId),key=[w,c.dur,c.offset,c.speed,c.loop,c.mediaId,m&&m.duration].join(),old=waves.get(c.id);
+ if(old&&old.key===key&&old.pk===pk)return old.el;
+ const el=document.createElement('canvas');el.width=w;el.height=40;const g=el.getContext('2d');g.fillStyle='#fff';waves.set(c.id,{key,pk,el});
+ for(let x=0;x<w;x+=3){const time=c.start+x/w*c.dur;let src=c.offset+(time-c.start)*c.speed;if(m&&m.duration)src=c.loop?((src%m.duration)+m.duration)%m.duration:Math.min(src,m.duration-.03);const a=pk&&m&&m.duration?pk[Math.floor(Math.max(0,src)/m.duration*(pk.length-1))]||0:.25+.2*Math.abs(Math.sin(x*.21)*Math.cos(x*.047));const h=Math.max(1,a*38);g.fillRect(x,20-h/2,2,h)}return el}
 const getSel=()=>P.clips.find(c=>c.id===sel);
 function select(id){sel=id;$$('.clip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));renderInspector()}
 const maxDur=c=>{const m=P.media.find(x=>x.id===c.mediaId);return(c.type==='video'||c.type==='audio')&&!c.loop&&m&&m.duration?Math.max(.1,(m.duration-c.offset)/c.speed):3600};
@@ -831,7 +838,7 @@ function openJoin(id){if(busy())return;selTx=id;const j=joins().list.find(x=>x.b
 function previewJoin(id){const j=joins().list.find(x=>x.b.id===id);if(!j||exporting)return;pause();seek(j.cut-j.d/2-.4);play();stopAt=j.cut+j.d/2+.4}
 $('#sfxList').innerHTML=Object.entries(SFX).map(([k,v])=>`<div class="sfx"><span>${v[0]}<small>${v[1]}</small></span><button data-play="${k}" aria-label="Coba ${v[0]}">▶︎ Play</button><button class="pri" data-add="${k}" aria-label="Tambah ${v[0]} ke timeline">＋ Tambah</button></div>`).join('');
 $$('[data-play]').forEach(b=>b.onclick=async()=>{if(busy())return;initAudio();if(!AC)return toast('Audio tidak tersedia di perangkat ini');const src=AC.createBufferSource();src.buffer=await renderSfx(b.dataset.play);src.connect(master);src.start()});
-$$('[data-add]').forEach(b=>b.onclick=async()=>{if(busy())return;const at=t,m=await sfxMedia(b.dataset.add);pause();addClip(baseClip({track:'FX',type:'audio',mediaId:m.id,name:m.name,start:at,dur:m.duration}));commit();const lane=$('.lane.FX');$('#scroll').scrollTop=lane.offsetTop+lane.offsetHeight;toast(m.name+' ditambahkan di '+fmt(at))});
+$$('[data-add]').forEach(b=>b.onclick=async()=>{if(busy())return;const at=t,mine=P,m=await sfxMedia(b.dataset.add);if(P!==mine)return;pause();addClip(baseClip({track:'FX',type:'audio',mediaId:m.id,name:m.name,start:at,dur:m.duration}));commit();const lane=$('.lane.FX');$('#scroll').scrollTop=lane.offsetTop+lane.offsetHeight;toast(m.name+' ditambahkan di '+fmt(at))});
 
 /* ---------- AI Auto-Edit Director ---------- */
 function freeSlot(tr,s,d){return!P.clips.some(c=>c.track===tr&&c.start<s+d-.01&&c.start+c.dur>s+.01)}
@@ -843,13 +850,14 @@ async function smartPlan(info){const prompt='Kamu sutradara editing video YouTub
  if(!r.ok)throw new Error('API menolak ('+r.status+')');const j=await r.json();const txt=j.content.map(x=>x.text||'').join('');return JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1))}
 let aiBusy=false;
 async function runAI(){if(busy())return;if(aiBusy)return toast('AI Auto-Edit sedang bekerja');if(P.clips.some(c=>c.locked))return toast('Buka kunci semua klip dulu sebelum AI Auto-Edit');aiBusy=true;const btn=$('#bAI');btn.disabled=true;btn.textContent='Menganalisis clip…';pause();
+ const mine=P,still=()=>{if(P!==mine||!$('#home').hidden)throw new Error('proyek sudah ditutup atau diubah saat AI bekerja')};
  try{
   const style=$('#aiStyle').value,mood=$('#aiMood').value,level=$('#aiLevel').value,avg=Number($('#aiCut').value),src=$('#aiSrc').value,log=[];
   const title=($('#aiTitle').value.trim()||'MOMEN SERU HARI INI').slice(0,60);
   let plan={};
   if($('#aiSmart').checked){try{plan=await smartPlan({judul:title,gaya:style,mood,clip:P.clips.map(c=>({jalur:c.track,nama:c.name,durasi:+c.dur.toFixed(1),teks:c.text||undefined})).slice(0,30)})||{};log.push('Smart plan diterima untuk teks.')}catch(e){log.push('Smart plan gagal ('+String(e.message||e.code||e).slice(0,80)+'), memakai mesin lokal.')}}
   const word=(v,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,60):d;
-  let synth=null;if(src==='synth')synth=await synthMedia(mood);
+  still();let synth=null;if(src==='synth')synth=await synthMedia(mood);still();
   const before=JSON.stringify(P);
   P.clips=P.clips.filter(c=>!c.ai);
   let vis=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start);
@@ -1106,14 +1114,15 @@ function renderProjects(){const list=index(),box=$('#plist'),bt=$('#bTrash');
  $('#pcount').textContent=list.length?list.length+' proyek':'';
  if(bt){const n=acct?trashList().length:0;bt.hidden=!acct;bt.textContent='🗑 Sampah'+(n?' ('+n+')':'')}
  box.innerHTML='';
+ const stored=list.length?idbDo('readonly',o=>o.getAllKeys()).then(k=>new Set(k||[])):null;
  if(!list.length){box.innerHTML='<div class="empty">Belum ada proyek.<br>Tekan <b>Video baru</b> untuk mulai.</div>';return}
  for(const item of list){const d=document.createElement('div');d.className='proj';const img=String(item.thumb||'').startsWith('data:image/');
   d.innerHTML=`<button class="open">${img?`<img class="th" src="${esc(item.thumb)}" alt="">`:'<span class="th">🎬</span>'}<span class="t"><b>${esc(item.name)}</b><small>${fmt(+item.dur||0).slice(0,5)} · ${esc(item.ratio||'16:9')} · ${new Date(item.updated).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</small></span></button><button class="del dng" aria-label="Hapus proyek ${esc(item.name)}">🗑</button>`;
   d.querySelector('.open').onclick=()=>openProject(item.id,item.name);
   d.querySelector('.del').onclick=()=>ask('Hapus proyek',acct?'"'+item.name+'" akan dipindahkan ke Sampah dan bisa dipulihkan kembali saat login.':'"'+item.name+'" akan dihapus permanen beserta media yang hanya dipakai proyek ini.',()=>deleteProject(item.id));
-  box.appendChild(d);markMissing(item.id,d)}}
-async function markMissing(id,card){const data=store.get(K('p.'+id));if(!data)return;const files=data.p.media.filter(m=>!m.synth&&!m.sfx);if(!files.length)return;
- const keys=new Set(await idbDo('readonly',o=>o.getAllKeys())||[]),n=files.filter(m=>!keys.has(m.id)&&!RT[m.id]).length;
+  box.appendChild(d);markMissing(item.id,d,stored)}}
+async function markMissing(id,card,stored){const data=store.get(K('p.'+id));if(!data)return;const files=data.p.media.filter(m=>!m.synth&&!m.sfx);if(!files.length)return;
+ const keys=await stored,n=files.filter(m=>!keys.has(m.id)&&!RT[m.id]).length;
  if(n)card.querySelector('.t').insertAdjacentHTML('beforeend',`<br><span class="badge">Missing File: ${n}</span>`)}
 function mediaInUse(){const used=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))((store.get(k)||{}).p||{media:[]}).media.forEach(m=>used.add(m.id));
  if(/^cutpro\.u\.[^.]+\.trash$/.test(k)){const tl=store.get(k)||[];for(const t of tl)(t.p&&t.p.media||[]).forEach(m=>used.add(m.id))}}}catch(e){}return used}
@@ -1122,7 +1131,7 @@ async function cleanupUnusedMedia(mine){const used=mediaInUse();
 async function deleteProject(id){const data=store.get(K('p.'+id)),mine=data&&data.p&&data.p.media||[],item=index().find(x=>x.id===id);
  if(acct&&item){
   const entry={id,name:item.name,ratio:item.ratio||'16:9',dur:+item.dur||0,thumb:item.thumb||'',deletedAt:Date.now(),synced:item.synced||0,p:data&&data.p||newProject()};
-  saveTrash([entry,...trashList().filter(x=>x.id!==id)]);
+  try{saveTrash([entry,...trashList().filter(x=>x.id!==id)])}catch(e){return toast('Penyimpanan penuh. Kosongkan Sampah (Hapus Permanen) lalu coba lagi.')}
   if(item.synced){const dead=store.get(K('deleted'))||{};dead[id]=entry.deletedAt;store.set(K('deleted'),dead)}
   store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id));if(curId===id)curId=null;
   renderProjects();toast('Proyek dipindahkan ke Sampah');syncSoon();return}
@@ -1132,7 +1141,7 @@ function restoreProject(id){if(!acct)return toast('Login terlebih dahulu untuk m
  const list=trashList(),entry=list.find(x=>x.id===id);if(!entry)return;
  const p=sanitize(entry.p||newProject()),now=Date.now();
  store.set(K('p.'+id),{p});
- const item={id,name:entry.name,updated:now,synced:0,dur:p.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0),ratio:p.ratio,thumb:entry.thumb||''};
+ const item={id,name:entry.name,updated:now,synced:entry.synced||0,dur:p.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0),ratio:p.ratio,thumb:entry.thumb||''};
  store.set(K('projects'),[item,...index().filter(x=>x.id!==id)]);
  saveTrash(list.filter(x=>x.id!==id));
  const dead=store.get(K('deleted'))||{};if(dead[id]){delete dead[id];store.set(K('deleted'),dead)}
@@ -1155,7 +1164,7 @@ on('#bTrash',openTrash);
 function showEditor(){$('#home').hidden=true;$('#app').inert=false;fitStage();renderTimeline()}
 async function openProject(id,name,project){if(opening)return;opening=true;
  try{let p=project;if(!p){const d=store.get(K('p.'+id));if(!d)throw new Error('data proyek tidak ditemukan');p=sanitize(d.p)}
-  pause();stopSfx();for(const k in POOL)freePlayer(k);restoring=true;
+  pause();stopSfx();for(const k in POOL)freePlayer(k);waves.clear();restoring=true;
   curId=id;curName=name||'Proyek';P=p;snap=JSON.stringify(P);undoStack=[];redoStack=[];aiBackup=null;sel=null;t=0;joinKey='';selTx=null;
   $('#pname').value=curName;$('#aiLog').innerHTML='';ui.open=false;showTabs();renderAll();showEditor();$('#scroll').scrollLeft=$('#scroll').scrollTop=0;seek(0)}
  catch(e){toast('Proyek tidak bisa dibuka: '+e.message);return}finally{opening=false}
@@ -1206,6 +1215,7 @@ function firebase(){if(fb)return Promise.resolve(fb);
    const a=app.initializeApp(CUTPRO_CONFIG.firebase);
    const auth=au.initializeAuth(a,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence],...(isNative?{}:{popupRedirectResolver:au.browserPopupRedirectResolver})});
    await auth.authStateReady();
+   if(store.get('cutpro.signedOut')&&auth.currentUser)await au.signOut(auth);
    au.onAuthStateChanged(auth,u=>{if(u)setAccount(accountFrom(u));else if(acct)setAccount(null)});
    return fb={au,fs,auth,db:fs.getFirestore(a)}}
   catch(e){fbLoading=null;throw new Error(navigator.onLine?'Firebase tidak bisa dimuat: '+e.message:'Tidak ada internet')}})())}
@@ -1218,6 +1228,8 @@ const authErrorText=e=>{const code=e&&e.code||'';
  if(code==='auth/user-not-found'||code==='auth/invalid-credential'||code==='auth/wrong-password')return 'Email atau kata sandi salah.';
  if(code==='auth/email-already-in-use')return 'Email sudah terdaftar. Silakan tekan Masuk.';
  if(code==='auth/weak-password')return 'Kata sandi minimal 6 karakter.';
+ if(code==='auth/operation-not-allowed')return 'Metode Email/Password belum diaktifkan di Firebase Console.';
+ if(code==='auth/too-many-requests')return 'Terlalu banyak percobaan. Coba lagi beberapa saat.';
  if(code==='auth/network-request-failed')return 'Koneksi internet bermasalah.';
  return e&&e.message||String(e)};
 async function submitEmailAuth(mode){if(signingIn)return toast('Proses sedang berjalan');if(curId)return toast('Kembali ke beranda dulu');if(!cloudReady())return toast('Firebase belum dikonfigurasi');
@@ -1227,12 +1239,12 @@ async function submitEmailAuth(mode){if(signingIn)return toast('Proses sedang be
  if(!email||!pass){if(msgEl)msgEl.textContent='Isi email dan kata sandi terlebih dahulu.';return toast('Isi email dan kata sandi dulu')}
  if(mode==='register'&&pass.length<6){if(msgEl)msgEl.textContent='Kata sandi minimal 6 karakter.';return toast('Kata sandi minimal 6 karakter')}
  signingIn=true;if(msgEl)msgEl.textContent=mode==='register'?'Mendaftarkan akun...':'Masuk ke akun...';
- try{const {au,auth}=await firebase();
+ try{const {au,auth}=await firebase();store.del('cutpro.signedOut');
   const cred=mode==='register'?await au.createUserWithEmailAndPassword(auth,email,pass):await au.signInWithEmailAndPassword(auth,email,pass);
   setAccount(accountFrom(cred.user));toast(mode==='register'?'Akun berhasil dibuat':'Berhasil masuk');syncNow()}
  catch(e){const txt=authErrorText(e);if(msgEl)msgEl.textContent='Gagal: '+txt;toast('Gagal: '+txt)}
  finally{signingIn=false}}
-async function logout(){try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
+async function logout(){store.set('cutpro.signedOut',1);try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
  setAccount(null);toast('Keluar. Mode tamu aktif.')}
 const guestList=()=>{const l=store.get('cutpro.projects');return Array.isArray(l)?l:[]};
 function adoptGuest(){if(!acct)return;const guest=guestList();for(const g of guest){const d=store.get('cutpro.p.'+g.id);if(d)store.set(K('p.'+g.id),d)}
@@ -1266,7 +1278,8 @@ async function pushDoc(id,doc){const data=doc.data||'';if(new TextEncoder().enco
  const {fs,db}=await cloudSession();await withTimeout(fs.setDoc(fs.doc(db,'users',acct.uid,'projects',id),{name:doc.name,updated:doc.updated,deleted:!!doc.deleted,data}))}
 function putLocal(id,project,meta){const list=index(),old=list.find(x=>x.id===id);store.set(K('p.'+id),{p:project});
  const item={id,name:meta.name,updated:meta.updated,synced:meta.synced,ratio:project.ratio,dur:project.clips.reduce((a,c)=>Math.max(a,c.start+c.dur),0),thumb:old&&old.thumb||''};
- store.set(K('projects'),old?list.map(x=>x.id===id?item:x):[item,...list])}
+ store.set(K('projects'),old?list.map(x=>x.id===id?item:x):[item,...list]);
+ if(trashList().some(x=>x.id===id))saveTrash(trashList().filter(x=>x.id!==id))}
 function markSynced(id,v){store.set(K('projects'),index().map(x=>x.id===id?{...x,synced:v}:x))}
 function setSync(text){syncState=text;const e=$('#syncText');if(e)e.textContent=text}
 async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkronisasi butuh login akun');return}
@@ -1279,7 +1292,8 @@ async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkron
     const send=async item=>{const d=store.get(K('p.'+item.id));if(!d)return;const v=item.updated;await pushDoc(item.id,{name:item.name,updated:v,data:JSON.stringify(cloudPack(d.p))});same();markSynced(item.id,v);up++};
     const take=()=>{putLocal(id,cloudUnpack(JSON.parse(r.data)),{name:r.name,updated:r.updated,synced:r.updated});down++};
     if(gone){if(r&&!r.deleted&&r.updated>gone)take();else if(r&&!r.deleted){await pushDoc(id,{name:r.name,updated:gone,deleted:true});same()}delete dead[id];store.set(K('deleted'),dead)}
-    else if(r&&r.deleted){if(l&&l.updated!==l.synced)await send(l);else if(l){store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id))}}
+    else if(r&&r.deleted){if(l&&l.updated!==l.synced)await send(l);else if(l){const d=store.get(K('p.'+id));if(d)saveTrash([{id,name:l.name,ratio:l.ratio,dur:l.dur,thumb:l.thumb||'',deletedAt:r.updated||Date.now(),synced:r.updated,p:d.p},...trashList().filter(x=>x.id!==id)]);
+       store.set(K('projects'),index().filter(x=>x.id!==id));store.del(K('p.'+id))}}
     else if(!r){if(l)await send(l)}
     else if(!l)take();
     else if(r.updated===l.synced){if(l.updated!==l.synced)await send(l)}
