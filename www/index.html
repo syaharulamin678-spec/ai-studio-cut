@@ -217,7 +217,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .teAt{font:600 12px ui-monospace,Menlo,Consolas,monospace;color:var(--acc);font-variant-numeric:tabular-nums}
 .teHead [data-a=mark]{color:var(--mut)}.teHead [data-a=mark].on{color:#ffe14d;border-color:#ffe14d;background:var(--panel2)}
 .teRow textarea{resize:none;display:block}
-.teActs{display:none;gap:4px;margin-top:5px}.teActs button{flex:1;padding:0 2px;min-width:0;font-size:12px}
+.teActs{display:none;flex-wrap:wrap;gap:4px;margin-top:5px}.teActs button{flex:1;padding:0 2px;min-width:0;font-size:12px}
 .teRow.cur .teActs{display:flex}
 .tePick{display:none;flex:none;margin-top:8px}
 #tePanel.picking .tePick{display:block}#tePanel.picking .teActs{display:none}
@@ -227,6 +227,10 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .teTop .check{margin:0;gap:5px;font-size:12px}
 #teList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 10px}
 .teEmpty{text-align:center;padding:24px 10px}
+.teTabs{display:flex;flex:none;border-bottom:1px solid var(--line)}
+.teTabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;color:var(--mut);min-height:38px}
+.teTabs button.act{color:var(--fg);border-bottom-color:var(--acc);font-weight:700}
+.teActs [data-a=move]{flex-basis:100%}
 #teSelBar{flex:none;display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:6px 10px;border-top:1px solid var(--line);background:var(--panel2);max-height:40%;overflow:auto}
 #teSelBar #teNum{font-weight:700;margin-right:auto}
 #teSelBar .brk{flex-basis:100%;height:0}
@@ -253,7 +257,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
  #app.te #stageWrap{flex:1;height:auto;min-height:0}
  #app.te #transport{display:flex}
  #teSelBar{max-height:55%;padding:3px 8px;gap:3px}#teSelBar button,#teSelBar select,#teSelBar input{min-height:32px}#teSelBar .brk{display:none}
- #teBar{padding:3px 8px}#teBar button{min-height:32px}
+ #teBar{padding:3px 8px}#teBar button{min-height:32px}.teTabs button{min-height:32px}
 }
 @media(max-width:420px){#quick span{font-size:9px;letter-spacing:-.02em}}
 </style>
@@ -331,9 +335,10 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 </main>
 
 <aside id="tePanel" aria-label="Edit Keterangan" hidden>
- <div class="teTop"><b>📝 Keterangan</b><span id="teCount"></span><button id="teAdd" title="Tambah baris di posisi playhead" aria-label="Tambah baris di posisi playhead">＋ Baris</button><label class="check" title="Tampilkan juga teks buatan sendiri di T1"><input type="checkbox" id="teManual"> Manual</label><button id="teClose" aria-label="Tutup Edit Keterangan">✕</button></div>
- <div id="teList"></div>
- <div id="teSelBar" hidden><span id="teNum">0 dipilih</span><button id="teAll">Semua</button><button id="teMergeBtn">Gabung</button><button id="teDelBtn" class="dng">🗑 Hapus</button><span class="brk"></span><select id="teStyle" aria-label="Ubah gaya baris terpilih"></select><input type="number" id="teSec" value="0.5" min="0" step="0.1" aria-label="Detik"><button id="teEarlier" title="Geser lebih awal">◀ Lebih awal</button><button id="teLater" title="Geser lebih lambat">Tunda ▶</button><button id="teDurBtn">Jadikan durasi</button></div>
+ <div class="teTop"><b>📝 Keterangan</b><span id="teCount"></span><button id="teAdd" title="Tambah baris di posisi playhead" aria-label="Tambah baris di posisi playhead">＋ Baris</button><button id="teClose" aria-label="Tutup Edit Keterangan">✕</button></div>
+ <div class="teTabs" role="tablist" aria-label="Jenis keterangan"><button id="teTabAuto" role="tab">Transkrip</button><button id="teManual" role="tab">Manual</button></div>
+ <div id="teList" role="tabpanel"></div>
+ <div id="teSelBar" hidden><span id="teNum">0 dipilih</span><button id="teAll">Semua</button><button id="teMergeBtn">Gabung</button><button id="teMoveBtn">⇄ Ke Manual</button><button id="teDelBtn" class="dng">🗑 Hapus</button><span class="brk"></span><select id="teStyle" aria-label="Ubah gaya baris terpilih"></select><input type="number" id="teSec" value="0.5" min="0" step="0.1" aria-label="Detik"><button id="teEarlier" title="Geser lebih awal">◀ Lebih awal</button><button id="teLater" title="Geser lebih lambat">Tunda ▶</button><button id="teDurBtn">Jadikan durasi</button></div>
  <div id="teBar"><button id="teSelect">☑ Pilih</button><button id="teFill">🧹 Hapus kata pengisi</button><button id="teMarkBtn">★ Sorotan</button><button id="teUndo" aria-label="Undo">↶</button><button id="teRedo" aria-label="Redo">↷</button></div>
 </aside>
 
@@ -775,7 +780,7 @@ function waveform(c){const w=Math.round(clamp(c.dur*S.pps,10,1500)),pk=RT[c.medi
  const el=document.createElement('canvas');el.width=w;el.height=40;const g=el.getContext('2d');g.fillStyle='#fff';waves.set(c.id,{key,pk,el});
  for(let x=0;x<w;x+=3){const time=c.start+x/w*c.dur;let src=c.offset+(time-c.start)*c.speed;if(m&&m.duration)src=c.loop?((src%m.duration)+m.duration)%m.duration:Math.min(src,m.duration-.03);const a=pk&&m&&m.duration?pk[Math.floor(Math.max(0,src)/m.duration*(pk.length-1))]||0:.25+.2*Math.abs(Math.sin(x*.21)*Math.cos(x*.047));const h=Math.max(1,a*38);g.fillRect(x,20-h/2,2,h)}return el}
 const getSel=()=>P.clips.find(c=>c.id===sel);
-function select(id){sel=id;if(TE.open&&TE.current!==id&&teClip(id)){TE.current=id;$$('#teList .teRow').forEach(e=>e.classList.toggle('cur',e.dataset.id===id));teScroll(id)}$$('.clip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));renderInspector()}
+function select(id){sel=id;if(TE.open&&!TE.select){const x=teClip(id);if(x&&!x.auto!==TE.manual)teTab(!x.auto)}if(TE.open&&TE.current!==id&&teClip(id)){TE.current=id;$$('#teList .teRow').forEach(e=>e.classList.toggle('cur',e.dataset.id===id));teScroll(id)}$$('.clip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));renderInspector()}
 const maxDur=c=>{const m=P.media.find(x=>x.id===c.mediaId);return(c.type==='video'||c.type==='audio')&&!c.loop&&m&&m.duration?Math.max(.1,(m.duration-c.offset)/c.speed):3600};
 function drag(e,move,up){const el=e.currentTarget,id=e.pointerId;let done=false;try{el.setPointerCapture(id)}catch(_){}
  const mv=ev=>{if(ev.pointerId===id&&!done){ev.preventDefault();move(ev)}};
@@ -1191,7 +1196,9 @@ function openAutoText(){if(busy()||atJob)return;pause();const have=autoClips(),s
 /* ---------- Edit Keterangan (transcript editor): a second view of the text clips on T1 ---------- */
 const TE={open:false,select:false,picked:new Set(),manual:false,current:'',playing:'',rows:[]};
 const teAll=()=>P.clips.filter(c=>c.track==='T1'&&c.type==='text').sort((a,b)=>a.start-b.start);
-const teRows=()=>teAll().filter(c=>TE.manual||c.auto);
+/* a text clip without an `auto` id is manual; the tabs only filter the list, T1 and the canvas always show both */
+const teRows=()=>teAll().filter(c=>!c.auto===TE.manual);
+function teTab(manual){if(TE.manual===manual)return;teFlush();TE.manual=manual;TE.picked.clear();TE.current='';TE.playing='';$('#teList').innerHTML='';teRefresh();$('#teList').scrollTop=0}
 const teClip=id=>P.clips.find(c=>c.id===id&&c.track==='T1'&&c.type==='text');
 const teTime=v=>fmt(v).slice(0,7);
 const teHeight=text=>Math.min(5,Math.max(1,text.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/30)),0)));
@@ -1205,7 +1212,7 @@ function closeTE(){if(!TE.open)return;teFlush();TE.open=false;TE.picked.clear();
 /* typing is applied to the clip at once; this turns it into one undo step */
 function teFlush(){const a=document.activeElement;if(a&&a.closest&&a.closest('#teList')&&a.tagName==='TEXTAREA')a.blur();if(TE.open&&JSON.stringify(P)!==snap)commit()}
 function teNewRow(id){const d=document.createElement('div');d.className='teRow';d.dataset.id=id;
- d.innerHTML=`<input type="checkbox" class="tePick" aria-label="Pilih baris"><div class="teMain"><div class="teHead"><button data-a="play" title="Putar baris ini" aria-label="Putar baris ini">▶︎</button><button data-a="jump" class="teAt" title="Lompat ke waktu ini"></button><small></small><button data-a="mark" title="Sorotan" aria-label="Sorotan">★</button></div><textarea aria-label="Teks keterangan" placeholder="Ketik keterangan…"></textarea><div class="teActs"><button data-a="split" title="Pecah di posisi kursor">✂ Pecah</button><button data-a="merge">⇩ Gabung</button><button data-a="add">＋ Baris</button><button data-a="del" class="dng">🗑 Hapus</button></div></div>`;
+ d.innerHTML=`<input type="checkbox" class="tePick" aria-label="Pilih baris"><div class="teMain"><div class="teHead"><button data-a="play" title="Putar baris ini" aria-label="Putar baris ini">▶︎</button><button data-a="jump" class="teAt" title="Lompat ke waktu ini"></button><small></small><button data-a="mark" title="Sorotan" aria-label="Sorotan">★</button></div><textarea aria-label="Teks keterangan" placeholder="Ketik keterangan…"></textarea><div class="teActs"><button data-a="split" title="Pecah di posisi kursor">✂ Pecah</button><button data-a="merge">⇩ Gabung</button><button data-a="add">＋ Baris</button><button data-a="del" class="dng">🗑 Hapus</button><button data-a="move"></button></div></div>`;
  return d}
 function teRefresh(){if(!TE.open)return;const list=$('#teList'),rows=teRows(),old=new Map([...list.querySelectorAll('.teRow')].map(e=>[e.dataset.id,e]));
  TE.rows=rows.map(c=>({id:c.id,start:c.start,end:c.start+c.dur}));
@@ -1217,11 +1224,14 @@ function teRefresh(){if(!TE.open)return;const list=$('#teList'),rows=teRows(),ol
  for(const c of rows){let e=old.get(c.id);if(!e)e=teNewRow(c.id);
   if(e===ref)ref=ref.nextElementSibling;else list.insertBefore(e,ref);
   const area=e.querySelector('textarea');if(area.value!==c.text)area.value=c.text;area.rows=teHeight(c.text);area.readOnly=!!c.locked;
-  e.querySelector('.teAt').textContent=teTime(c.start);e.querySelector('small').textContent=`${c.dur.toFixed(1)} dtk${c.locked?' · 🔒':''}${c.auto?'':' · manual'}`;
+  e.querySelector('.teAt').textContent=teTime(c.start);e.querySelector('small').textContent=`${c.dur.toFixed(1)} dtk${c.locked?' · 🔒':''}`;e.querySelector('[data-a=move]').textContent=TE.manual?'⇄ Pindah ke Transkrip':'⇄ Pindah ke Manual';
   e.querySelector('.tePick').checked=TE.picked.has(c.id);e.querySelector('[data-a=mark]').classList.toggle('on',!!c.mark);
   e.classList.toggle('marked',!!c.mark);e.classList.toggle('cur',c.id===TE.current);e.classList.toggle('playing',c.id===TE.playing)}
- if(!rows.length){const p=document.createElement('div');p.className='teEmpty';p.innerHTML=`<p>Belum ada keterangan di track T1.</p><p class="note">Buat dengan Auto Text, atau tambah baris di posisi playhead.</p><button class="pri" data-a="auto">✨ Buka Auto Text</button>`;list.appendChild(p)}
- $('#teCount').textContent=rows.length+' baris';$('#teManual').checked=TE.manual;$('#tePanel').classList.toggle('picking',TE.select);$('#teSelBar').hidden=!TE.select;
+ if(!rows.length){const p=document.createElement('div');p.className='teEmpty';p.innerHTML=TE.manual?`<p>Belum ada teks manual.</p><p class="note">Tekan ＋ Baris untuk menambah teks di posisi playhead, atau pindahkan baris dari tab Transkrip.</p>`:`<p>Belum ada hasil transkrip di track T1.</p><p class="note">Buat dengan Auto Text, atau tambah baris di posisi playhead.</p><button class="pri" data-a="auto">✨ Buka Auto Text</button>`;list.appendChild(p)}
+ const manuals=teAll().filter(c=>!c.auto).length;
+ for(const [id,label,n,act] of [['#teTabAuto','Transkrip',teAll().length-manuals,!TE.manual],['#teManual','Manual',manuals,TE.manual]]){const b=$(id);b.textContent=`${label} (${n})`;b.classList.toggle('act',act);b.setAttribute('aria-selected',act)}
+ $('#teMoveBtn').textContent=TE.manual?'⇄ Ke Transkrip':'⇄ Ke Manual';
+ $('#teCount').textContent=rows.length+' baris';$('#tePanel').classList.toggle('picking',TE.select);$('#teSelBar').hidden=!TE.select;
  $('#teSelect').classList.toggle('on',TE.select);$('#teNum').textContent=TE.picked.size+' dipilih';
  $('#teUndo').classList.toggle('dim',!undoStack.length);$('#teRedo').classList.toggle('dim',!redoStack.length)}
 function teScroll(id){const e=$(`#teList .teRow[data-id="${id}"]`);if(e)e.scrollIntoView({block:'nearest'})}
@@ -1236,7 +1246,7 @@ function tePlay(c){if(playing&&stopAt!==null&&TE.current===c.id)return pause();p
 function teDone(message){commit();seek(t);if(message)toast(message)}
 
 /* ----- add, split, merge, delete (other T1 clips are never moved) ----- */
-function teCopy(c,o){return Object.assign(JSON.parse(JSON.stringify(c)),{id:uid(),locked:false,mark:false,name:'Auto Text',auto:c.auto||'te-'+uid()},o)}
+function teCopy(c,o){return Object.assign(JSON.parse(JSON.stringify(c)),{id:uid(),locked:false,mark:false},o)}
 const teNextStart=(time,skip)=>teAll().reduce((m,x)=>x!==skip&&x.start>=time-.001?Math.min(m,x.start):m,Infinity);
 function teFocus(id){teSetCurrent(id);teScroll(id);const a=$(`#teList .teRow[data-id="${id}"] textarea`);if(a)a.focus()}
 function teAddAfter(c){const end=c.start+c.dur,room=teNextStart(end-.001,c)-end;let n;
@@ -1248,7 +1258,7 @@ function teAddAtPlayhead(){if(busy())return;teFlush();pause();
  if(teAll().some(c=>active(c,t)))return toast('Sudah ada teks di posisi playhead. Pakai ＋ Baris atau Pecah.');
  const room=teNextStart(t,null)-t;if(room<.3)return toast('Ruang di T1 terlalu sempit di posisi ini');
  const near=teRows().reduce((b,c)=>!b||Math.abs(c.start-t)<Math.abs(b.start-t)?c:b,null),o={text:'',start:t,dur:Math.min(2,room)};
- const n=near?teCopy(near,o):atStyle(baseClip({track:'T1',type:'text',name:'Auto Text',auto:'te-'+uid(),...o}));
+ const n=near?teCopy(near,o):TE.manual?baseClip({track:'T1',type:'text',...textPreset('sub'),name:'Teks manual',...o}):atStyle(baseClip({track:'T1',type:'text',name:'Auto Text',auto:'te-'+uid(),...o}));
  P.clips.push(n);teDone();teFocus(n.id)}
 function teSplit(c,area){const text=c.text;let at=area?area.selectionStart:0;
  if(!(at>0&&at<text.length&&text.slice(0,at).trim()&&text.slice(at).trim())){const gaps=[...text.matchAll(/\s+/g)].map(m=>m.index);at=gaps.sort((a,b)=>Math.abs(a-text.length/2)-Math.abs(b-text.length/2))[0]||0}
@@ -1267,6 +1277,11 @@ function teMerge(c){const rows=teRows(),n=rows[rows.findIndex(x=>x.id===c.id)+1]
  if(!teMergeClips([c,n]))return toast('Ada teks lain di T1 di antara kedua baris ini');teDone('Baris digabung')}
 function teDelete(list){if(!list.length)return;P.clips=P.clips.filter(c=>!list.includes(c));if(list.some(c=>c.id===sel))sel=null;list.forEach(c=>TE.picked.delete(c.id));teDone(list.length+' baris dihapus. Undo bisa mengembalikannya.')}
 function teMark(list){if(!list.length)return;const on=!list.every(c=>c.mark);list.forEach(c=>c.mark=on);teDone(list.length>1?`${list.length} baris ${on?'disorot':'tidak disorot lagi'}`:'')}
+
+/* ----- move between the two tabs: only the label changes, timing and style stay ----- */
+function teMove(list){if(!list.length)return;const toManual=!TE.manual,batch='te-'+uid();
+ list.forEach(c=>{c.auto=toManual?'':batch;c.name=toManual?'Teks manual':'Auto Text';TE.picked.delete(c.id)});
+ teDone(`${list.length} baris dipindahkan ke tab ${toManual?'Manual':'Transkrip'}`)}
 
 /* ----- bulk actions on the ticked rows ----- */
 function teNeed(){const list=tePicked();if(!list.length)toast(TE.picked.size?'Baris yang dipilih terkunci':'Pilih baris dulu');return list}
@@ -1308,7 +1323,7 @@ function teFillerPreview(){if(busy())return;teFlush();pause();
  for(const c of scope)for(const h of teFillers(c.text))found.push({id:c.id,at:c.start,text:c.text,...h,on:h.sure});
  if(!found.length)return toast('Tidak ada kata pengisi yang ditemukan');
  const shown=found.slice(0,500),context=f=>`${f.from>24?'…':''}${esc(f.text.slice(Math.max(0,f.from-24),f.from))}<mark>${esc(f.word)}</mark>${esc(f.text.slice(f.to,f.to+24))}${f.text.length>f.to+24?'…':''}`;
- modal(`<h3>Hapus kata pengisi</h3><p class="note">Yang sudah tercentang hampir pasti pengisi. Yang bertanda <b>cek dulu</b> (ya, gitu, kayaknya) bisa bermakna, jadi centang sendiri bila memang tidak perlu. Hanya teks yang berubah; video dan suara tidak dipotong.</p>
+ modal(`<h3>Hapus kata pengisi · tab ${TE.manual?'Manual':'Transkrip'}</h3><p class="note">Yang sudah tercentang hampir pasti pengisi. Yang bertanda <b>cek dulu</b> (ya, gitu, kayaknya) bisa bermakna, jadi centang sendiri bila memang tidak perlu. Hanya teks yang berubah; video dan suara tidak dipotong.</p>
  <div class="teFound">${shown.map((f,i)=>`<label class="check"><input type="checkbox" data-i="${i}" ${f.on?'checked':''}><span><small>${teTime(f.at)}${f.sure?'':' · <b>cek dulu</b>'}</small>${context(f)}</span></label>`).join('')}</div>
  ${found.length>shown.length?`<p class="note">Menampilkan ${shown.length} dari ${found.length}. Jalankan lagi untuk sisanya.</p>`:''}
  <div class="row" style="justify-content:flex-end"><button id="mNo">Batal</button><button class="pri" id="teApply"></button></div>`);
@@ -1574,7 +1589,7 @@ $('#teList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');i
  if(a==='add')return teAddAfter(c);
  if(a==='merge')return teMerge(c);
  if(c.locked)return lockedMsg();
- if(a==='mark')teMark([c]);else if(a==='split')teSplit(c,area);else if(a==='del')teDelete([c])});
+ if(a==='move')teMove([c]);else if(a==='mark')teMark([c]);else if(a==='split')teSplit(c,area);else if(a==='del')teDelete([c])});
 const teBulk=fn=>()=>{if(busy())return;teFlush();pause();fn()};
 on('#bTranscript',openTE);on('#qCap',()=>TE.open?closeTE():openTE());on('#teClose',closeTE);
 on('#teSelect',()=>{teFlush();TE.select=!TE.select;if(!TE.select)TE.picked.clear();teRefresh()});
@@ -1582,10 +1597,10 @@ on('#teAll',()=>{const rows=teRows(),all=rows.every(c=>TE.picked.has(c.id));TE.p
 on('#teFill',teFillerPreview);
 on('#teMarkBtn',teBulk(()=>{const list=TE.select?teNeed():[teClip(TE.current)].filter(c=>c&&!c.locked);if(!TE.select&&!list.length)return toast('Ketuk satu baris dulu, atau pakai Pilih');teMark(list)}));
 on('#teDelBtn',teBulk(()=>{const list=teNeed();if(list.length)ask('Hapus baris',`${list.length} keterangan dihapus dari T1.`,()=>teDelete(list))}));
-on('#teMergeBtn',teBulk(teBulkMerge));on('#teLater',teBulk(()=>teBulkShift(1)));on('#teEarlier',teBulk(()=>teBulkShift(-1)));on('#teDurBtn',teBulk(teBulkDur));
+on('#teMergeBtn',teBulk(teBulkMerge));on('#teMoveBtn',teBulk(()=>teMove(teNeed())));on('#teLater',teBulk(()=>teBulkShift(1)));on('#teEarlier',teBulk(()=>teBulkShift(-1)));on('#teDurBtn',teBulk(teBulkDur));
 $('#teStyle').innerHTML='<option value="">Gaya…</option>'+Object.entries(AT_STYLES).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
 $('#teStyle').onchange=e=>{const key=e.target.value;e.target.value='';if(key)teBulk(()=>teBulkStyle(key))()};
-on('#teAdd',teAddAtPlayhead);$('#teManual').onchange=e=>{teFlush();TE.manual=e.target.checked;teRefresh()};
+on('#teAdd',teAddAtPlayhead);on('#teTabAuto',()=>teTab(false));on('#teManual',()=>teTab(true));
 on('#teUndo',()=>{teFlush();pause();undo()});on('#teRedo',()=>{teFlush();pause();redo()});
 on('#qPlay',togglePlay);on('#qAI',()=>{if(narrow.matches&&ui.open&&ui.mob==='pAI'){ui.open=false;showTabs()}else openPanel('pAI')});
 on('#bMenu',()=>$('#projBtns').classList.toggle('open'));
