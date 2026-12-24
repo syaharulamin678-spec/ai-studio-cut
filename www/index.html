@@ -106,7 +106,11 @@ h3:first-child{margin-top:0}
 #aiLog{margin:6px 0;padding-left:18px}
 #aiLog li{margin:3px 0;overflow-wrap:anywhere}
 #modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:30;padding:16px}
-#modal>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(420px,100%);max-height:90%;overflow:auto}
+#xDlg{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:30;padding:16px}
+.xRate{flex-wrap:nowrap}.xRate input[type=range]{flex:1;min-width:0}.xRate input[type=number]{width:74px;flex:none}
+#xWarn{color:#ffd28a}
+.xFoot{justify-content:flex-end;position:sticky;bottom:-16px;background:var(--panel);padding:8px 0 16px;margin-bottom:-16px}
+#xDlg>div,#modal>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(420px,100%);max-height:90%;overflow:auto}
 #modal video{width:100%;max-height:45vh;background:#000}
 progress{width:100%;accent-color:var(--acc);height:12px}
 #toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:40;max-width:90%;text-align:center;pointer-events:none}
@@ -380,12 +384,8 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <label class="check"><input type="checkbox" id="keepCopy"> Simpan salinan media di HP ini (tidak diunggah ke akun)</label>
   <div class="f"><label for="imgDur">Durasi bawaan gambar (detik)</label><input type="number" id="imgDur" min="0.5" max="60" step="0.5" value="4"></div>
   <h3>Ekspor</h3>
-  <div class="f"><label for="xRes">Resolusi</label><select id="xRes"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select></div>
-  <div class="f"><label for="xFps">Frame rate</label><select id="xFps"><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></div>
-  <div class="f"><label for="xQ">Kualitas</label><select id="xQ"><option value="0.6">Hemat</option><option value="1" selected>Standar</option><option value="1.7">Tinggi</option></select></div>
-  <div class="f"><label for="xFmt">Format</label><select id="xFmt"><option value="auto">Otomatis</option><option value="mp4">MP4</option><option value="webm">WebM</option></select></div>
-  <p class="note" id="estimate"></p>
-  <button class="pri" id="bExport2" style="width:100%">Export Video</button>
+  <p class="note">Resolusi, frame rate, format, dan bitrate diatur di jendela Export.</p>
+  <button class="pri" id="bExport2" style="width:100%">⤓ Export Video…</button>
   <h3>Proyek</h3>
   <p class="note">Draf tersimpan otomatis di browser ini. File .json menyimpan susunan edit, bukan file media. Setelah memuatnya, unggah lagi media yang sama agar tersambung.</p>
   <h3>Shortcut desktop</h3>
@@ -412,6 +412,21 @@ progress{width:100%;accent-color:var(--acc);height:12px}
  </div></div>
  <nav id="hnav"><button data-nav="beranda"><i>✂️</i>Beranda</button><button data-nav="proyek"><i>🗂</i>Proyek</button><button data-nav="alat"><i>🧰</i>Alat</button><button data-nav="bantuan"><i>❔</i>Bantuan</button></nav>
 </div>
+<div id="xDlg" role="dialog" aria-modal="true" aria-labelledby="xTitle" hidden><div>
+ <h3 id="xTitle">Export Video</h3>
+ <p class="note" id="xSummary"></p>
+ <div class="grid2">
+  <div class="f"><label for="xRes">Resolusi</label><select id="xRes"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option><option value="2160">4K (2160p)</option></select></div>
+  <div class="f"><label for="xFps">Frame rate</label><select id="xFps"><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></div>
+  <div class="f"><label for="xFmt">Format</label><select id="xFmt"><option value="auto">Otomatis</option><option value="mp4">MP4</option><option value="webm">WebM</option></select></div>
+  <div class="f"><label for="xAbr">Bitrate audio</label><select id="xAbr"><option value="96">96 kbps</option><option value="128" selected>128 kbps</option><option value="192">192 kbps</option><option value="256">256 kbps</option></select></div>
+ </div>
+ <div class="f"><label for="xQ">Bitrate video</label><select id="xQ"><option value="0.6">Rendah</option><option value="1" selected>Standar</option><option value="1.7">Tinggi</option><option value="2.6">Maksimal (4K)</option><option value="0">Atur sendiri</option></select></div>
+ <div class="row xRate"><input type="range" id="xMbps" min="0.5" max="100" step="0.5" aria-label="Bitrate video dalam Mbps"><input type="number" id="xMbpsNum" min="0.5" max="100" step="0.5" aria-label="Nilai Mbps"><span>Mbps</span></div>
+ <p class="note" id="estimate"></p>
+ <p class="note" id="xWarn" role="status"></p>
+ <div class="row xFoot"><button id="xCancel">Batal</button><button class="pri" id="xStart">⤓ Mulai Ekspor</button></div>
+</div></div>
 <div id="modal" hidden><div id="modalBox"></div></div>
 <div id="toast" hidden></div>
 
@@ -440,7 +455,7 @@ const isMobile=()=>matchMedia('(max-width:960px)').matches;
 
 /* ---------- state ---------- */
 let P, t=0, sel=null, playing=false, exporting=null;
-const S={keepCopy:true,snap:true,imgdur:4,ripple:false,loop:false,safe:false,speed:1,pps:50,pres:540,xres:720,xfps:30,xq:1,xfmt:'auto'};
+const S={keepCopy:true,snap:true,imgdur:4,ripple:false,loop:false,safe:false,speed:1,pps:50,pres:540,xres:720,xfps:30,xq:1,xfmt:'auto',xmbps:8,xabr:128};
 const RT={};               // runtime media: id -> {url,blob,peaks,img,hasAudio,thumb}
 const POOL={};             // media elements: track|mediaId -> {el,gain}
 let undoStack=[], redoStack=[], snap='', aiBackup=null;
@@ -672,7 +687,7 @@ function syncMediaPass(){const used=new Set(),live=playing||scrubbing;
 const cv=$('#cv'),mainCx=cv.getContext('2d',{alpha:false});let cx=mainCx;
 const layers=[0,1].map(()=>document.createElement('canvas')),ov=$('#ov'),ox=ov.getContext('2d');
 function sizeFor(short){const [a,b]=P.ratio.split(':').map(Number);const even=n=>Math.round(n/2)*2;return a>=b?[even(short*a/b),short]:[short,even(short*b/a)]}
-function setCanvas(short){const [w,h]=sizeFor(short);if(cv.width!==w||cv.height!==h){cv.width=ov.width=w;cv.height=ov.height=h}}
+function setCanvas(short){const [w,h]=sizeFor(short);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}if(!exporting&&(ov.width!==w||ov.height!==h)){ov.width=w;ov.height=h}}
 function fitStage(){setCanvas(exporting?S.xres:S.pres);const w=$('#stageWrap'),aw=w.clientWidth-16,ah=w.clientHeight-16,r=cv.width/cv.height;let W=aw,H=aw/r;if(H>ah){H=ah;W=ah*r}$('#stage').style.width=Math.max(10,W)+'px';$('#stage').style.height=Math.max(10,H)+'px';draw()}
 const SKY=[['#6db8ff','#cfeaff','#4f9a3f','#7a5533'],['#ff8a4c','#ffd59a','#6b7a30','#5a3a2a'],['#0b1030','#2b3a70','#1f4a35','#2c2320'],['#3a0a0c','#a8321c','#7c2a2a','#3d1414']];
 function drawScene(g,W,H,i,time){const c=SKY[i%4],gr=g.createLinearGradient(0,-H/2,0,H/2);gr.addColorStop(0,c[0]);gr.addColorStop(.75,c[1]);g.fillStyle=gr;g.fillRect(-W/2,-H/2,W,H);
@@ -734,7 +749,7 @@ function drawPass(){const W=cv.width,H=cv.height;cx.fillStyle='#000';cx.fillRect
  const at=duration()>0?Math.min(t,duration()-.001):0;
  if(!P.tracks.V1.hide){const j=joins().list.find(j=>j.d&&Math.abs(at-j.cut)<j.d/2);if(j)drawTransition(j,at);else P.clips.filter(c=>c.track==='V1'&&active(c,at)).forEach(c=>drawVisual(c,at))}
  for(const tr of['T1','S1'])if(!P.tracks[tr].hide)P.clips.filter(c=>c.track===tr&&active(c,at)).forEach(c=>drawText(c,at));
- ox.clearRect(0,0,W,H);if(S.safe&&!exporting){ox.lineWidth=2;ox.setLineDash([8,6]);
+ if(exporting)return;ox.clearRect(0,0,W,H);if(S.safe){ox.lineWidth=2;ox.setLineDash([8,6]);
   const v=H>W,box=(l,tp,r,b,col,label)=>{ox.strokeStyle=col;ox.strokeRect(W*l,H*tp,W*(1-l-r),H*(1-tp-b));ox.fillStyle=col;ox.font=`${Math.max(10,W*.025)}px sans-serif`;ox.fillText(label,W*l+4,H*tp+Math.max(12,W*.03))};
   box(.05,.05,.05,.05,'#ffffffaa','Action safe');v?box(.06,.14,.16,.22,'#2fd3c6','Aman teks sosmed'):box(.1,.1,.1,.1,'#2fd3c6','Title safe')}}
 
@@ -1456,44 +1471,97 @@ function sanitize(p){if(!p||!Array.isArray(p.clips)||!Array.isArray(p.media))thr
 async function loadProject(file){try{const j=JSON.parse(await file.text());const p=sanitize(j.project||j);
   await openProject(newId(),file.name.replace(/\.json$/i,'').slice(0,40),p);save();
   const lost=P.media.filter(m=>!RT[m.id]).length;toast(lost?`Proyek dimuat. Unggah lagi ${lost} file media agar tersambung.`:'Proyek dimuat')}catch(e){toast('File proyek tidak valid: '+e.message)}}
-function mimeList(){const mp4=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4'],webm=['video/webm;codecs=vp8,opus','video/webm'];return S.xfmt==='mp4'?mp4:S.xfmt==='webm'?webm:[...mp4,...webm]}
+/* codec strings carry a level that has to fit the picture size, so they depend on resolution and frame rate */
+function mimeList(){const [w,h]=sizeFor(S.xres),px=w*h,fast=S.xfps>30,lv=px>2300000?(fast?'34':'33'):px>1000000?(fast?'2A':'28'):(fast?'20':'1F');
+ const avc=px>1000000?['6400','42E0']:['42E0','6400'],mp4=[...avc.map(x=>`video/mp4;codecs=avc1.${x}${lv},mp4a.40.2`),'video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4'],webm=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'];
+ return S.xfmt==='mp4'?mp4:S.xfmt==='webm'?webm:[...mp4,...webm]}
 function exportDuration(){return P.clips.reduce((max,c)=>{const tr=P.tracks[c.track],heard=c.type==='audio';if(heard?(tr.mute||!c.volume):tr.hide)return max;const end=c.start+c.dur;return Number.isFinite(end)?Math.max(max,end):max},0)}
-const bitrate=()=>{const [w,h]=sizeFor(S.xres);return Math.round(w*h*S.xfps*.11*S.xq)};
-function updateEstimate(){const [w,h]=sizeFor(S.xres),b=bitrate()+128000;$('#estimate').textContent=`${w}×${h} · ${S.xfps} fps · ±${(b/1e6).toFixed(1)} Mbps · durasi ${fmt(exportDuration())} · perkiraan ${(b*exportDuration()/8/1e6).toFixed(1)} MB. Ekspor berjalan realtime.`}
+const MAXBIT=100e6;
+/* video bits per second: a preset scales with picture size and frame rate, "Atur sendiri" (0) uses the chosen Mbps */
+const bitrate=()=>{const [w,h]=sizeFor(S.xres),b=S.xq>0?w*h*S.xfps*.11*S.xq:S.xmbps*1e6;return Math.round(clamp(b,5e5,MAXBIT))};
+const sizeMB=seconds=>(bitrate()+S.xabr*1000)*seconds/8/1e6;
+function updateEstimate(){const [w,h]=sizeFor(S.xres),secs=exportDuration(),mbps=Math.round(bitrate()/1e5)/10;
+ $('#xMbps').value=mbps;if(document.activeElement!==$('#xMbpsNum'))$('#xMbpsNum').value=mbps;
+ $$('#xRes option').forEach(o=>{const [a,b]=sizeFor(+o.value);o.textContent=(o.value==='2160'?'4K':o.value+'p')+` · ${a}×${b}`});
+ $('#xSummary').textContent=`Durasi video ${clock(secs)} · rasio ${P.ratio}. Ekspor berjalan realtime, jadi butuh sekitar ${human(secs)}.`;
+ $('#estimate').textContent=`${w}×${h} · ${S.xfps} fps · ±${mbps} Mbps · perkiraan ukuran ${sizeMB(secs)<10?sizeMB(secs).toFixed(1):Math.round(sizeMB(secs))} MB (kasar; hasil bisa berbeda).`;
+ xNotes()}
+function human(seconds){const s=Math.max(0,Math.round(seconds));return s<60?`${s} detik`:`${Math.floor(s/60)} menit${s%60?` ${s%60} detik`:''}`}
+const etaText=left=>left<60?`< 1 menit (${Math.max(1,Math.ceil(left))} detik)`:`± ${human(left)}`;
+/* short test recording: some devices report a codec as supported and then fail at large sizes */
+const probed=new Map();
+function probeMime(mime,w,h,fps,bits){const key=[mime,w,h,fps].join();if(probed.has(key))return Promise.resolve(probed.get(key));
+ return new Promise(resolve=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');let stream,rec,size=0,n=0,timer=0,limit=0,done=false;
+  const finish=ok=>{if(done)return;done=true;clearInterval(timer);clearTimeout(limit);if(rec&&rec.state!=='inactive'){rec.onstop=rec.onerror=null;try{rec.stop()}catch(e){}}if(stream)stream.getTracks().forEach(x=>x.stop());c.width=c.height=1;probed.set(key,ok);resolve(ok)};
+  try{g.fillRect(0,0,w,h);stream=c.captureStream(fps);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bits});
+   rec.ondataavailable=e=>size+=e.data.size;rec.onerror=()=>finish(false);rec.onstop=()=>finish(size>0);rec.start();
+   timer=setInterval(()=>{g.fillStyle=`hsl(${n*47},80%,50%)`;g.fillRect(0,0,w,h);if(++n>=10){clearInterval(timer);if(rec.state!=='inactive')rec.stop()}},50);
+   limit=setTimeout(()=>finish(size>0),6000)}catch(e){finish(false)}})}
+/* the first supported codec that really records at this size; null when none does */
+async function pickEncoder(){if(!window.MediaRecorder||!cv.captureStream)return null;const [w,h]=sizeFor(S.xres),fps=S.xfps,bits=bitrate(),list=mimeList().filter(m=>MediaRecorder.isTypeSupported(m));
+ for(const m of list)if(await probeMime(m,w,h,fps,bits))return m;
+ /* at normal sizes a failed test is not trusted over the browser's own answer */
+ return S.xres<2160&&list[0]||null}
+let xCheck=0,encoderNote='';
+function xNotes(){const notes=[],secs=exportDuration(),lost=missingMedia().length,mb=sizeMB(secs);
+ if(lost)notes.push(`⚠ ${lost} file media belum tersambung: bagian itu kosong atau tanpa suara. Tekan Batal lalu Relink bila perlu.`);
+ if(encoderNote)notes.push(encoderNote);
+ if(mb>500)notes.push(`⚠ Hasil sekitar ${Math.round(mb)} MB disusun di memori; HP bisa kehabisan memori. Turunkan bitrate atau resolusi.`);
+ if(!navigator.onLine)notes.push('Sedang offline. Ekspor tetap bisa dijalankan karena semuanya diproses di perangkat.');
+ $('#xWarn').textContent=notes.join(' ');$('#xWarn').hidden=!notes.length}
+async function checkEncoder(){const run=++xCheck;if($('#xDlg').hidden||exporting)return;
+ if(S.xres<2160){encoderNote='';return xNotes()}
+ encoderNote='Menguji kemampuan encoder 4K perangkat ini…';xNotes();const mime=await pickEncoder();if(run!==xCheck)return;
+ encoderNote=mime?'4K bisa direkam di sini, tetapi berat: kalau perangkat tidak kuat, gambar hasil ekspor bisa patah-patah.':'⚠ Browser / perangkat ini tidak bisa merekam 4K'+(S.xfmt==='auto'?'':' dalam format '+S.xfmt.toUpperCase())+'. Pilih 1080p atau format lain.';
+ xNotes()}
+function openExport(){if(busy()||preparing)return;if(!exportDuration())return toast('Timeline masih kosong. Impor media dulu.');
+ pause();encoderNote='';$('#xRes').value=S.xres;$('#xFps').value=S.xfps;$('#xFmt').value=S.xfmt;$('#xAbr').value=S.xabr;$('#xQ').value=S.xq;
+ $('#xDlg').hidden=false;$('#xStart').disabled=false;updateEstimate();checkEncoder();$('#xStart').focus({preventScroll:true});$('#xDlg>div').scrollTop=0}
+function closeExport(){$('#xDlg').hidden=true;xCheck++}
 const noRec=msg=>{modal(`<h3>Ekspor tidak bisa dijalankan</h3><p>${esc(msg)}</p><p class="note">Coba Chrome versi terbaru di Android atau desktop, pilih format Otomatis dan resolusi 720p. Jika dibuka di browser bawaan aplikasi (WebView), buka di Chrome. Alternatif: rekam layar saat preview diputar.</p><button id="mNo">Tutup</button>`);$('#mNo').onclick=closeModal};
 const clock=sec=>{const n=Math.floor(sec+1e-6);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function startExport(skipCheck){if(busy())return;
+let preparing=false;
+async function startExport(skipCheck){if(busy()||preparing)return;
  if(skipCheck!==true&&missingMedia().length)return ask('Ada Missing File',missingMedia().length+' file belum tersambung. Bagian itu akan kosong atau tanpa suara di hasil ekspor. Tetap ekspor?',()=>startExport(true));const total=exportDuration();if(!total)return toast('Timeline masih kosong. Impor media dulu.');
  if(!window.MediaRecorder||!cv.captureStream)return noRec('Browser ini tidak menyediakan MediaRecorder atau canvas.captureStream.');
- pause();initAudio();const mime=mimeList().find(m=>MediaRecorder.isTypeSupported(m));if(!mime)return noRec('Format '+S.xfmt.toUpperCase()+' tidak didukung browser ini.');
- const job=exporting={mime,total,fps:S.xfps,chunks:[],rec:null,cancel:false,done:false,t0:0,paused:0,frame:-1};
- modal(`<h3>Mengekspor video</h3><progress id="xp" max="1" value="0"></progress><p id="xt">00:00 / ${clock(total)} (0%)</p><p class="note">Biarkan aplikasi tetap terbuka dan layar menyala.</p><button id="xc" class="dng">Batal Ekspor</button>`);
- $('#xc').onclick=()=>{job.cancel=true;finishExport()};
+ pause();initAudio();preparing=true;const mine=P,mime=await pickEncoder();preparing=false;if(P!==mine||!$('#home').hidden)return;
+ if(!mime)return noRec(S.xres>=2160?'Browser / perangkat ini membatasi encoder sehingga 4K tidak bisa direkam. Pilih 1080p.':'Format '+S.xfmt.toUpperCase()+' tidak didukung browser ini.');
+ const job=exporting={mime,total,fps:S.xfps,chunks:[],rec:null,cancel:false,done:false,t0:0,paused:0,frame:-1,drawn:0,shown:0,marks:[],size:sizeFor(S.xres)};
+ modal(`<h3>Mengekspor video</h3><progress id="xp" max="1" value="0"></progress><p id="xt">00:00 / ${clock(total)} (0%)</p><p id="xeta">Menyiapkan…</p><p class="note">${job.size[0]}×${job.size[1]} · ${job.fps} fps · diproses di perangkat ini. Biarkan aplikasi tetap terbuka dan layar menyala.</p><button id="xc" class="dng">Batal Ekspor</button>`);
+ $('#xc').onclick=()=>{$('#xc').disabled=true;job.cancel=true;finishExport()};
  try{job.lock=await navigator.wakeLock.request('screen')}catch(e){}
  try{
-  for(const m of P.media)if(m.sfx&&!RT[m.id])await sfxMedia(m.sfx);
-  t=0;setCanvas(S.xres);syncMedia();
+  for(const m of P.media)if(!RT[m.id]){if(m.sfx)await sfxMedia(m.sfx);else if(m.synth)await synthMedia(m.synth)}
+  if(exporting!==job)return;t=0;setCanvas(S.xres);syncMedia();
   for(let i=0;i<60;i++){await wait(100);if(exporting!==job)return;if(i>=4&&Object.values(POOL).every(p=>p.el.paused?!p.el.seeking:true))break}
   draw();
   let stream=cv.captureStream(0),track=stream.getVideoTracks()[0];
   if(!track.requestFrame){track.stop();stream=cv.captureStream(job.fps);track=null}
   job.stream=stream;job.track=track;
   if(AC){await AC.resume();recDest=AC.createMediaStreamDestination();master.connect(recDest);const o=AC.createOscillator(),g=AC.createGain();g.gain.value=0;o.connect(g);g.connect(recDest);o.start();job.osc=o;job.oscGain=g;recDest.stream.getAudioTracks().forEach(a=>stream.addTrack(a))}
-  const rec=job.rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate(),audioBitsPerSecond:128000});
+  const rec=job.rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate(),audioBitsPerSecond:S.xabr*1000});
   rec.ondataavailable=e=>{if(e.data.size)job.chunks.push(e.data)};
   rec.onerror=()=>{job.cancel=true;finishExport();noRec('Perekam berhenti karena error. Turunkan resolusi atau ganti format.')};
   rec.onstop=()=>showResult(job);
-  rec.onstart=()=>{if(exporting!==job||job.done)return;job.t0=performance.now();playing=true;playLabel();
-   job.timer=setInterval(exportTick,1000/job.fps);exportTick()};
-  rec.start(1000)}
+  const begin=()=>{if(exporting!==job||job.done||job.t0||rec.state!=='recording')return;job.t0=performance.now();playing=true;playLabel();
+   /* checked twice per frame so that a late timer does not skip a frame; drawing happens once per frame */
+   job.timer=setInterval(exportTick,500/job.fps);exportTick()};
+  rec.onstart=begin;rec.start(1000);
+  /* some encoders report "start" only after the first frame arrives, and frames are only sent once started */
+  setTimeout(begin,250)}
  catch(e){job.cancel=true;cleanupExport(job);noRec('Browser menolak memulai rekaman: '+e.message)}}
 function exportTick(){const job=exporting;if(!job||job.done||!job.t0||job.rec.state!=='recording')return;
- const elapsed=(performance.now()-job.t0-job.paused)/1000;t=clamp(elapsed,0,job.total);
+ const now=performance.now(),elapsed=(now-job.t0-job.paused)/1000;t=clamp(elapsed,0,job.total);
  if(elapsed>=job.total){finishExport();return}
- const frame=Math.floor(t*job.fps);if(frame===job.frame)return;job.frame=frame;
+ const frame=Math.floor(t*job.fps);if(frame===job.frame)return;job.frame=frame;job.drawn++;
  syncMedia();draw();if(job.track)job.track.requestFrame();
- $('#tc').textContent=fmt(t);const pr=t/job.total,bar=$('#xp');if(bar){bar.value=pr;$('#xt').textContent=`${clock(t)} / ${clock(job.total)} (${Math.floor(pr*100)}%)`}}
+ /* the text on screen is refreshed twice a second only */
+ if(now-job.shown>=500){job.shown=now;exportProgress(job,elapsed)}}
+/* time left, from how fast the last few seconds actually went (pauses excluded) */
+function exportProgress(job,elapsed){const bar=$('#xp');if(!bar)return;const active=performance.now()-job.paused;job.marks.push([active,elapsed]);while(job.marks.length>12)job.marks.shift();
+ const [a0,e0]=job.marks[0],rate=active-a0>900?(elapsed-e0)/((active-a0)/1000):1,pr=elapsed/job.total;
+ bar.value=pr;$('#xt').textContent=`${clock(elapsed)} / ${clock(job.total)} (${Math.floor(pr*100)}%)`;$('#xeta').textContent='Sisa waktu: '+etaText((job.total-elapsed)/clamp(rate,.05,1.5))}
 function cleanupExport(job){clearInterval(job.timer);if(exporting===job)exporting=null;
  if(recDest){try{master.disconnect(recDest)}catch(e){}recDest.stream.getTracks().forEach(x=>x.stop());recDest=null}
  if(job.osc){try{job.osc.stop()}catch(e){}job.osc.disconnect();job.oscGain.disconnect();job.osc=null}
@@ -1501,14 +1569,17 @@ function cleanupExport(job){clearInterval(job.timer);if(exporting===job)exportin
  if(job.lock){job.lock.release().catch(()=>{});job.lock=null}
  layers.forEach(l=>l.width=l.height=1);pause();t=0;setCanvas(S.pres);fitStage();updateHead()}
 function finishExport(){const job=exporting;if(!job||job.done)return;job.done=true;clearInterval(job.timer);playing=false;stopSfx();cancelAnimationFrame(raf);
- if(!job.cancel){const bar=$('#xp');if(bar){bar.value=1;$('#xt').textContent=`${clock(job.total)} / ${clock(job.total)} (100%)`}}
+ if(!job.cancel){const bar=$('#xp');if(bar){bar.value=1;$('#xt').textContent=`${clock(job.total)} / ${clock(job.total)} (100%)`;$('#xeta').textContent='Menyusun file video…'}}
  for(const k in POOL)POOL[k].el.pause();
  if(job.rec&&job.rec.state!=='inactive')job.rec.stop();else{cleanupExport(job);closeModal()}}
 async function showResult(job){cleanupExport(job);if(job.cancel){job.chunks=[];closeModal();toast('Ekspor dibatalkan');return}
  const type=job.mime.split(';')[0];let blob=new Blob(job.chunks,{type});job.chunks=[];if(!blob.size)return noRec('Hasil rekaman kosong. Browser membatasi MediaRecorder.');
  try{blob=await fixTimestamps(blob,job.total)}catch(e){console.warn(e);toast('Metadata durasi tidak bisa dirapikan')}
+ const smooth=Math.min(100,Math.round(job.drawn/Math.max(1,job.total*job.fps)*100));
  const name=`cutpro-${P.ratio.replace(':','x')}-${Date.now().toString(36)}.${type.includes('mp4')?'mp4':'webm'}`,url=URL.createObjectURL(blob);
- modal(`<h3>Video siap · ${clock(job.total)}</h3><video src="${url}" controls playsinline></video><p class="note">${esc(name)} · ${(blob.size/1e6).toFixed(1)} MB</p><div class="row">${isNative?'<button class="pri" id="xd">Simpan ke HP</button>'+(plugin('Share')?'<button id="xs">Bagikan</button>':''):'<button class="pri" id="xd">Unduh video</button>'}<button id="mNo">Tutup</button></div>`);
+ modal(`<h3>Video siap · ${clock(job.total)}</h3><video src="${url}" controls playsinline></video><p class="note">${esc(name)} · ${(blob.size/1e6).toFixed(1)} MB · <span id="xdim">${job.size[0]}×${job.size[1]}</span></p>${smooth<85?`<p class="note">⚠ Perangkat hanya sempat menggambar ${smooth}% frame, jadi gerakannya bisa patah-patah. Coba resolusi atau fps lebih rendah.</p>`:''}<div class="row">${isNative?'<button class="pri" id="xd">Simpan ke HP</button>'+(plugin('Share')?'<button id="xs">Bagikan</button>':''):'<button class="pri" id="xd">Unduh video</button>'}<button id="mNo">Tutup</button></div>`);
+ /* report the size the file really has */
+ const video=$('#modalBox video');video.onloadedmetadata=()=>{const e=$('#xdim');if(e&&video.videoWidth)e.textContent=`${video.videoWidth}×${video.videoHeight}`};
  if(isNative&&plugin('Share'))$('#xs').onclick=()=>saveFile(name,blob,'share');
  $('#xd').onclick=()=>saveFile(name,blob);$('#mNo').onclick=()=>{closeModal();URL.revokeObjectURL(url)}}
 
@@ -1620,7 +1691,14 @@ $('#zoom').oninput=e=>setZoom(+e.target.value);
 $('#seek').oninput=e=>{pause();seek(e.target.value/1000*duration())};
 $('#speed').onchange=e=>{S.speed=+e.target.value;saveSoon()};
 $('#ratio').onchange=e=>{P.ratio=e.target.value;fitStage();commit()};
-for(const [id,k] of [['#pRes','pres'],['#xRes','xres'],['#xFps','xfps'],['#xQ','xq'],['#xFmt','xfmt']])$(id).onchange=e=>{S[k]=k==='xfmt'?e.target.value:+e.target.value;fitStage();updateEstimate();saveSoon()};
+for(const [id,k] of [['#pRes','pres'],['#xRes','xres'],['#xFps','xfps'],['#xQ','xq'],['#xFmt','xfmt'],['#xAbr','xabr']])$(id).onchange=e=>{/* switching to manual starts from the value shown */if(k==='xq'&&e.target.value==='0')S.xmbps=+$('#xMbps').value;
+ S[k]=k==='xfmt'?e.target.value:+e.target.value;fitStage();updateEstimate();saveSoon();if(['xres','xfps','xfmt'].includes(k))checkEncoder()};
+const setMbps=v=>{if(!(v>0))return;S.xmbps=clamp(v,.5,100);S.xq=0;$('#xQ').value=0;updateEstimate();saveSoon()};
+$('#xMbps').oninput=e=>setMbps(+e.target.value);$('#xMbpsNum').oninput=e=>setMbps(+e.target.value);$('#xMbpsNum').onchange=e=>{e.target.value=Math.round(bitrate()/1e5)/10};
+$('#xCancel').onclick=closeExport;$('#xStart').onclick=()=>{if($('#xDlg').hidden)return;$('#xStart').disabled=true;closeExport();startExport(true)};
+$('#xDlg').onclick=e=>{if(e.target===$('#xDlg'))closeExport()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#xDlg').hidden)closeExport()});
+addEventListener('online',xNotes);addEventListener('offline',xNotes);
 on('#bUpload',()=>$('#fMedia').click());$('#fMedia').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
 $$('[data-scene]').forEach(b=>b.onclick=()=>{const i=+b.dataset.scene;addClip(baseClip({name:b.textContent,scene:i,start:trackEnd('V1')}));commit();toast('Scene ditambahkan di akhir V1')});
@@ -1633,13 +1711,13 @@ $$('#looks button').forEach(b=>b.onclick=()=>{const c=getSel();const list=c&&c.t
 function setRhythm(v){$('#aiCut').value=v;$('#aiCutOut').textContent=(+v).toFixed(1)+'s';$$('[data-rhythm]').forEach(b=>b.classList.toggle('on',(v<=2.5&&b.dataset.rhythm==='2')||(v>2.5&&v<6&&b.dataset.rhythm==='4')||(v>=6&&b.dataset.rhythm==='7')))}
 $$('[data-rhythm]').forEach(b=>b.onclick=()=>setRhythm(+b.dataset.rhythm));$('#aiCut').oninput=e=>setRhythm(+e.target.value);
 on('#bAI',runAI);on('#bUndoAI',()=>{if(busy())return;if(!aiBackup)return toast('Belum ada hasil AI Edit untuk dibatalkan');undoStack.push(snap);redoStack=[];restore(aiBackup);aiBackup=null;$('#bUndoAI').classList.add('dim');$('#aiLog').innerHTML='<li>Edit AI dibatalkan.</li>'});
-on('#bExport',()=>startExport());on('#bExport2',()=>startExport());
+on('#bExport',openExport);on('#bExport2',openExport);
 on('#bSaveP',()=>saveFile('proyek-cutpro.json',new Blob([JSON.stringify({project:P},null,1)],{type:'application/json'}),plugin('Share')?'share':'save'));
 on('#bLoadP',()=>$('#fProj').click());$('#fProj').onchange=e=>{if(e.target.files[0])loadProject(e.target.files[0]);e.target.value=''};
 on('#bReset',()=>ask('Kosongkan proyek','Semua clip di proyek ini dihapus. Proyek lain tidak terpengaruh, dan Undo bisa mengembalikannya.',()=>{if(busy())return;pause();const ratio=P.ratio,media=P.media;P=newProject();P.ratio=ratio;P.media=media;sel=null;t=0;commit();fitStage();seek(0);toast('Proyek dikosongkan')}));
 ov.addEventListener('pointerdown',e=>{const c=getSel();if(exporting||!c||c.locked||c.type==='audio'||!active(c,t))return;e.preventDefault();const r=ov.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,ox0=c.x,oy0=c.y,ex=c.end.x,ey=c.end.y;let moved=false;
  drag(e,ev=>{moved=true;const dx=(ev.clientX-x0)/r.width*100,dy=(ev.clientY-y0)/r.height*100;c.x=Math.round(ox0+dx);c.y=Math.round(oy0+dy);c.end.x=Math.round(ex+dx);c.end.y=Math.round(ey+dy);draw()},()=>moved&&commit())});
-addEventListener('keydown',e=>{const el=e.target;if(!$('#home').hidden||!$('#modal').hidden||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!['range','checkbox','color'].includes(el.type)))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{const el=e.target;if(!$('#home').hidden||!$('#modal').hidden||!$('#xDlg').hidden||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!['range','checkbox','color'].includes(el.type)))return;const k=e.key.toLowerCase();
  if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}return}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)togglePlay()}else if(k==='s'||k==='c')doSplit();else if(k==='delete'||k==='backspace'){e.preventDefault();doDelete()}
  else if((k==='arrowleft'||k==='arrowright')&&el.tagName!=='INPUT'){e.preventDefault();pause();seek(t+(k==='arrowleft'?-1:1)/S.xfps)}});
@@ -1652,7 +1730,7 @@ addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))toa
 addEventListener('unhandledrejection',e=>toast('Terjadi kendala: '+(e.reason&&e.reason.message||e.reason)));
 const App=plugin('App');
 if(App)App.addListener('backButton',()=>{if(exporting)return toast('Tekan Batalkan untuk menghentikan ekspor');
- if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if(TE.open)closeTE();else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
+ if(!$('#xDlg').hidden)closeExport();else if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if(TE.open)closeTE();else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
  else if(!$('#home').hidden){save();App.exitApp()}else if(ui.open){ui.open=false;showTabs()}else goHome()});
 
 /* ---------- home, projects & trash (login required) ---------- */
