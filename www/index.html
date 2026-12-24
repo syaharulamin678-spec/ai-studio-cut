@@ -840,9 +840,15 @@ const AT_STYLES={
  punch:['Pop Highlight',true,{size:84,color:'#ffffff',stroke:'#111111',strokeW:8,bgOn:false,anim:'pophl',hl:'#35f0b4',trans:'none'}],
  clean:['Clean',false,{size:50,color:'#ffffff',stroke:'#000000',strokeW:3,bgOn:false,anim:'none',trans:'both',tdur:.15}]};
 const WHISPER_LIB='https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
-const WHISPER_MODELS=[['Xenova/whisper-tiny','Tiny (±41 MB, cepat)'],['Xenova/whisper-base','Base (±78 MB, lebih akurat)']];
+const WHISPER_MODELS=[['Xenova/whisper-tiny','Tiny (±41 MB, cepat)'],['Xenova/whisper-base','Base (±78 MB, lebih akurat)'],['Xenova/whisper-small','Small (±250 MB, lebih akurat lagi)'],['Xenova/whisper-medium','Medium (±780 MB, berat)'],['Xenova/whisper-large-v3','Large v3 (±1,6 GB, eksperimen)']];
+const WHISPER_WARN={'Xenova/whisper-small':'Unduhan ±250 MB. Jauh lebih lambat dari Base, dan di HP ber-RAM kecil aplikasi bisa tertutup.',
+ 'Xenova/whisper-medium':'Unduhan ±780 MB. Sangat lambat dan butuh banyak memori; di banyak HP / WebView kemungkinan gagal.',
+ 'Xenova/whisper-large-v3':'Unduhan ±1,6 GB. Di HP / WebView hampir pasti kehabisan memori; coba hanya di komputer ber-RAM besar.'};
+const atHeavy=model=>/medium|large/.test(model);
+/* audio is handled one window at a time, so memory use does not grow with the length of the video */
+const AT_WINDOW=45,AT_LOOK=6;
 const WHISPER_LANGS=[['id','Indonesia'],['en','Inggris'],['ms','Melayu'],['jv','Jawa'],['su','Sunda'],['ja','Jepang'],['ko','Korea'],['zh','Mandarin'],['ar','Arab'],['hi','Hindi'],['es','Spanyol']];
-const AT={tab:'voice',source:'',model:WHISPER_MODELS[0][0],lang:'id',pid:null,text:'',split:'phrase',words:4,timing:'auto',speed:14,total:0,interval:2,start:'head',off:0,style:'highlight',pos:30,upper:false,note:''};
+const AT={tab:'voice',source:'',model:WHISPER_MODELS[0][0],lang:'id',pid:null,bigOk:'',text:'',split:'phrase',words:4,timing:'auto',speed:14,total:0,interval:2,start:'head',off:0,style:'highlight',pos:30,upper:false,note:''};
 const autoClips=()=>P.clips.filter(c=>c.auto).sort((a,b)=>a.start-b.start);
 function parseSrt(text){const time=v=>v.replace(',','.').split(':').reduce((a,x)=>a*60+parseFloat(x),0),cues=[];
  for(const block of text.replace(/\r/g,'').split(/\n\s*\n/)){const lines=block.split('\n'),i=lines.findIndex(l=>l.includes('-->'));if(i<0)continue;
@@ -877,13 +883,17 @@ function atRanges(clips){const out=[];for(const c of clips){const p=out[out.leng
    - large or very long ones are played through the audio engine, only for the trimmed range (real time).
    Decoding always needs the whole file in memory, however short the clip is. */
 const atDecodeLimit=()=>navigator.deviceMemory&&navigator.deviceMemory<=4?120e6:250e6;
-const atCanDecode=m=>RT[m.id].blob.size<=atDecodeLimit()&&(m.duration||0)<=1800;
+const atCanDecode=m=>RT[m.id].blob.size<=atDecodeLimit()&&(m.duration||0)<=(navigator.deviceMemory&&navigator.deviceMemory<=4?600:900);
+/* seconds of source sound in a range, and how many windows that takes */
+const atRangeSecs=r=>{const m=P.media.find(x=>x.id===r.mediaId),s=r.dur*r.speed;return m&&m.duration?Math.max(0,Math.min(s,m.duration-r.offset)):s};
+const atWindows=secs=>Math.max(1,Math.ceil((secs-2)/AT_WINDOW));
 const atSize=bytes=>bytes>=1e9?(bytes/1e9).toFixed(2)+' GB':(bytes/1e6).toFixed(1)+' MB';
 function atSourceInfo(clips){const ranges=atRanges(clips);let secs=0,wait=0;const files=new Map();
  for(const r of ranges){const m=P.media.find(x=>x.id===r.mediaId),length=r.dur*r.speed;secs+=length;if(m&&RT[m.id]){files.set(m.id,m);if(!atCanDecode(m))wait+=length}}
  const from=ranges.length===1?` (detik ${ranges[0].offset.toFixed(1)}–${(ranges[0].offset+ranges[0].dur*ranges[0].speed).toFixed(1)} dari file)`:` dari ${ranges.length} potongan`;
  const list=[...files.values()],bytes=list.reduce((n,m)=>n+RT[m.id].blob.size,0),total=list.reduce((n,m)=>n+(m.duration||0),0);
- return `Diproses: ${secs.toFixed(1)} detik audio${from}. File sumber: ${atSize(bytes)}, ${fmt(total)}.`+(wait?` File besar: suara klip diambil lewat pemutar, butuh sekitar ${Math.ceil(wait)} detik.`:'')+' Teks lama di rentang ini diganti.'}
+ const count=ranges.reduce((n,r)=>n+atWindows(atRangeSecs(r)),0);
+ return `Diproses: ${secs.toFixed(1)} detik audio${from}, dalam ${count} segmen (±${AT_WINDOW} detik). File sumber: ${atSize(bytes)}, ${fmt(total)}.`+(wait?` File besar atau panjang: suara diambil lewat pemutar, butuh sekitar ${fmt(wait)} di luar waktu transkripsi.`:'')+' Teks lama di rentang ini diganti.'}
 const AT_TAP=`registerProcessor('at-tap',class extends AudioWorkletProcessor{process(inputs){const channels=inputs[0];
  if(channels.length){const mono=new Float32Array(channels[0].length);for(const d of channels)for(let i=0;i<mono.length;i++)mono[i]+=d[i]/channels.length;this.port.postMessage(mono)}return true}});`;
 async function captureAudio(job,url,from,secs,progress){const ctx=job.ctx;
@@ -894,7 +904,7 @@ async function captureAudio(job,url,from,secs,progress){const ctx=job.ctx;
  const source=ctx.createMediaElementSource(el),tap=new AudioWorkletNode(ctx,'at-tap'),silent=ctx.createGain();silent.gain.value=0;source.connect(tap);tap.connect(silent);silent.connect(ctx.destination);
  const out=new Float32Array(Math.ceil(secs*16000));let filled=0,recording=false,timer=0;
  tap.port.onmessage=e=>{if(!recording)return;const n=Math.min(e.data.length,out.length-filled);out.set(e.data.subarray(0,n),filled);filled+=n};
- try{await new Promise((res,rej)=>{if(job.cancelled)return rej(new Error('batal'));job.reject=rej;
+ try{await new Promise((res,rej)=>{if(job.cancelled||job.stopped)return rej(new Error('batal'));job.reject=rej;
    const fail=()=>rej(new Error('Video tidak bisa diputar untuk diambil suaranya.'));let last=-1,still=0,started=false;
    const start=()=>{if(started)return;started=true;el.play().catch(fail)};
    el.onerror=fail;el.onplaying=()=>recording=true;el.onwaiting=()=>recording=false;el.onseeked=start;
@@ -907,10 +917,18 @@ async function captureAudio(job,url,from,secs,progress){const ctx=job.ctx;
    el.src=url});
   return out}
  finally{clearInterval(timer);recording=false;el.onerror=el.onplaying=el.onwaiting=el.onseeked=el.onloadedmetadata=null;el.pause();el.removeAttribute('src');el.load();source.disconnect();tap.port.onmessage=null;tap.disconnect();silent.disconnect()}}
-/* the samples of one timeline range, at 16 kHz mono */
-async function rangeAudio(job,range,decoded,progress){const m=P.media.find(x=>x.id===range.mediaId),from=range.offset,secs=range.dur*range.speed;
- if(atCanDecode(m)){try{if(!decoded.has(m.id))decoded.set(m.id,await audio16k(RT[m.id].blob));return decoded.get(m.id).slice(Math.floor(from*16000),Math.ceil((from+secs)*16000))}catch(e){console.warn(e)}}
- const length=m.duration?Math.max(0,Math.min(secs,m.duration-from)):secs;return captureAudio(job,RT[m.id].url,from,length,progress)}
+/* the 16 kHz mono samples of one window: `from` and `secs` are source seconds counted from the start of the range */
+async function windowAudio(job,range,decoded,from,secs,progress){const m=P.media.find(x=>x.id===range.mediaId),at=range.offset+from;
+ if(atCanDecode(m)){
+  if(!decoded.has(m.id)){try{decoded.set(m.id,await audio16k(RT[m.id].blob))}catch(e){console.warn(e);decoded.set(m.id,null)}}
+  const all=decoded.get(m.id);if(all)return all.slice(Math.floor(at*16000),Math.ceil((at+secs)*16000))}
+ return captureAudio(job,RT[m.id].url,at,secs,progress)}
+/* where to end a window: the quietest 0.2 s in its last few seconds, so that a word is not cut in half */
+function quietCut(samples){const step=320,total=samples.length,first=Math.max(0,total-AT_LOOK*16000),level=[];
+ for(let i=first;i+step<=total;i+=step){let sum=0;for(let j=i;j<i+step;j++)sum+=samples[j]*samples[j];level.push(sum)}
+ let best=total,low=Infinity;
+ for(let i=0;i+10<=level.length;i++){let sum=0;for(let k=0;k<10;k++)sum+=level[i+k];if(sum<=low){low=sum;best=first+(i+5)*step}}
+ return best/16000}
 async function audio16k(blob){const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,ctx=new C(1,1,16000);let buf;
  try{buf=await ctx.decodeAudioData(await blob.arrayBuffer())}catch(e){throw new Error('Audio video ini tidak bisa dibaca (tidak ada suara atau codec tidak didukung).')}
  const out=new Float32Array(buf.length);for(let n=0;n<buf.numberOfChannels;n++){const d=buf.getChannelData(n);for(let i=0;i<out.length;i++)out[i]+=d[i]/buf.numberOfChannels}
@@ -953,57 +971,90 @@ onmessage=async e=>{const d=e.data;try{
   postMessage({type:'done',chunks:out.chunks||[{timestamp:[0,null],text:out.text}]})}
 }catch(err){postMessage({type:'error',message:String(err&&err.message||err)})}};`;
 let atJob=null;
-function whisperCall(job,message,onEvent,transfer){return new Promise((res,rej)=>{if(job.cancelled)return rej(new Error('batal'));job.reject=rej;
+function whisperCall(job,message,onEvent,transfer){return new Promise((res,rej)=>{if(job.cancelled||job.stopped)return rej(new Error('batal'));job.reject=rej;
  job.worker.onmessage=e=>{const d=e.data;if(d.type==='done')res(d);else if(d.type==='error')rej(new Error(d.message));else onEvent(d)};
  job.worker.onerror=e=>{e.preventDefault();rej(new Error(e.message||'Pemroses suara berhenti (kemungkinan memori habis).'))};
  job.worker.postMessage(message,transfer||[])})}
 function atStatus(text,value){const s=$('#atStatus'),bar=$('#atBar');if(s)s.textContent=text;if(bar){if(value===undefined)bar.removeAttribute('value');else bar.value=value}}
-function atError(message){if(/fetch|network|import|load|dynamically/i.test(message)||!navigator.onLine)return 'Model tidak bisa diunduh. Periksa internet, lalu coba lagi.';
- if(/memory|alloc|abort|bad_alloc|RangeError/i.test(message))return 'Memori perangkat tidak cukup. Pakai model Tiny, pilih satu klip pendek, atau tutup aplikasi lain.';
+function atError(message){if(/memory|alloc|abort|bad_alloc|RangeError|create a session|protobuf/i.test(message))return 'Memori perangkat tidak cukup. Pakai model yang lebih kecil (Tiny atau Base), pilih klip yang lebih pendek, atau tutup aplikasi lain.';
+ if(/fetch|network|import|load|dynamically/i.test(message)||!navigator.onLine)return 'Model tidak bisa diunduh. Periksa internet, lalu coba lagi.';
  return message}
+/* unlocked Auto Text inside the stretches of timeline that were just transcribed */
+const atOld=covered=>autoClips().filter(c=>!c.locked&&covered.some(r=>c.start<r.end-.01&&c.start+c.dur>r.start+.01));
 async function transcribeAuto(){if(busy()||atJob)return;const source=atSources().find(s=>s[0]===AT.source);
  if(!source)return toast('Belum ada video di timeline. Unggah video dulu.');
  const ranges=atRanges(source[2]),lost=ranges.find(r=>!RT[r.mediaId]);if(lost)return toast('File "'+lost.name+'" hilang. Tekan Relink dulu.');
+ if(atHeavy(AT.model)&&AT.bigOk!==AT.model)return toast('Centang dulu persetujuan untuk model besar.');
  if(!window.Worker)return atFail('Perangkat ini tidak mendukung pemroses suara.');
- pause();save();const mine=P,job=atJob={cancelled:false,worker:null,reject:null,ctx:null,tap:false};
+ pause();save();const mine=P,job=atJob={cancelled:false,stopped:false,worker:null,reject:null,ctx:null,tap:false,lock:null};
  /* created during the tap, so the browser allows it to run later */
  try{job.ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});job.ctx.resume()}catch(e){console.warn(e)}
- modal(`<h3>Auto Text</h3><p id="atStatus">Menyiapkan…</p><progress id="atBar" max="1"></progress><p class="note">Model diunduh sekali lalu disimpan di perangkat. Suara video tidak dikirim ke mana pun. Biarkan aplikasi tetap terbuka.</p><button class="dng" id="mNo">Batalkan</button>`);
- $('#mNo').onclick=()=>{job.cancelled=true;job.worker&&job.worker.terminate();job.reject&&job.reject(new Error('batal'));atJob=null;closeModal();toast('Transkripsi dibatalkan')};
- const check=()=>{if(job.cancelled)throw new Error('batal')};
+ modal(`<h3>Auto Text</h3><p id="atStatus">Menyiapkan…</p><progress id="atBar" max="1"></progress><p class="note">Model diunduh sekali lalu disimpan di perangkat. Suara video tidak dikirim ke mana pun. Biarkan aplikasi tetap terbuka.</p><div class="row"><button class="pri" id="mNo">⏹ Hentikan &amp; pakai hasil</button><button class="dng" id="atCancel">Batalkan</button></div>`);
+ const interrupt=()=>{job.worker&&job.worker.terminate();job.reject&&job.reject(new Error('batal'))};
+ $('#atCancel').onclick=()=>{job.cancelled=true;interrupt();atJob=null;closeModal();toast('Transkripsi dibatalkan')};
+ /* also what the Android back button presses: it never throws finished work away */
+ $('#mNo').onclick=()=>{if(job.stopped)return;job.stopped=true;$('#mNo').disabled=true;atStatus('Menghentikan…');interrupt()};
+ const check=()=>{if(job.cancelled||job.stopped)throw new Error('batal')};
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(atJob===job)job.lock=l;else l.release()}).catch(()=>{})}catch(e){}
+ const segments=[],covered=[];let current=null,number=0,count=0;
  try{
   const url=URL.createObjectURL(new Blob([WHISPER_WORKER],{type:'text/javascript'}));
   try{job.worker=new Worker(url,{type:'module'})}finally{setTimeout(()=>URL.revokeObjectURL(url),10000)}
   const files={};atStatus('Memuat model '+AT.model.split('/')[1]+'…');
   await whisperCall(job,{type:'load',lib:WHISPER_LIB,model:AT.model},d=>{const p=d.p;if(p.status!=='progress'||!p.total)return;files[p.file]=[p.loaded,p.total];
    const [got,all]=Object.values(files).reduce((a,f)=>[a[0]+f[0],a[1]+f[1]],[0,0]);atStatus(`Mengunduh model: ${(got/1e6).toFixed(1)} / ${(all/1e6).toFixed(1)} MB (${p.file.split('/').pop()})`,got/all)});
-  const decoded=new Map(),segments=[],total=ranges.reduce((n,r)=>n+r.dur*r.speed,0);let done=0;
-  let number=0;for(const range of ranges){check();const secs_=range.dur*range.speed,label=ranges.length>1?` klip ${++number}/${ranges.length}`:' klip';
-   const media=P.media.find(x=>x.id===range.mediaId),info=`${secs_.toFixed(1)} detik dari file ${atSize(RT[media.id].blob.size)}`;
-   atStatus(`Mengambil audio${label}: ${info}…`,done/total);
-   const slice=await rangeAudio(job,range,decoded,got=>atStatus(`Mengambil audio${label}: ${got.toFixed(1)} / ${secs_.toFixed(1)} detik (file ${atSize(RT[media.id].blob.size)})`,(done+got)/total));check();
-   const chunks=[],length=range.dur*range.speed;
-   for(const [from,to] of speechRegions(slice)){check();let pos=from;
-    /* if the model stops early inside a stretch, carry on from where it stopped */
-    for(let pass=0;pass<8&&to-pos>.4;pass++){const show=()=>atStatus(`Mentranskrip suara… ${Math.min(99,Math.round((done+pos)/total*100))}%`,(done+pos)/total);
-     show();const copy=slice.slice(Math.floor(pos*16000),Math.ceil(to*16000)),span=copy.length/16000,result=await whisperCall(job,{type:'run',audio:copy,language:AT.lang},show,[copy.buffer]);check();
-     let heard=0;for(const c of result.chunks){const [x,y]=c.timestamp||[0,null],end=y==null?span:Math.min(y,span);heard=Math.max(heard,end);chunks.push({text:c.text,timestamp:[pos+(x||0),pos+end]})}
-     if(heard<1||span-heard<1.5||!voiced(slice,pos+heard,to))break;pos+=heard}}
-   segments.push(...atFromChunks(chunks,slice,range));
-   done+=range.dur*range.speed}
+  const decoded=new Map(),lengths=ranges.map(atRangeSecs),total=lengths.reduce((a,b)=>a+b,0)||1;let done=0;
+  count=lengths.reduce((n,s)=>n+atWindows(s),0);
+  for(let index=0;index<ranges.length;index++){const range=ranges[index],secs=lengths[index],windows=atWindows(secs);let pos=0;
+   for(let k=1;k<=windows;k++){check();const last=k===windows,length=(last?secs:k*AT_WINDOW)-pos;number++;if(length<.2)continue;
+    const label=`Segmen ${number}/${count}`,share=x=>Math.min(1,(done+pos+x)/total);
+    atStatus(`${label}: mengambil audio…`,share(0));
+    let samples=await windowAudio(job,range,decoded,pos,length,got=>atStatus(`${label}: mengambil audio ${got.toFixed(0)} / ${length.toFixed(0)} detik`,share(0)));check();
+    let cut=length;if(!last){cut=quietCut(samples);samples=samples.subarray(0,Math.round(cut*16000))}
+    const part={start:range.start+pos/range.speed,dur:(last?range.dur*range.speed-pos:cut)/range.speed,speed:range.speed};
+    current={chunks:[],samples,part};
+    for(const [from,to] of speechRegions(samples)){check();let at=from;
+     /* if the model stops early inside a stretch, carry on from where it stopped */
+     for(let pass=0;pass<8&&to-at>.4;pass++){const show=()=>atStatus(`${label}: mentranskrip… ${Math.min(99,Math.round(share(at)*100))}%`,share(at));
+      show();const copy=samples.slice(Math.floor(at*16000),Math.ceil(to*16000)),span=copy.length/16000,result=await whisperCall(job,{type:'run',audio:copy,language:AT.lang},show,[copy.buffer]);check();
+      let heard=0;for(const c of result.chunks){const [x,y]=c.timestamp||[0,null],end=y==null?span:Math.min(y,span);heard=Math.max(heard,end);current.chunks.push({text:c.text,timestamp:[at+(x||0),at+end]})}
+      if(heard<1||span-heard<1.5||!voiced(samples,at+heard,to))break;at+=heard}}
+    segments.push(...atFromChunks(current.chunks,samples,part));covered.push({start:part.start,end:part.start+part.dur});
+    current=null;samples=null;pos+=cut;
+    /* a breath for the screen between windows */
+    await new Promise(r=>setTimeout(r))}
+   done+=secs;if(!ranges.slice(index+1).some(r=>r.mediaId===range.mediaId))decoded.delete(range.mediaId)}
   if(P!==mine)throw new Error('Proyek berubah saat transkripsi berjalan.');
   if(!segments.length)throw new Error('Tidak ada ucapan yang terdeteksi. Cek suara video, bahasa yang dipilih, atau tempel naskahnya.');
-  atPlace(segments,autoClips().filter(c=>!c.locked&&ranges.some(r=>c.start<r.start+r.dur-.01&&c.start+c.dur>r.start+.01)),true)}
- catch(e){if(!job.cancelled){console.warn(e);atJob=null;atFail(atError(String(e.message||e)))}}
- finally{job.worker&&job.worker.terminate();job.ctx&&job.ctx.close().catch(()=>{});if(atJob===job)atJob=null}}
+  atPlace(segments,atOld(covered),true)}
+ catch(e){if(!job.cancelled){if(!job.stopped)console.warn(e);atJob=null;
+   /* stopped or failed half way: keep what is already transcribed */
+   if(current&&current.chunks.length){const reach=Math.max(...current.chunks.map(c=>c.timestamp[1]));segments.push(...atFromChunks(current.chunks,current.samples,current.part));covered.push({start:current.part.start,end:current.part.start+reach/current.part.speed})}
+   const message=atError(String(e.message||e));
+   if(segments.length&&P===mine){const reach=fmt(Math.max(...covered.map(r=>r.end)));atPlace(segments,atOld(covered),true);
+    if(job.stopped)toast(`Dihentikan. ${segments.length} teks sampai ${reach} disimpan di T1.`);
+    else{modal(`<h3>Auto Text berhenti di segmen ${number}/${count}</h3><p>${esc(message)}</p><p class="note">${segments.length} teks sampai ${reach} sudah disimpan di T1.</p><button class="pri" id="mNo">Tutup</button>`);$('#mNo').onclick=closeModal}}
+   else if(job.stopped){closeModal();toast('Transkripsi dihentikan. Belum ada teks yang jadi.')}
+   else atFail(message)}}
+ finally{job.worker&&job.worker.terminate();job.ctx&&job.ctx.close().catch(()=>{});job.lock&&job.lock.release().catch(()=>{});current=null;if(atJob===job)atJob=null}}
 /* failure: back to the same panel, on the paste tab */
 function atFail(message){AT.tab='text';AT.note=message;openAutoText()}
+
+/* ----- subtitle / script file into the paste tab ----- */
+async function atImport(file){if(file.size>3e6)return toast('File teks terlalu besar (maksimal 3 MB)');let text;
+ try{const b=new Uint8Array(await file.arrayBuffer());text=new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':b[0]===254&&b[1]===255?'utf-16be':'utf-8').decode(b)}catch(e){return toast('File tidak bisa dibaca')}
+ text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+ if(!text||text.includes('\0'))return toast('Isi file bukan teks. Pilih file .srt, .vtt, atau .txt.');
+ AT.text=text;AT.tab='text';if(/-->/.test(text))AT.start='zero';openAutoText();toast(file.name+' dimuat. Periksa, lalu buat teksnya.')}
 
 /* ----- create, clear and restyle the clips ----- */
 function atPlace(segments,old,synced){P.clips=P.clips.filter(c=>!old.includes(c));
  const taken=P.clips.filter(c=>c.track==='T1').sort((a,b)=>a.start-b.start),batch=uid(),upper=AT.upper||AT_STYLES[AT.style][1];
  let cursor=0,moved=0,first=null;
- for(const seg of segments){let at=Math.max(cursor,seg.at),dur=seg.dur;const want=at;
+ /* in time order, each one ends before the next begins, and stays readable where there is room */
+ const list=segments.map(x=>({...x})).sort((a,b)=>a.at-b.at);
+ list.forEach((x,i)=>{const room=list[i+1]?list[i+1].at-x.at:Infinity;x.dur=Math.max(.2,Math.min(Math.max(x.dur,.6),room))});
+ for(const seg of list){let at=Math.max(cursor,seg.at),dur=seg.dur;const want=at;
   /* never cover text placed by hand: spoken captions are shortened to stay in sync, pasted ones move past it */
   for(const c of taken){if(!(at<c.start+c.dur-1e-6&&at+dur>c.start+1e-6))continue;
    if(synced&&c.start-at>=.4){dur=c.start-at;break}
@@ -1012,7 +1063,8 @@ function atPlace(segments,old,synced){P.clips=P.clips.filter(c=>!old.includes(c)
   const clip=atStyle(baseClip({track:'T1',type:'text',name:'Auto Text',text:upper?seg.text.toLocaleUpperCase('id-ID'):seg.text,start:at,dur,auto:batch}));
   P.clips.push(clip);cursor=at+dur;first=first||clip}
  sel=first.id;closeModal();commit();seek(first.start+Math.min(.3,first.dur/2));
- toast(segments.length+' teks dibuat di T1'+(old.length?', menggantikan '+old.length+' yang lama':'')+(moved?' ('+moved+' digeser agar tidak menimpa)':''))}
+ toast(segments.length+' teks dibuat di T1'+(old.length?', menggantikan '+old.length+' yang lama':'')+(moved?' ('+moved+' digeser agar tidak menimpa)':''));
+ if(JSON.stringify(P).length>700000)setTimeout(()=>toast('Proyek sudah sangat besar karena banyak teks. Sinkron cloud bisa ditolak; simpan cadangan .json.'),3200)}
 function atStart(){const c=getSel(),old=autoClips()[0];
  if(AT.start==='old'&&old)return Math.max(0,old.start-AT.off);
  if(AT.start==='zero')return 0;if(AT.start==='clip'&&c)return c.start;if(AT.start==='end')return trackEnd('T1');return t}
@@ -1027,7 +1079,8 @@ function atSegments(){const text=AT.text.trim();if(!text)return 'Tempel naskah a
    const sum=parts.reduce((n,x)=>n+x.length+4,0),spare=total-parts.length*.3;durs=parts.map(x=>.3+spare*(x.length+4)/sum)}
   else durs=parts.map(x=>AT.split==='word'?clamp(x.length/AT.speed+.15,.35,1.5):clamp(x.length/AT.speed+.3,.8,7));
   let at=0;list=parts.map((x,i)=>{const seg={text:x,at,dur:durs[i]};at+=durs[i];return seg})}
- if(list.length>800)return 'Terlalu banyak segmen ('+list.length+'). Maksimal 800.';
+ const max=/-->/.test(text)?2000:800;
+ if(list.length>max)return 'Terlalu banyak segmen ('+list.length+'). Maksimal '+max+'.';
  return list}
 function generateAutoText(){if(busy())return;const list=atSegments();if(typeof list==='string')return toast(list);
  pause();const old=autoClips().filter(c=>!c.locked),start=atStart();AT.off=list[0].at;
@@ -1051,8 +1104,8 @@ function openAutoText(){if(busy()||atJob)return;pause();const have=autoClips(),s
  modal(`<h3>✨ Auto Text</h3>
  <div class="row"><button id="atTabVoice" class="${voice?'pri':''}" style="flex:1">🎙 Dari suara video</button><button id="atTabText" class="${voice?'':'pri'}" style="flex:1">📝 Tempel teks</button></div>
  ${note?`<p class="note" id="atNote" role="alert">⚠ ${esc(note)} Kamu juga bisa menempel naskahnya di sini.</p>`:''}
- ${voice?(sources.length?pick('atSource','Sumber suara',sources,AT.source)+`<div class="grid2">${pick('atModel','Model Whisper',WHISPER_MODELS,AT.model)}${pick('atLang','Bahasa ucapan',WHISPER_LANGS,AT.lang)}</div><p class="note">Suara diproses di perangkat ini, tanpa API key. Internet hanya perlu untuk mengunduh model pertama kali.</p>`:'<p class="note">Belum ada video di timeline. Unggah video dulu, atau pakai Tempel teks.</p>')
-  :`<div class="f"><label for="atText">Naskah atau SRT</label><textarea id="atText" rows="5" placeholder="Halo semuanya! Hari ini kita coba addon elemental terbaru.">${esc(AT.text)}</textarea></div>`}
+ ${voice?(sources.length?pick('atSource','Sumber suara',sources,AT.source)+`<div class="grid2">${pick('atModel','Model Whisper',WHISPER_MODELS,AT.model)}${pick('atLang','Bahasa ucapan',WHISPER_LANGS,AT.lang)}</div><p class="note">Suara diproses di perangkat ini, tanpa API key. Internet hanya perlu untuk mengunduh model pertama kali.</p><p class="note" id="atWarn" role="status"></p><label class="check" id="atBigW"><input type="checkbox" id="atBig"> Saya paham: unduhan sangat besar dan bisa gagal di perangkat ini</label>`:'<p class="note">Belum ada video di timeline. Unggah video dulu, atau pakai Tempel teks.</p>')
+  :`<div class="f"><label for="atText">Naskah atau SRT</label><textarea id="atText" rows="5" placeholder="Halo semuanya! Hari ini kita coba addon elemental terbaru.">${esc(AT.text)}</textarea></div><div class="row"><button id="atImport">📄 Impor file SRT / VTT / TXT</button><input type="file" id="atFile" accept=".srt,.vtt,.txt,text/*,application/*" hidden></div>`}
  <div class="grid2">${pick('atSplit','Pemenggalan',[['phrase','Per frasa (otomatis)'],['sentence','Per kalimat'],['line',voice?'Per segmen ucapan':'Per baris'],['word','Per kata']],AT.split)}${num('atWords','Kata per frasa',AT.words,1,12,1)}
  ${voice?'':pick('atTiming','Durasi',[['auto','Otomatis (panjang teks)'],['fit','Bagi total durasi'],['interval','Interval tetap']],AT.timing)+pick('atSpeed','Kecepatan baca',[[10,'Lambat'],[14,'Normal'],[18,'Cepat']],AT.speed)+num('atTotal','Total (detik)',AT.total,1,3600,1)+num('atInterval','Detik per teks',AT.interval,.3,30,.1)+pick('atFrom','Mulai dari',[['old','Posisi Auto Text lama',!have.length],['head','Posisi playhead'],['clip','Awal klip terpilih',!getSel()],['zero','Awal timeline'],['end','Setelah teks terakhir']],AT.start)}
  ${pick('atPos','Posisi',[[30,'Bawah'],[0,'Tengah'],[-30,'Atas']],AT.pos)}${pick('atStyle','Gaya teks',Object.entries(AT_STYLES).map(([k,v])=>[k,v[0]]),AT.style)}</div>
@@ -1061,13 +1114,18 @@ function openAutoText(){if(busy()||atJob)return;pause();const have=autoClips(),s
  <div class="row">${voice?`<button class="pri" id="atRun" ${sources.length?'':'disabled'}>Transkrip &amp; buat teks</button>`:`<button class="pri" id="atGo">${have.length?'Generate ulang':'Buat Auto Text'}</button>`}${have.length?`<button id="atRestyle">Ganti gaya saja</button><button class="dng" id="atClear">Hapus Auto Text (${have.length})</button>`:''}<button id="mNo">Tutup</button></div>`);
  const info=()=>{const show=(id,v)=>{const e=$('#'+id+'W');if(e)e.hidden=!v},srt=!voice&&/-->/.test(AT.text);
   show('atSplit',!srt);show('atWords',!srt&&AT.split==='phrase');
-  if(voice){const s=atSources().find(x=>x[0]===AT.source);$('#atInfo').textContent=s?atSourceInfo(s[2]):'';return}
+  if(voice){const s=atSources().find(x=>x[0]===AT.source);$('#atInfo').textContent=s?atSourceInfo(s[2]):'';
+   const warn=WHISPER_WARN[AT.model],heavy=atHeavy(AT.model),run=$('#atRun');if(!run||!$('#atWarn'))return;
+   $('#atWarn').hidden=!warn;$('#atWarn').textContent=warn?'⚠ '+warn+(navigator.deviceMemory<=4?' Perangkat ini terdeteksi ber-RAM 4 GB atau kurang.':''):'';
+   $('#atBigW').hidden=!heavy;$('#atBig').checked=AT.bigOk===AT.model;run.disabled=!s||(heavy&&AT.bigOk!==AT.model);return}
   show('atTiming',!srt);show('atSpeed',!srt&&AT.timing==='auto');show('atTotal',!srt&&AT.timing==='fit');show('atInterval',!srt&&AT.timing==='interval');
   const list=atSegments();$('#atInfo').textContent=typeof list==='string'?list:`${srt?'SRT: ':''}${list.length} segmen · ${(list[list.length-1].at+list[list.length-1].dur-list[0].at).toFixed(1)} detik · mulai ${fmt(atStart()+list[0].at)}`};
  for(const [id,key,type] of [['atSource','source'],['atModel','model'],['atLang','lang'],['atText','text'],['atSplit','split'],['atWords','words','n'],['atTiming','timing'],['atSpeed','speed','n'],['atTotal','total','n'],['atInterval','interval','n'],['atFrom','start'],['atPos','pos','n'],['atStyle','style'],['atUpper','upper','b']]){
   const el=$('#'+id);if(el)el[id==='atText'||type==='n'?'oninput':'onchange']=e=>{AT[key]=type==='b'?e.target.checked:type==='n'?+e.target.value:e.target.value;
    if(key==='text'&&/-->/.test(AT.text)&&AT.start==='head'){AT.start='zero';$('#atFrom').value='zero'}info()}}
  info();$('#mNo').onclick=closeModal;
+ if($('#atBig'))$('#atBig').onchange=e=>{AT.bigOk=e.target.checked?AT.model:'';info()};
+ if(!voice){$('#atImport').onclick=()=>$('#atFile').click();$('#atFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)atImport(f)}}
  $('#atTabVoice').onclick=()=>{AT.tab='voice';openAutoText()};$('#atTabText').onclick=()=>{AT.tab='text';openAutoText()};
  if(voice)$('#atRun').onclick=transcribeAuto;else $('#atGo').onclick=generateAutoText;
  if(have.length){$('#atRestyle').onclick=restyleAutoText;$('#atClear').onclick=()=>ask('Hapus Auto Text','Semua teks hasil Auto Text (yang tidak dikunci) dihapus. Teks buatan sendiri tetap ada.',clearAutoText)}}
