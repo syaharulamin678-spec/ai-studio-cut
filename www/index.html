@@ -98,6 +98,13 @@ h3:first-child{margin-top:0}
 .tx.has{background:var(--acc);color:var(--accfg)}
 .sfx{display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:6px;padding:5px 6px;margin:5px 0}
 .sfx span{flex:1;min-width:0}.sfx small{display:block;color:var(--mut)}
+.sfx .st{display:block;font-size:11px;font-style:normal;color:var(--mut)}.sfx .st.ok{color:#5fd38d}.sfx .st.load{color:#ffc46b}
+.sfx button{padding-left:8px;padding-right:8px;white-space:nowrap}
+#sfxSearch,#miUrl,#miName{width:100%;box-sizing:border-box;margin:4px 0}
+#sfxCats{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}#sfxCats button{font-size:12px;padding:3px 9px;border-radius:99px}#sfxCats button.on{background:#fff;color:#111}
+#miBox{background:var(--panel2);border-radius:6px;padding:6px 8px;margin:6px 0}#miBox summary{cursor:pointer;font-weight:600;min-height:28px;line-height:28px}
+#miMsg{border:1px solid #ffc46b;border-radius:6px;padding:4px 8px;margin:6px 0;font-size:12px}
+#miBox .row{display:flex;flex-wrap:wrap;gap:6px}.btnLink{display:inline-flex;align-items:center;min-height:32px;color:inherit;text-decoration:underline}
 #ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:5;pointer-events:none}
 .fxtabs{display:flex;gap:4px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}
 .fxtabs button{flex:1;padding:0 4px;white-space:normal;line-height:1.15}
@@ -304,7 +311,17 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <p class="note">Filter dipakai ke clip visual terpilih, atau ke semua clip V1 jika tidak ada yang dipilih.</p>
  </section>
  <section class="pane" id="pTx"></section>
- <section class="pane" id="pSfx"><h3>Sound Effect</h3><p class="note">Dibuat langsung di aplikasi, tanpa internet. Tambah menaruh SFX di track FX pada posisi playhead.</p><div id="sfxList"></div></section>
+ <section class="pane" id="pSfx"><h3>Sound Effect</h3><p class="note">Unduh dulu, baru bisa ditambahkan ke track FX di posisi playhead. Suara bawaan bisa diunduh tanpa internet.</p>
+<input id="sfxSearch" type="search" placeholder="Cari suara…" aria-label="Cari sound effect" autocomplete="off"><div id="sfxCats" role="group" aria-label="Kategori"></div>
+<details id="miBox"><summary>Ambil dari MyInstants</summary>
+ <input id="miUrl" type="url" inputmode="url" placeholder="Tempel tautan suara atau .mp3" aria-label="Tautan MyInstants" autocomplete="off">
+ <input id="miName" type="text" maxlength="40" placeholder="Nama suara (opsional)" aria-label="Nama suara">
+ <div class="row"><button id="miTry">▶︎ Pratinjau</button><button class="pri" id="miGet">⬇ Unduh</button><button id="miFind">Cari di MyInstants</button></div>
+ <div id="miMsg" role="alert" hidden></div>
+ <p class="note">Unduhan dari browser bisa diblokir. Cadangannya: unduh MP3 di situsnya, lalu <button id="miPick">Pilih file MP3</button></p>
+ <input id="miFile" type="file" accept="audio/*,.mp3" hidden>
+ <p class="note">Suara MyInstants diunggah pengguna dan sebagian berhak cipta. Periksa izinnya sebelum dipakai di video yang dimonetisasi.</p></details>
+<div id="sfxList"></div><div id="sfxStore"></div></section>
  <section class="pane" id="pAI">
   <h3>Gaya editing</h3>
   <select id="aiStyle"><option value="dynamic">Dynamic / Fast Cut</option><option value="cinema">Smooth &amp; Cinematic</option><option value="story">Storytelling / Tutorial</option><option value="highlight">Clean Highlight</option></select>
@@ -517,7 +534,8 @@ function loadEl(tag,url){return new Promise((res,rej)=>{const el=document.create
 function peaksOf(buf){const d=buf.getChannelData(0),n=600,out=[],step=Math.max(1,Math.floor(d.length/n));for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<(i+1)*step&&j<d.length;j+=16)m=Math.max(m,Math.abs(d[j]));out.push(Math.round(m*100)/100)}return out}
 async function analyzeAudio(id,blob){if(blob.size>80e6)return;try{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ac=new C(1,2,44100);const b=await ac.decodeAudioData(await blob.arrayBuffer());RT[id].peaks=peaksOf(b);RT[id].hasAudio=true;renderTimeline()}catch(e){}}
 function videoThumb(el){return new Promise(res=>{const done=()=>{try{const c=document.createElement('canvas');c.width=104;c.height=68;c.getContext('2d').drawImage(el,0,0,104,68);res(c.toDataURL('image/jpeg',.6))}catch(e){res('')}};el.onseeked=()=>{el.onseeked=null;done()};el.currentTime=Math.min(.5,(el.duration||1)/2);setTimeout(done,2500)})}
-async function attach(m,blob){const url=URL.createObjectURL(blob);const r=RT[m.id]={url,blob};
+async function attach(m,blob){if(m.lib){const buf=await decodeBlob(blob);m.duration=buf.duration;RT[m.id]={sfx:true,blob,buf,peaks:peaksOf(buf),hasAudio:true};return m}
+ const url=URL.createObjectURL(blob);const r=RT[m.id]={url,blob};
  if(m.kind==='image'){r.img=await loadEl('img',url);r.thumb=url}
  else{const el=await loadEl(m.kind,url);m.duration=isFinite(el.duration)?el.duration:m.duration||5;
   if(m.kind==='video'){m.w=el.videoWidth;m.h=el.videoHeight;r.thumb=await videoThumb(el)}
@@ -581,11 +599,11 @@ function resolve(track,moved){if(!['V1','T1','S1'].includes(track))return;
  const mid=c=>c===moved?c.start:c.start+c.dur/2;packTrack(P.clips.filter(c=>c.track===track).sort((a,b)=>mid(a)-mid(b)))}
 function closeGaps(track){packTrack(P.clips.filter(c=>c.track===track).sort((a,b)=>a.start-b.start),true)}
 function renderBin(){const b=$('#bin');b.innerHTML=P.media.length?'':'<p class="note">Media Bin kosong. Scene contoh sudah ada di timeline sampai Anda mengunggah file sendiri.</p>';
- for(const m of P.media){if(m.sfx)continue;const r=RT[m.id],d=document.createElement('div');d.className='media';
+ for(const m of P.media){if(m.sfx||m.lib)continue;const r=RT[m.id],d=document.createElement('div');d.className='media';
   d.innerHTML=(r&&r.thumb?`<img class="th" src="${r.thumb}" alt="">`:`<span class="th">${m.kind==='audio'?'♪':m.kind}</span>`)+`<span class="n">${esc(m.name)}<small>${r?(m.kind==='image'?'Gambar':fmt(m.duration)):'Hilang, unggah ulang'}</small></span><button title="Tambah ke timeline">＋</button><button class="dng" title="Hapus dari bin">✕</button>`;
   const [add,del]=d.querySelectorAll('button');add.onclick=()=>{addMediaClip(m);toast('Ditambahkan ke timeline')};
   del.onclick=()=>{P.media=P.media.filter(x=>x!==m);P.clips=P.clips.filter(c=>c.mediaId!==m.id);commit()};b.appendChild(d)}
- const src=$('#aiSrc'),v=src.value;src.innerHTML='<option value="synth">Synth bawaan sesuai mood</option>'+P.media.filter(m=>m.kind==='audio'&&!m.synth&&!m.sfx).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');if([...src.options].some(o=>o.value===v))src.value=v}
+ const src=$('#aiSrc'),v=src.value;src.innerHTML='<option value="synth">Synth bawaan sesuai mood</option>'+P.media.filter(m=>m.kind==='audio'&&!m.synth&&!m.sfx&&!m.lib).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');if([...src.options].some(o=>o.value===v))src.value=v}
 
 /* ---------- synthesized backsound ---------- */
 function wavBlob(buf){const n=buf.length,ch=buf.numberOfChannels,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
@@ -644,8 +662,9 @@ function inWindow(c,time){if(c.track!=='V1')return active(c,time);const J=joins(
 function txGain(c,time){if(c.track!=='V1')return 1;const J=joins(),i=J.inn[c.id],o=J.out[c.id];let g=1;if(i)g*=clamp((time-i.cut)/i.d+.5,0,1);if(o)g*=1-clamp((time-o.cut)/o.d+.5,0,1);return g}
 
 /* ---------- sound effects ---------- */
-const SFX={whoosh:['Whoosh','Transisi geser atau cepat',.7],pop:['Pop / Bubble','Teks muncul',.18],ding:['Chime','Poin penting, notifikasi',1.2],glitch:['Glitch / Zap','Transisi glitch',.4],
- boom:['Impact','Intro, momen dramatis',1.6],shutter:['Camera Shutter','Foto atau freeze',.28],riser:['Riser','Menuju momen puncak',1.5],click:['Click / Tap','Efek UI halus',.08]};
+const SFX={whoosh:['Whoosh','Transisi geser atau cepat',.7,'Transisi'],pop:['Pop / Bubble','Teks muncul',.18,'Notifikasi'],ding:['Chime','Poin penting, notifikasi',1.2,'Notifikasi'],glitch:['Glitch / Zap','Transisi glitch',.4,'Transisi'],
+ boom:['Impact','Intro, momen dramatis',1.6,'Aksi'],shutter:['Camera Shutter','Foto atau freeze',.28,'Aksi'],riser:['Riser','Menuju momen puncak',1.5,'Transisi'],click:['Click / Tap','Efek UI halus',.08,'Notifikasi']};
+Object.assign(SFX,{"airhorn":["Air Horn","Hype, pengumuman",1.1,"Meme",[["o","sawtooth",[[0,466]],[[0.02,0.3],[0.95,0.3],[1.05,0]],0,0],["o","sawtooth",[[0,470]],[[0.02,0.25],[0.95,0.25],[1.05,0]],0,0],["o","square",[[0,587]],[[0.02,0.15],[0.95,0.15],[1.05,0]],0,0]]],"sadhorn":["Wah Wah Gagal","Momen apes",1.7,"Meme",[["o","sawtooth",[[0,233]],[[0,0],[0.005,0.35],[0.33,0]],0,0.36],["o","sawtooth",[[0.36,220]],[[0.36,0],[0.365,0.35],[0.69,0]],0.36,0.72],["o","sawtooth",[[0.72,208]],[[0.72,0],[0.725,0.35],[1.05,0]],0.72,1.08],["o","sawtooth",[[1.08,196],[1.65,150]],[[1.08,0],[1.1,0.4],[1.6,0]],1.08,1.68]]],"scratch":["Record Scratch","Tunggu dulu…",0.5,"Meme",[["n","bandpass",[[0,900],[0.12,3800],[0.2,700],[0.35,3000],[0.48,500]],4,[[0.02,0.9],[0.14,0.2],[0.22,0.9],[0.45,0]]]]],"dundun":["Dun Dun!","Kejutan dramatis",1.3,"Meme",[["o","sawtooth",[[0,147]],[[0,0],[0.005,0.45],[0.28,0]],0,0.3],["o","sawtooth",[[0.35,104]],[[0.35,0],[0.37,0.55],[1.25,0]],0.35,1.3],["o","square",[[0.35,156]],[[0.35,0],[0.37,0.2],[1.2,0]],0.35,1.3]]],"coin":["Koin","Ambil item",0.45,"Gaming",[["o","square",[[0.0,988]],[[0.0,0],[0.005,0.3],[0.08,0]],0.0,0.1],["o","square",[[0.08,1319]],[[0.08,0],[0.085,0.3],[0.42000000000000004,0]],0.08,0.44]]],"levelup":["Level Up","Naik level, achievement",0.8,"Gaming",[["o","square",[[0.0,523]],[[0.0,0],[0.005,0.3],[0.11,0]],0.0,0.13],["o","square",[[0.11,659]],[[0.11,0],[0.115,0.3],[0.22,0]],0.11,0.24],["o","square",[[0.22,784]],[[0.22,0],[0.225,0.3],[0.33,0]],0.22,0.35000000000000003],["o","square",[[0.33,1047]],[[0.33,0],[0.335,0.3],[0.44,0]],0.33,0.46],["o","square",[[0.44,1319]],[[0.44,0],[0.445,0.3],[0.78,0]],0.44,0.8]]],"jump":["Lompat","Karakter melompat",0.3,"Gaming",[["o","square",[[0,200],[0.25,800]],[[0.01,0.3],[0.2,0.25],[0.29,0]],0,0]]],"hurt":["Kena Damage","Terkena serangan",0.25,"Gaming",[["o","sawtooth",[[0,420],[0.2,110]],[[0.005,0.45],[0.23,0]],0,0],["n","lowpass",[[0,1500],[0.2,300]],1,[[0.005,0.4],[0.15,0]]]]],"gameover":["Game Over","Kalah",1.4,"Gaming",[["o","triangle",[[0.0,523]],[[0.0,0],[0.005,0.55],[0.22,0]],0.0,0.24],["o","triangle",[[0.25,392]],[[0.25,0],[0.255,0.55],[0.47,0]],0.25,0.49],["o","triangle",[[0.5,330]],[[0.5,0],[0.505,0.55],[0.72,0]],0.5,0.74],["o","triangle",[[0.75,262],[1.35,196]],[[0.75,0],[0.77,0.55],[1.38,0]],0.75,1.4]]],"powerup":["Power Up","Dapat kekuatan",0.7,"Gaming",[["o","square",[[0,220],[0.2,660],[0.21,330],[0.42,990],[0.43,440],[0.65,1760]],[[0.01,0.25],[0.6,0.25],[0.69,0]],0,0]]],"laser":["Laser","Tembakan sci-fi",0.3,"Gaming",[["o","sawtooth",[[0,1800],[0.25,180]],[[0.004,0.4],[0.28,0]],0,0]]],"select":["Pilih Menu","Klik menu game",0.14,"Gaming",[["o","square",[[0.0,660]],[[0.0,0],[0.005,0.3],[0.06,0]],0.0,0.08],["o","square",[[0.06,990]],[[0.06,0],[0.065,0.3],[0.12,0]],0.06,0.13999999999999999]]],"xp":["XP Orb","Dapat XP",0.3,"Gaming",[["o","sine",[[0.0,1568]],[[0.0,0],[0.005,0.45],[0.12,0]],0.0,0.13999999999999999],["o","sine",[[0.09,2349]],[[0.09,0],[0.095,0.45],[0.21,0]],0.09,0.22999999999999998]]],"swish":["Swish Cepat","Potongan cepat",0.25,"Transisi",[["n","bandpass",[[0,1200],[0.12,6000],[0.24,2000]],1.2,[[0.1,0.9],[0.24,0]]]]],"deepwhoosh":["Whoosh Berat","Pindah adegan",1.0,"Transisi",[["n","lowpass",[[0,150],[0.5,1800],[1,120]],1.5,[[0.5,0.9],[0.98,0]]],["o","sine",[[0,60],[0.5,110],[1,45]],[[0.5,0.4],[0.98,0]],0,0]]],"reverse":["Reverse Swell","Sebelum hentakan",1.2,"Transisi",[["n","highpass",[[0,400],[1.15,6000]],0.7,[[0.3,0.05],[1.1,0.8],[1.18,0]]]]],"tapestop":["Tape Stop","Freeze frame",0.8,"Transisi",[["o","sawtooth",[[0,440],[0.75,30]],[[0.01,0.35],[0.6,0.25],[0.78,0]],0,0]]],"magic":["Kilau Ajaib","Muncul ajaib",1.1,"Transisi",[["o","sine",[[0.0,1047]],[[0.0,0],[0.005,0.22],[0.35,0]],0.0,0.37],["o","sine",[[0.1,1319]],[[0.1,0],[0.10500000000000001,0.22],[0.44999999999999996,0]],0.1,0.47],["o","sine",[[0.2,1568]],[[0.2,0],[0.20500000000000002,0.22],[0.55,0]],0.2,0.5700000000000001],["o","sine",[[0.30000000000000004,2093]],[[0.30000000000000004,0],[0.30500000000000005,0.22],[0.65,0]],0.30000000000000004,0.67],["o","sine",[[0.4,2637]],[[0.4,0],[0.405,0.22],[0.75,0]],0.4,0.77],["o","sine",[[0.5,3136]],[[0.5,0],[0.505,0.22],[0.85,0]],0.5,0.87]]],"boing":["Boing","Pantulan lucu",0.6,"Komedi",[["o","sine",[[0,180],[0.08,520],[0.16,230],[0.24,430],[0.32,260],[0.42,360],[0.55,290]],[[0.01,0.7],[0.3,0.45],[0.58,0]],0,0]]],"slideup":["Peluit Naik","Muncul tiba-tiba",0.6,"Komedi",[["o","sine",[[0,400],[0.55,1800]],[[0.03,0.5],[0.5,0.45],[0.58,0]],0,0]]],"slidedown":["Peluit Turun","Jatuh",0.8,"Komedi",[["o","sine",[[0,1800],[0.75,250]],[[0.03,0.5],[0.65,0.45],[0.78,0]],0,0]]],"squeak":["Squeaky","Mainan berdecit",0.3,"Komedi",[["o","triangle",[[0,900],[0.08,2100],[0.14,1100],[0.22,2300]],[[0.01,0.5],[0.12,0.1],[0.16,0.5],[0.28,0]],0,0]]],"drum":["Ba Dum Tss","Selesai lelucon",1.0,"Komedi",[["o","sine",[[0,180],[0.12,90]],[[0,0],[0.005,0.8],[0.14,0]],0,0.16],["o","sine",[[0.2,140],[0.32,70]],[[0.2,0],[0.20500000000000002,0.8],[0.34,0]],0.2,0.36],["n","highpass",[[0,5000]],0.7,[[0.45,0],[0.455,0.8],[0.98,0]]]]],"fail":["Buzzer Salah","Jawaban salah",0.6,"Komedi",[["o","square",[[0,120]],[[0.01,0.3],[0.5,0.3],[0.57,0]],0,0],["o","sawtooth",[[0,127]],[[0.01,0.3],[0.5,0.3],[0.57,0]],0,0]]],"notif":["Notifikasi","Pesan masuk",0.6,"Notifikasi",[["o","sine",[[0.0,880]],[[0.0,0],[0.005,0.6],[0.25,0]],0.0,0.27],["o","sine",[[0.14,1175]],[[0.14,0],[0.14500000000000002,0.6],[0.39,0]],0.14,0.41000000000000003]]],"correct":["Jawaban Benar","Berhasil",0.7,"Notifikasi",[["o","sine",[[0.0,784]],[[0.0,0],[0.005,0.45],[0.25,0]],0.0,0.27],["o","sine",[[0.11,988]],[[0.11,0],[0.115,0.45],[0.36,0]],0.11,0.38],["o","sine",[[0.22,1319]],[[0.22,0],[0.225,0.45],[0.47,0]],0.22,0.49]]],"subscribe":["Bel Subscribe","Ajakan lonceng",1.2,"Notifikasi",[["o","sine",[[0,2093]],[[0,0],[0.005,0.4],[1.15,0]],0,0],["o","sine",[[0,3136]],[[0,0],[0.005,0.2],[0.7,0]],0,0],["o","sine",[[0,4186]],[[0,0],[0.005,0.1],[0.4,0]],0,0]]],"alarm":["Alarm","Peringatan",1.2,"Notifikasi",[["o","square",[[0.0,880]],[[0.0,0],[0.005,0.25],[0.19,0]],0.0,0.21],["o","square",[[0.2,660]],[[0.2,0],[0.20500000000000002,0.25],[0.39,0]],0.2,0.41000000000000003],["o","square",[[0.4,880]],[[0.4,0],[0.405,0.25],[0.5900000000000001,0]],0.4,0.6100000000000001],["o","square",[[0.6000000000000001,660]],[[0.6000000000000001,0],[0.6050000000000001,0.25],[0.79,0]],0.6000000000000001,0.81],["o","square",[[0.8,880]],[[0.8,0],[0.805,0.25],[0.99,0]],0.8,1.01],["o","square",[[1.0,660]],[[1.0,0],[1.005,0.25],[1.19,0]],1.0,1.21]]],"typing":["Mengetik","Teks diketik",0.9,"Notifikasi",[["o","square",[[0,1400]],[[0,0],[0.005,0.3],[0.025,0]],0,0.03],["o","square",[[0.11,1770]],[[0.11,0],[0.115,0.3],[0.135,0]],0.11,0.14],["o","square",[[0.2,2140]],[[0.2,0],[0.20500000000000002,0.3],[0.225,0]],0.2,0.23],["o","square",[[0.33,1610]],[[0.33,0],[0.335,0.3],[0.35500000000000004,0]],0.33,0.36],["o","square",[[0.4,1980]],[[0.4,0],[0.405,0.3],[0.42500000000000004,0]],0.4,0.43000000000000005],["o","square",[[0.52,1450]],[[0.52,0],[0.525,0.3],[0.545,0]],0.52,0.55],["o","square",[[0.66,1820]],[[0.66,0],[0.665,0.3],[0.685,0]],0.66,0.6900000000000001],["o","square",[[0.77,2190]],[[0.77,0],[0.775,0.3],[0.795,0]],0.77,0.8]]],"punch":["Pukulan","Hit, combat",0.3,"Aksi",[["o","sine",[[0,190],[0.2,45]],[[0.004,0.9],[0.28,0]],0,0],["n","lowpass",[[0,2500],[0.1,300]],0.7,[[0.003,0.8],[0.09,0]]]]],"explosion":["Ledakan","TNT, creeper",1.8,"Aksi",[["n","lowpass",[[0,3000],[0.3,600],[1.75,60]],0.7,[[0.01,0.9],[0.3,0.6],[1.75,0]]],["o","sine",[[0,90],[1.2,25]],[[0.01,0.7],[1.5,0]],0,0]]],"sword":["Tebasan Pedang","Serangan pedang",0.55,"Aksi",[["n","bandpass",[[0,2000],[0.12,8000]],3,[[0.05,0.9],[0.14,0]]],["o","triangle",[[0,3200],[0.5,2900]],[[0.1,0],[0.12,0.3],[0.5,0]],0,0]]],"thunder":["Petir","Badai, momen tegang",2.0,"Aksi",[["n","lowpass",[[0,6000],[0.15,400],[1.9,50]],0.7,[[0.005,0.9],[0.12,0.3],[0.3,0.8],[1.95,0]]]]],"heartbeat":["Detak Jantung","Tegang",1.4,"Aksi",[["o","sine",[[0,70],[0.12,40]],[[0,0],[0.005,0.9],[0.16,0]],0,0.18],["o","sine",[[0.22,70],[0.33999999999999997,40]],[[0.22,0],[0.225,0.6],[0.38,0]],0.22,0.4],["o","sine",[[0.85,70],[0.97,40]],[[0.85,0],[0.855,0.9],[1.01,0]],0.85,1.03],["o","sine",[[1.07,70],[1.19,40]],[[1.07,0],[1.075,0.6],[1.23,0]],1.07,1.25]]]});
 const sfxCache={};
 function renderSfx(name){return sfxCache[name]||(sfxCache[name]=(async()=>{const len=SFX[name][2],sr=44100,C=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new C(1,Math.ceil(sr*len),sr);
  const gain=(pts)=>{const g=ac.createGain();g.gain.setValueAtTime(0,0);for(const [at,v] of pts)g.gain.linearRampToValueAtTime(v,at);g.connect(ac.destination);return g};
@@ -659,6 +678,7 @@ function renderSfx(name){return sfxCache[name]||(sfxCache[name]=(async()=>{const
  if(name==='shutter'){noise('highpass',[[0,2500]],.7,[[.004,.8],[.05,0],[.13,0],[.135,.7],[.22,0]])}
  if(name==='click')osc('triangle',[[0,1800],[.04,900]],[[.002,.6],[.07,0]]);
  if(name==='riser'){osc('sawtooth',[[0,110],[1.45,1200]],[[1.3,.3],[1.5,0]]);noise('bandpass',[[0,400],[1.45,6000]],2,[[1.35,.5],[1.5,0]])}
+ for(const x of SFX[name][4]||[])x[0]==='n'?noise(x[1],x[2],x[3],x[4]):osc(x[1],x[2],x[3],x[4],x[5]||len);
  return ac.startRendering()})())}
 async function sfxMedia(name){const id='sfx-'+name,mine=P,buf=await renderSfx(name);let m=mine.media.find(x=>x.id===id);if(!m){m={id,name:SFX[name][0],kind:'audio',sfx:name,duration:buf.duration,size:0};mine.media.push(m)}
  RT[id]={sfx:true,buf,peaks:peaksOf(buf),hasAudio:true};return m}
@@ -960,7 +980,7 @@ const atWordLimit=()=>clamp(Math.round(AT.words)||4,1,12);
 function atStyle(c){Object.assign(c,AT_STYLES[AT.style][2],{y:AT.pos,x:0});return c}
 
 /* ----- speech: source ranges on the timeline ----- */
-const spoken=c=>(c.type==='video'||c.type==='audio')&&c.mediaId&&!(mediaOf(c)||{}).synth&&!(mediaOf(c)||{}).sfx;
+const spoken=c=>(c.type==='video'||c.type==='audio')&&c.mediaId&&!(mediaOf(c)||{}).synth&&!(mediaOf(c)||{}).sfx&&!(mediaOf(c)||{}).lib;
 function atSources(){const list=[],c=getSel(),videos=P.clips.filter(x=>x.track==='V1'&&x.type==='video').sort((a,b)=>a.start-b.start);
  if(c&&spoken(c))list.push(['sel','Klip terpilih: '+c.name.slice(0,24),[c]]);
  const head=videos.find(x=>active(x,t));if(head&&head!==c)list.push(['head','Klip di playhead: '+head.name.slice(0,24),[head]]);
@@ -1383,9 +1403,131 @@ function renderTx(){const p=$('#pTx'),list=joins().list;let j=list.find(x=>x.b.i
  $('#txAll').onclick=()=>{if(busy())return;const d=Number($('#txDur').value);for(const x of joins().list){x.b.tx=j.b.tx;x.b.txDur=d}commit();toast(TX[j.b.tx][0]+' dipakai di '+list.length+' sambungan')}}
 function openJoin(id){if(busy())return;selTx=id;const j=joins().list.find(x=>x.b.id===id);if(!j)return;pause();seek(j.cut);renderTx();openPanel('pTx')}
 function previewJoin(id){const j=joins().list.find(x=>x.b.id===id);if(!j||exporting)return;pause();seek(j.cut-j.d/2-.4);play();stopAt=j.cut+j.d/2+.4}
-$('#sfxList').innerHTML=Object.entries(SFX).map(([k,v])=>`<div class="sfx"><span>${v[0]}<small>${v[1]}</small></span><button data-play="${k}" aria-label="Coba ${v[0]}">▶︎ Play</button><button class="pri" data-add="${k}" aria-label="Tambah ${v[0]} ke timeline">＋ Tambah</button></div>`).join('');
-$$('[data-play]').forEach(b=>b.onclick=async()=>{if(busy())return;initAudio();if(!AC)return toast('Audio tidak tersedia di perangkat ini');const src=AC.createBufferSource();src.buffer=await renderSfx(b.dataset.play);src.connect(master);src.start()});
-$$('[data-add]').forEach(b=>b.onclick=async()=>{if(busy())return;const at=t,mine=P,m=await sfxMedia(b.dataset.add);if(P!==mine)return;pause();addClip(baseClip({track:'FX',type:'audio',mediaId:m.id,name:m.name,start:at,dur:m.duration}));commit();const lane=$('.lane.FX');$('#scroll').scrollTop=lane.offsetTop+lane.offsetHeight;toast(m.name+' ditambahkan di '+fmt(at))});
+/* ---------- Pustaka SFX: unduh dulu, baru masuk timeline ---------- */
+const LIB='cutpro.sfxlib',LIB_MAX=8e6,SFX_CATS=[['all','Semua'],['dl','Terunduh'],['Meme','Meme'],['Gaming','Gaming'],['Transisi','Transisi'],['Komedi','Komedi'],['Notifikasi','Notifikasi'],['Aksi','Aksi'],['mi','MyInstants']];
+const MI_BASE='https://www.myinstants.com/media/sounds/';
+const MI_PRESETS=[['Vine Boom','Meme','vine-boom-sound_UyMFgmN.mp3'],['Bruh','Meme','bruh-sound-effect-1.mp3'],['Anime Wow','Meme','anime-wow-sound-effect_78nituB.mp3'],['Metal Pipe Jatuh','Komedi','metal-pipe-falling-meme.mp3'],
+ ['Biola Sedih','Komedi','sad-violin_ubqugrt_HkxJKK5.mp3'],['Roblox Oof','Gaming','roblox-death-sound_1_UXAoe7m.mp3'],['MLG Air Horn','Aksi','mlg-airhorn-quieter.mp3']];
+const libUi={cat:'all',q:'',busy:{},pending:null},libGet=()=>store.get(LIB)||{};
+function libSet(x){try{store.set(LIB,x);return true}catch(e){return false}}
+const hashKey=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){a=(a*33^s.charCodeAt(i))>>>0;b=(b*31+s.charCodeAt(i))>>>0}return a.toString(36)+b.toString(36)};
+const fmtSize=n=>n<1e6?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
+function decodeBlob(blob){return blob.arrayBuffer().then(a=>new Promise((res,rej)=>{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;const p=new C(1,2,44100).decodeAudioData(a,res,rej);if(p)p.catch(()=>{})}))}
+function wavBlob(buf){const d=buf.getChannelData(0),v=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,d.length*2,true);
+ for(let i=0;i<d.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);return new Blob([v],{type:'audio/wav'})}
+/* Semua item yang bisa tampil di daftar: bawaan, preset MyInstants, unduhan pengguna, dan yang dibutuhkan proyek ini */
+function libItems(){const lib=libGet(),out=Object.entries(SFX).map(([k,v])=>({key:'sfxlib-'+k,synth:k,name:v[0],desc:v[1],cat:v[3],est:44+Math.ceil(v[2]*44100)*2,got:lib['sfxlib-'+k]})),seen=new Set(out.map(x=>x.key));
+ const add=x=>{if(!seen.has(x.key)){seen.add(x.key);out.push(x)}};
+ for(const [name,cat,file] of MI_PRESETS){const url=MI_BASE+file,key='mi-'+hashKey(url);add({key,mi:true,url,name,cat,desc:'Preset MyInstants',got:lib[key]})}
+ for(const [key,e] of Object.entries(lib))if(key.startsWith('mi-'))add({key,mi:true,url:/^https:/.test(e.url)?e.url:'',name:e.name,cat:'mi',desc:/^https:/.test(e.url)?'Unduhan MyInstants':'File dari HP',got:e});
+ for(const m of P.media)if(m.lib&&!RT[m.id]&&!lib[m.id])add({key:m.id,mi:true,need:true,url:/^https:/.test(m.lib)?m.lib:'',name:m.name,cat:'mi',desc:'Dibutuhkan proyek ini'});
+ return out}
+function renderSfxList(){const q=libUi.q.trim().toLowerCase(),cat=libUi.cat,all=libItems();
+ const list=all.filter(x=>(cat==='all'||(cat==='dl'?x.got:cat==='mi'?x.mi:x.cat===cat))&&(!q||(x.name+' '+x.desc+' '+x.cat+(x.mi?' myinstants':'')).toLowerCase().includes(q))).sort((a,b)=>!!b.need-!!a.need);
+ $('#sfxCats').innerHTML=SFX_CATS.map(([k,n])=>`<button data-cat="${k}" class="${k===cat?'on':''}" aria-pressed="${k===cat}">${n}</button>`).join('');
+ $('#sfxList').innerHTML=list.map(x=>{const b=libUi.busy[x.key],name=esc(x.name);
+   const state=b?'<i class="st load">⏳ Mengunduh…</i>':x.got?`<i class="st ok">✓ Terunduh · ${fmtSize(x.got.size)}</i>`:`<i class="st">Belum diunduh · ${x.est?'≈ '+fmtSize(x.est):'ukuran diketahui setelah diunduh'}</i>`;
+   return `<div class="sfx" data-key="${x.key}"><span>${name}<small>${esc(x.desc)}</small>${state}</span><button data-play="${x.synth||x.key}" aria-label="Coba ${name}">▶︎</button>`+
+    (x.got?`<button class="pri" data-add="${x.synth||x.key}" aria-label="Tambah ${name} ke timeline">＋ Tambah</button><button data-del="${x.key}" aria-label="Hapus unduhan ${name}">🗑</button>`
+     :`<button data-dl="${x.key}" ${b?'disabled':''} aria-label="Unduh ${name}">⬇ Unduh</button>`)+'</div>'}).join('')||'<p class="note">Tidak ada yang cocok. Coba kata lain atau pilih kategori Semua.</p>';
+ const got=Object.values(libGet()),total=got.reduce((a,e)=>a+(+e.size||0),0);
+ $('#sfxStore').innerHTML=`<p class="note">Tersimpan di perangkat: ${got.length} SFX · ${fmtSize(total).replace(/^1 KB$/,got.length?'1 KB':'0 KB')}</p>`+(got.length?'<div class="row"><button id="sfxClearUnused">Hapus yang tak dipakai</button><button class="dng" id="sfxClearAll">Hapus semua unduhan</button></div>':'')}
+function miMsg(text,url){const box=$('#miMsg');box.hidden=!text;if(!text)return;
+ box.innerHTML=`<p>${esc(text)}</p><div class="row">${url?`<a class="btnLink" href="${esc(url)}" target="_blank" rel="noopener">Buka di MyInstants</a>`:''}<button data-pick="1">Pilih file MP3</button></div>`;$('#miBox').open=true;box.scrollIntoView({block:'nearest'})}
+/* Hanya menerima tautan MyInstants: halaman suara atau file audio langsung */
+function parseMi(text){let s=String(text||'').trim();if(!s)throw new Error('Tempel dulu tautan MyInstants.');
+ const found=s.match(/https?:\/\/\S+/);if(found)s=found[0];else s='https://'+s.replace(/^\/+/,'');
+ let u;try{u=new URL(s)}catch(e){throw new Error('Tautan tidak valid.')}
+ if(!/^(www\.)?myinstants\.com$/i.test(u.hostname))throw new Error('Ini bukan tautan MyInstants. Gunakan tautan dari myinstants.com.');
+ u.protocol='https:';u.hostname='www.myinstants.com';u.hash='';u.search='';
+ if(/^\/media\/sounds\/[^/]+\.(mp3|wav|ogg)$/i.test(u.pathname))return{file:u.href};
+ if(/\/instant\/[^/]+\/?$/i.test(u.pathname))return{page:u.href};
+ throw new Error('Tautan itu bukan halaman satu suara. Buka suaranya di MyInstants lalu salin tautan yang berisi /instant/.')}
+/* Di APK memakai CapacitorHttp (tidak terkena CORS); di browser memakai fetch biasa */
+async function netGet(url,kind){if(navigator.onLine===false)throw new Error('Tidak ada internet. Sambungkan lalu coba lagi.');
+ const H=plugin('CapacitorHttp');
+ if(H){let r;try{r=await H.get({url,responseType:kind,connectTimeout:15000,readTimeout:25000})}catch(e){throw new Error('Koneksi ke MyInstants gagal. Periksa internet lalu coba lagi.')}
+  if(r.status>=400)throw new Error('MyInstants menolak permintaan (HTTP '+r.status+').');
+  if(kind==='text')return String(r.data);
+  const bin=atob(String(r.data).replace(/\s/g,'')),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'audio/mpeg'})}
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
+ try{const r=await fetch(url,{signal:stop.signal,credentials:'omit'});if(!r.ok)throw new Error('MyInstants menolak permintaan (HTTP '+r.status+').');return kind==='text'?await r.text():await r.blob()}
+ catch(e){if(e.name==='AbortError')throw new Error('Waktu unduh habis. Koneksi terlalu lambat.');if(e instanceof TypeError)throw new Error('Browser memblokir unduhan langsung dari MyInstants (CORS) atau koneksi gagal. Buka tautannya, tekan "Download MP3", lalu tekan "Pilih file MP3".');throw e}
+ finally{clearTimeout(timer)}}
+async function miPage(page){const html=await netGet(page,'text');
+ const meta=n=>{const m=html.match(new RegExp('<meta[^>]+property=["\']'+n+'["\'][^>]+content=["\']([^"\']+)'));return m&&m[1]};
+ const hit=meta('og:audio')||(html.match(/\/media\/sounds\/[^'"\s<>)]+\.(mp3|wav|ogg)/i)||[])[0];
+ if(!hit)throw new Error('File audio tidak ditemukan di halaman itu. Buka halamannya, salin tautan tombol "Download MP3", lalu tempel di sini.');
+ const t=(meta('og:title')||'').replace(/&#x27;|&#39;/g,"'").replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/ - Instant Sound.*$/i,'');
+ return{file:parseMi(new URL(hit,page).href).file,title:t}}
+const nameFromUrl=u=>decodeURIComponent(u.split('/').pop()).replace(/\.\w+$/,'').replace(/_[A-Za-z0-9]{5,}/g,'').replace(/[-_]+/g,' ').trim()||'Suara MyInstants';
+/* Validasi lalu simpan satu suara ke IndexedDB. Disimpan sekali saja dan dipakai bersama semua proyek */
+async function libStore(key,blob,name,url){if(!blob||!blob.size)throw new Error('File kosong. Coba unduh lagi.');
+ if(blob.size>LIB_MAX)throw new Error('File terlalu besar untuk SFX ('+fmtSize(blob.size)+', maksimal '+fmtSize(LIB_MAX)+').');
+ let buf;try{buf=await decodeBlob(blob)}catch(e){throw new Error('File yang diterima bukan audio yang bisa diputar (mungkin halaman web atau format tidak didukung).')}
+ if(buf.duration>120)throw new Error('Suara lebih dari 2 menit. Impor lewat tab Media sebagai backsound.');
+ if(await idbDo('readwrite',o=>o.put(blob,key))===null)throw new Error('Penyimpanan penuh atau tidak tersedia. Hapus beberapa unduhan lalu coba lagi.');
+ const lib=libGet();lib[key]={name,url:url||'file',size:blob.size,dur:buf.duration};
+ if(!libSet(lib)){await idbDo('readwrite',o=>o.delete(key));throw new Error('Penyimpanan aplikasi penuh. Hapus beberapa proyek atau unduhan.')}
+ const m=P.media.find(x=>x.id===key&&x.lib);if(m&&!RT[key]){await attach(m,blob);renderAll();draw()}}
+async function libRun(key,job){if(libUi.busy[key])return;libUi.busy[key]=true;renderSfxList();
+ try{await job();return true}finally{delete libUi.busy[key];renderSfxList()}}
+async function libDownload(item){miMsg('');try{await libRun(item.key,async()=>{
+   if(item.synth){const blob=wavBlob(await renderSfx(item.synth));return libStore(item.key,blob,item.name,'bawaan')}
+   if(!item.url)throw new Error('Suara ini berasal dari file di HP. Tekan "Pilih file MP3" dan pilih file yang sama.');
+   await libStore(item.key,await netGet(item.url,'blob'),item.name,item.url)});toast(item.name+' terunduh')}
+  catch(e){libUi.pending=item.mi?{key:item.key,name:item.name,url:item.url}:null;item.mi?miMsg(e.message,item.url):toast(e.message)}}
+async function miDownload(){miMsg('');let link;try{const p=parseMi($('#miUrl').value);link=p.page||p.file;
+   const key='mi-'+hashKey(link);await libRun(key,async()=>{const r=p.page?await miPage(p.page):p;
+     const fileKey='mi-'+hashKey(r.file),name=$('#miName').value.trim()||r.title||nameFromUrl(r.file);link=r.file;
+     if(!libGet()[fileKey])await libStore(fileKey,await netGet(r.file,'blob'),name,r.file);
+     libUi.pending=null;libUi.cat='mi';libUi.q='';$('#sfxSearch').value='';$('#miUrl').value='';$('#miName').value='';toast(name+' terunduh. Tekan ＋ Tambah untuk memakainya.')})}
+  catch(e){libUi.pending=link?{key:'mi-'+hashKey(link),name:$('#miName').value.trim()||(/\/media\//.test(link)?nameFromUrl(link):link.replace(/\/$/,'').split('/').pop().replace(/-\d+$/,'').replace(/-/g,' ')),url:link}:null;miMsg(e.message,link)}}
+async function miFromFile(f){const p=libUi.pending,key=p?p.key:'mi-'+hashKey(f.name+'|'+f.size),name=(p&&p.name)||$('#miName').value.trim()||f.name.replace(/\.\w+$/,'');
+ try{await libRun(key,()=>libStore(key,f,name,p&&p.url));libUi.pending=null;libUi.cat='mi';$('#miUrl').value='';$('#miName').value='';renderSfxList();miMsg('');toast(name+' tersimpan. Tekan ＋ Tambah untuk memakainya.')}catch(e){toast(e.message)}}
+let preview=null;
+function stopPreview(){if(!preview)return;clearTimeout(preview.timer);try{preview.stop()}catch(e){}preview=null}
+function previewUrl(url,onFail,free){const a=new Audio(url);const me=preview={stop(){a.pause();a.removeAttribute('src');free&&URL.revokeObjectURL(url)},timer:setTimeout(()=>{if(preview===me)stopPreview()},6000)};
+ const fail=e=>{if(preview===me&&!(e&&e.name==='AbortError')){stopPreview();onFail()}};a.onerror=()=>fail();a.play().catch(fail)}
+async function libPreview(item){stopPreview();initAudio();
+ if(item.synth){if(!AC)return toast('Audio tidak tersedia di perangkat ini');const src=AC.createBufferSource();src.buffer=await renderSfx(item.synth);src.connect(master);src.start();preview={stop(){src.stop()}};return}
+ if(item.got){const blob=await idbDo('readonly',o=>o.get(item.key));if(blob)return previewUrl(URL.createObjectURL(blob),()=>toast('Suara tidak bisa diputar di perangkat ini'),true)}
+ if(!item.url)return toast('File suara tidak ada di perangkat ini');
+ previewUrl(item.url,()=>miMsg('Pratinjau gagal dimuat. Periksa internet atau buka langsung di MyInstants.',item.url))}
+async function miPreviewInput(){miMsg('');let link;try{const p=parseMi($('#miUrl').value);link=p.page||p.file;const file=p.file||(await miPage(p.page)).file;stopPreview();previewUrl(file,()=>miMsg('Pratinjau gagal dimuat. Tautan mungkin salah atau sudah dihapus.',link))}catch(e){miMsg(e.message,link)}}
+async function libAdd(item){if(busy())return;const at=t,mine=P;let m;
+ if(item.synth)m=await sfxMedia(item.synth);
+ else{const blob=await idbDo('readonly',o=>o.get(item.key));
+  if(!blob){const lib=libGet();delete lib[item.key];libSet(lib);renderSfxList();return toast('File unduhan sudah hilang dari penyimpanan. Unduh lagi.')}
+  if(P!==mine)return;m=mine.media.find(x=>x.id===item.key);const fresh=!m;
+  if(fresh)m={id:item.key,name:item.got.name,kind:'audio',lib:item.got.url,duration:item.got.dur,size:blob.size,mime:blob.type||'audio/mpeg'};
+  if(!RT[m.id])try{await attach(m,blob)}catch(e){return toast('Suara tidak bisa dibaca. Hapus unduhannya lalu unduh lagi.')}
+  if(fresh&&!mine.media.some(x=>x.id===m.id))mine.media.push(m)}
+ if(P!==mine)return;pause();addClip(baseClip({track:'FX',type:'audio',mediaId:m.id,name:m.name,start:at,dur:m.duration}));commit();const lane=$('.lane.FX');$('#scroll').scrollTop=lane.offsetTop+lane.offsetHeight;toast(m.name+' ditambahkan di '+fmt(at))}
+/* id media yang benar-benar dipakai klip, di proyek terbuka, proyek tersimpan, dan Sampah */
+function libUsed(){const used=new Set(),scan=p=>p&&(p.clips||[]).forEach(c=>c.mediaId&&used.add(c.mediaId));if(curId)scan(P);
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))scan((store.get(k)||{}).p);if(/^cutpro\.u\.[^.]+\.trash$/.test(k))(store.get(k)||[]).forEach(x=>scan(x.p))}}catch(e){}return used}
+async function libRemove(keys){stopPreview();const lib=libGet();let open=false;
+ for(const k of keys){await idbDo('readwrite',o=>o.delete(k));delete lib[k];if(k.startsWith('mi-')&&RT[k]){stopSfx();delete RT[k];open=true}}
+ libSet(lib);if(open){renderAll();draw()}renderSfxList();toast(keys.length+' unduhan dihapus')}
+function libConfirm(keys){if(!keys.length)return toast('Tidak ada unduhan yang bisa dihapus');const used=libUsed(),n=keys.filter(k=>k.startsWith('mi-')&&used.has(k)).length;
+ ask('Hapus unduhan?',keys.length+' suara akan dihapus dari perangkat.'+(n?' '+n+' di antaranya dipakai proyek, sehingga klipnya menjadi Missing File sampai diunduh lagi.':' Proyek kamu tidak terpengaruh.'),()=>libRemove(keys))}
+$('#pSfx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=k=>libItems().find(x=>x.key===k||x.synth===k);
+ if(d.cat){libUi.cat=d.cat;if(d.cat==='mi')$('#miBox').open=true;return renderSfxList()}
+ if(d.play)return libPreview(find(d.play));
+ if(d.dl)return libDownload(find(d.dl));
+ if(d.add){const item=find(d.add);return item.got?libAdd(item):toast('Unduh dulu sebelum menambahkan')}
+ if(d.del)return libConfirm([d.del]);
+ if(b.id==='miGet')return miDownload();
+ if(b.id==='miTry')return miPreviewInput();
+ if(b.id==='miPick'||d.pick){$('#miFile').value='';return $('#miFile').click()}
+ if(b.id==='miFind'){const q=$('#miUrl').value.trim()||libUi.q.trim();return window.open('https://www.myinstants.com/en/search/?name='+encodeURIComponent(/myinstants|http/i.test(q)?'':q),'_blank')}
+ if(b.id==='sfxClearAll')return libConfirm(Object.keys(libGet()));
+ if(b.id==='sfxClearUnused'){const used=libUsed();return libConfirm(Object.keys(libGet()).filter(k=>!used.has(k.replace(/^sfxlib-/,'sfx-'))))}});
+$('#sfxSearch').addEventListener('input',e=>{libUi.q=e.target.value;renderSfxList()});
+$('#miFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)miFromFile(f)});
+$$('[data-tab="pSfx"],[data-tool="sfx"]').forEach(b=>b.addEventListener('click',()=>renderSfxList()));
 
 /* ---------- AI Auto-Edit Director ---------- */
 function freeSlot(tr,s,d){return!P.clips.some(c=>c.track===tr&&c.start<s+d-.01&&c.start+c.dur>s+.01)}
@@ -1479,7 +1621,7 @@ function sanitize(p){if(!p||!Array.isArray(p.clips)||!Array.isArray(p.media))thr
  const color=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
  return{v:1,ratio:['16:9','9:16','1:1','4:5'].includes(p.ratio)?p.ratio:'16:9',
   tracks:Object.fromEntries(TRACKS.map(([k])=>[k,clean(p.tracks&&p.tracks[k],def.tracks[k])])),
-  media:p.media.map(m=>({id:String(m.id).replace(/[^\w-]/g,''),name:String(m.name),kind:['video','image','audio'].includes(m.kind)?m.kind:'image',size:+m.size||0,duration:+m.duration||0,lastModified:+m.lastModified||0,mime:String(m.mime||''),...(['energetic','chill','epic','voice'].includes(m.synth)?{synth:m.synth}:{}),...(SFX[m.sfx]?{sfx:m.sfx}:{})})),
+  media:p.media.map(m=>({id:String(m.id).replace(/[^\w-]/g,''),name:String(m.name),kind:['video','image','audio'].includes(m.kind)?m.kind:'image',size:+m.size||0,duration:+m.duration||0,lastModified:+m.lastModified||0,mime:String(m.mime||''),...(['energetic','chill','epic','voice'].includes(m.synth)?{synth:m.synth}:{}),...(SFX[m.sfx]?{sfx:m.sfx}:{}),...(typeof m.lib==='string'&&m.lib?{lib:m.lib.slice(0,500)}:{})})),
   clips:p.clips.map(o=>{const c=clean(o,dc);c.id=c.id.replace(/[^\w-]/g,'')||uid();if(!TX[c.tx])c.tx='none';c.txDur=clamp(c.txDur,.2,1.5);c.track=TRACKS.some(x=>x[0]===o.track)?o.track:'V1';c.type=['scene','video','image','audio','text'].includes(o.type)?o.type:'scene';
    c.mediaId=typeof o.mediaId==='string'?o.mediaId.replace(/[^\w-]/g,''):null;c.end=clean(o.end,dc.end);c.look=LOOKS[c.look]?c.look:'normal';c.dur=clamp(c.dur,.1,36000);c.start=Math.max(0,c.start);c.speed=clamp(c.speed,.25,4);
    for(const k of['color','bgColor','stroke','hl'])c[k]=color(c[k],dc[k]);if(!ANIMS.some(a=>a[0]===c.anim))c.anim='none';return c})}}
@@ -1638,7 +1780,7 @@ document.addEventListener('visibilitychange',()=>{const j=exporting;if(document.
  else if(j&&j.rec&&j.rec.state==='paused'){j.paused+=performance.now()-j.hiddenAt;j.rec.resume();playing=true;initAudio()}});
 
 /* ---------- render & bindings ---------- */
-function renderAll(){teRefresh();$('#emptyHint').hidden=!!P.clips.length;$('#stage').style.visibility=P.clips.length?'visible':'hidden';renderTx();renderBin();renderHeads();renderTimeline();renderInspector();updateEstimate();
+function renderAll(){renderSfxList();teRefresh();$('#emptyHint').hidden=!!P.clips.length;$('#stage').style.visibility=P.clips.length?'visible':'hidden';renderTx();renderBin();renderHeads();renderTimeline();renderInspector();updateEstimate();
  $('#ratio').value=P.ratio;$('#bUndo').classList.toggle('dim',!undoStack.length);$('#bRedo').classList.toggle('dim',!redoStack.length);$('#bUndoAI').classList.toggle('dim',!aiBackup);
  $('#bRipple').classList.toggle('on',S.ripple);$('#bLoop').classList.toggle('on',S.loop);$('#bSafe').classList.toggle('on',S.safe);if(!playing){syncMedia();draw()}}
 const ui={left:'pMedia',right:'pFx',mob:'pMedia',open:false};
@@ -1771,7 +1913,7 @@ async function markMissing(id,card,stored){const data=store.get(K('p.'+id));if(!
 function mediaInUse(){const used=new Set();try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^cutpro\.(u\.[^.]+\.)?p\./.test(k))((store.get(k)||{}).p||{media:[]}).media.forEach(m=>used.add(m.id));
  if(/^cutpro\.u\.[^.]+\.trash$/.test(k)){const tl=store.get(k)||[];for(const t of tl)(t.p&&t.p.media||[]).forEach(m=>used.add(m.id))}}}catch(e){}return used}
 async function cleanupUnusedMedia(mine){const used=mediaInUse();
- for(const m of mine){if(used.has(m.id)||m.synth||m.sfx)continue;await idbDo('readwrite',o=>o.delete(m.id));if(RT[m.id]&&RT[m.id].url)URL.revokeObjectURL(RT[m.id].url);delete RT[m.id]}}
+ for(const m of mine){if(used.has(m.id)||m.synth||m.sfx||(m.lib&&libGet()[m.id]))continue;await idbDo('readwrite',o=>o.delete(m.id));if(RT[m.id]&&RT[m.id].url)URL.revokeObjectURL(RT[m.id].url);delete RT[m.id]}}
 async function deleteProject(id){const data=store.get(K('p.'+id)),mine=data&&data.p&&data.p.media||[],item=index().find(x=>x.id===id);
  if(acct&&item){
   const entry={id,name:item.name,ratio:item.ratio||'16:9',dur:+item.dur||0,thumb:item.thumb||'',deletedAt:Date.now(),synced:item.synced||0,p:data&&data.p||newProject()};
@@ -1912,7 +2054,7 @@ function openAccount(){const ready=cloudReady();let h='<div id="accountModal"><h
 on('#bAccount',openAccount);
 
 /* ---------- sync (Firestore): project layout and file identities only ---------- */
-const cloudPack=p=>({...p,media:p.media.map(m=>({id:m.id,kind:m.kind,fileName:m.name,fileSize:m.size,lastModified:m.lastModified||0,duration:m.duration,mimeType:m.mime||'',...(m.synth?{synth:m.synth}:{}),...(m.sfx?{sfx:m.sfx}:{})}))});
+const cloudPack=p=>({...p,media:p.media.map(m=>({id:m.id,kind:m.kind,fileName:m.name,fileSize:m.size,lastModified:m.lastModified||0,duration:m.duration,mimeType:m.mime||'',...(m.synth?{synth:m.synth}:{}),...(m.sfx?{sfx:m.sfx}:{}),...(m.lib?{lib:m.lib}:{})}))});
 const cloudUnpack=p=>sanitize({...p,media:p.media.map(m=>({...m,name:m.fileName,size:m.fileSize,mime:m.mimeType}))});
 async function cloudSession(){const x=await firebase(),user=x.auth.currentUser;if(!user||!acct||user.uid!==acct.uid)throw new Error('Sesi berakhir. Silakan login ulang.');return x}
 const withTimeout=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Server tidak menjawab')),ms))]);
