@@ -140,6 +140,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
  .head span{font-size:10px;line-height:14px}
  .head button{min-height:40px}
  .lane{height:58px}
+ .lane.FX,.head.FX{height:max(58px,calc(var(--fxrows,1) * 30px))}
  .clip{min-width:12px}
  .clip u{width:14px}
  #mtabs{order:3;display:flex;flex:none;background:var(--panel);border-top:1px solid var(--line)}
@@ -200,6 +201,12 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .clip.locked{cursor:default;opacity:.75}
 .clip em{position:absolute;left:12px;bottom:2px;font-size:10px;font-style:normal;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
 .A1 .clip,.A2 .clip,.FX .clip{touch-action:none}
+/* SFX: pegangan trim berada di LUAR klip terpilih, jadi seluruh badan klip untuk menggeser */
+.FX .clip.sel{overflow:visible}
+.FX .clip.sel b,.FX .clip.sel em{max-width:max(0px,calc(100% - 12px));overflow:hidden}
+.FX .clip u.l{left:auto;right:calc(100% + var(--pad,0px));border-radius:5px 0 0 5px}
+.FX .clip u.r{right:auto;left:calc(100% + var(--pad,0px));border-radius:0 5px 5px 0}
+.lane.FX,.head.FX{height:max(52px,calc(var(--fxrows,1) * 28px))}
 .badge{display:inline-block;background:#ffb545;color:#2a1a00;border-radius:4px;padding:0 5px;font-size:10px;font-weight:700}
 .miss{background:var(--panel2);border-radius:8px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
 .miss small{display:block;color:var(--mut);margin-bottom:4px}
@@ -773,7 +780,7 @@ function updateHead(follow){teFollow();$('#tc').textContent=fmt(t);const x=t*S.p
  if(follow){const s=$('#scroll'),w=viewW();if(x<s.scrollLeft||x>s.scrollLeft+w-20)s.scrollLeft=Math.max(0,x-30)}}
 
 /* ---------- timeline ---------- */
-function renderHeads(){const h=$('#heads');h.innerHTML='<div class="corner"></div>';for(const [id,name] of TRACKS){const tr=P.tracks[id],d=document.createElement('div');d.className='head';
+function renderHeads(){const h=$('#heads');h.innerHTML='<div class="corner"></div>';for(const [id,name] of TRACKS){const tr=P.tracks[id],d=document.createElement('div');d.className='head '+id;
   const audio=id[0]==='A'||id==='FX';d.innerHTML=`<span>${id} · ${name}</span><div>${id!=='T1'&&id!=='S1'?`<button data-k="mute" class="${tr.mute?'on':''}">Mute</button>`:''}${audio?'':`<button data-k="hide" class="${tr.hide?'on':''}">Hide</button>`}</div>`;
   d.querySelectorAll('button').forEach(b=>b.onclick=()=>{tr[b.dataset.k]=!tr[b.dataset.k];commit()});h.appendChild(d)}}
 function renderTimeline(){measureView();const total=Math.max(duration()+5,viewW()/S.pps);$('#inner').style.width=total*S.pps+'px';
@@ -781,9 +788,10 @@ function renderTimeline(){measureView();const total=Math.max(duration()+5,viewW(
  const L=$('#lanes');L.innerHTML='';for(const [id] of TRACKS){const lane=document.createElement('div');lane.className='lane '+id;
   const own=P.clips.filter(x=>x.track===id),rows=new Map(),ends=[];
   if(id[0]==='A'||id==='FX')for(const c of [...own].sort((a,b)=>a.start-b.start)){let r=ends.findIndex(v=>v<=c.start+.01);if(r<0)r=ends.length;ends[r]=c.start+c.dur;rows.set(c.id,r)}
+  if(id==='FX')$('#scroll').style.setProperty('--fxrows',Math.max(1,ends.length));
   for(const c of own){const e=document.createElement('div');const m=c.mediaId&&P.media.find(x=>x.id===c.mediaId),gone=m&&isMissing(m)&&!restoring;
    e.className='clip'+(c.id===sel?' sel':'')+(gone?' missing':'')+(c.locked?' locked':'')+(c.mark?' marked':'');
-   if(ends.length>1){e.style.top=rows.get(c.id)/ends.length*100+'%';e.style.height=100/ends.length+'%';e.style.bottom='auto'}e.dataset.id=c.id;e.style.left=c.start*S.pps+'px';e.style.width=c.dur*S.pps+'px';
+   if(ends.length>1){e.style.top=rows.get(c.id)/ends.length*100+'%';e.style.height=100/ends.length+'%';e.style.bottom='auto'}e.dataset.id=c.id;e.style.left=c.start*S.pps+'px';e.style.width=c.dur*S.pps+'px';if(id==='FX')e.style.setProperty('--pad',Math.max(0,(hitMin()-c.dur*S.pps)/2)+'px');
    if(c.type==='audio')e.appendChild(waveform(c));
    e.insertAdjacentHTML('beforeend',`<b>${c.locked?'🔒 ':''}${gone?'⚠ Missing File · ':c.type==='audio'?'⠿ ':''}${esc(c.type==='text'?c.text:c.name)}</b>${c.type==='audio'&&ends.length<2?`<em>${fmt(c.start)} · ${c.dur.toFixed(1)}s</em>`:''}${c.locked?'':'<u class="l"></u><u class="r"></u>'}`);lane.appendChild(e)}
   if(id==='V1')for(const j of joins().list){const m=document.createElement('button');m.className='tx'+(j.d?' has':'');m.dataset.tx=j.b.id;m.style.left=j.cut*S.pps+'px';m.textContent=TX[j.type][2];m.setAttribute('aria-label','Transisi: '+TX[j.type][0]);m.onclick=()=>openJoin(j.b.id);lane.appendChild(m)}
@@ -810,8 +818,15 @@ function edgeScroll(apply){let x=null;const s=$('#scroll'),timer=setInterval(()=
 function beginScrub(e){const was=playing;pause();initAudio();const es=edgeScroll(x=>scrubTo(timeAt(x)));scrubTo(timeAt(e.clientX));
  cancelGesture=drag(e,ev=>es.at(ev.clientX),()=>{es.stop();initAudio();cancelGesture=null;if(was)play()})}
 $('#ruler').addEventListener('pointerdown',e=>{if(exporting||e.button>0)return;e.preventDefault();beginScrub(e)});
+// Klip SFX sangat pendek: perluas area sentuh/klik tanpa mengubah lebar tampilannya
+const hitMin=()=>matchMedia('(pointer:coarse)').matches?40:24;
+function fxNear(e){const lane=e.target.closest('.lane.FX');if(!lane)return null;let best=null,score=Infinity;
+ for(const n of lane.querySelectorAll('.clip')){const b=n.getBoundingClientRect(),pad=Math.max(0,((e.pointerType==='mouse'?24:40)-b.width)/2);
+  if(e.clientX<b.left-pad||e.clientX>b.right+pad||e.clientY<b.top-3||e.clientY>b.bottom+3)continue;
+  const d=Math.abs(e.clientX-(b.left+b.right)/2)-(n.dataset.id===sel?1e4:0);if(d<score){score=d;best=n}}
+ return best}
 $('#lanes').addEventListener('pointerdown',e=>{if(exporting||e.button>0||e.target.closest('.tx'))return;e.preventDefault();
- const el=e.target.closest('.clip'),c=el&&P.clips.find(x=>x.id===el.dataset.id),touch=e.pointerType!=='mouse',x0=e.clientX,y0=e.clientY;
+ const el=e.target.closest('.clip')||fxNear(e),c=el&&P.clips.find(x=>x.id===el.dataset.id),touch=e.pointerType!=='mouse',x0=e.clientX,y0=e.clientY;
  if(!c||c.locked||(touch&&sel!==c.id&&c.type!=='audio')){
   const was=playing,box=$('#scroll'),top0=box.scrollTop;let axis=null;pause();initAudio();const es=edgeScroll(x=>scrubTo(timeAt(x)));
   cancelGesture=drag(e,ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!axis&&Math.hypot(dx,dy)>8)axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
