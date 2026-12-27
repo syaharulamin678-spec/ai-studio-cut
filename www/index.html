@@ -108,6 +108,15 @@ h3:first-child{margin-top:0}
 #ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:5;pointer-events:none}
 .fxtabs{display:flex;gap:4px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}
 .fxtabs button{flex:1;padding:0 4px;white-space:normal;line-height:1.15}
+.catSearch{width:100%;margin:6px 0}
+.catChips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.catChips button{flex:none;white-space:nowrap;border-radius:16px;font-size:12px;padding:3px 10px}.catChips button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.catBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0 6px}.catBar small{flex:1;min-width:110px;color:var(--mut)}.catBar button{font-size:11px;padding:3px 8px}
+.catGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}.catGrid.k-font{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.ci{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 4px;min-width:0;text-align:center;content-visibility:auto;contain-intrinsic-size:auto 124px}
+.ci.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.ci b{font-size:11px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ciEmoji{font-size:32px;line-height:46px}.ciIcon{font-size:26px;line-height:36px;color:var(--acc)}.ciFont{font-size:19px;line-height:34px;white-space:nowrap;overflow:hidden;max-width:100%}.ci canvas{max-width:100%}
+.ciAct{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}.ciAct small{font-size:10px;color:var(--mut)}.ciAct button{font-size:12px;min-height:32px;padding:2px 8px}.ciAct>button{width:100%}.ciBtns{display:flex;gap:3px;width:100%}.ciBtns .pri{flex:1}.ciAct progress{width:90%;height:6px}
+.tabs[data-group=left] button{min-width:0;padding:0 1px;font-size:11.5px}
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .chips button{white-space:normal;line-height:1.2;padding:3px}
 #aiLog{margin:6px 0;padding-left:18px}
@@ -206,6 +215,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 #nudge button{border:0;background:transparent;min-width:44px;font-weight:700;touch-action:none;-webkit-touch-callout:none}
 #nudge #tc{margin:0;min-width:8.4ch;text-align:center}
 #dragInfo{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:11px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;z-index:3}
+#assetBar{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0d3b4f;color:#cdefff;padding:4px 10px;font-size:12px}#assetBar button{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
 #missingBar{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#5b3a06;color:#ffe2ad;padding:4px 10px;font-size:12px}
 #missingBar button{background:#ffb545;border-color:#ffb545;color:#2a1a00;font-weight:700}
 .clip.missing{background:repeating-linear-gradient(45deg,#8a3b12,#8a3b12 8px,#6b2c0c 8px,#6b2c0c 16px)!important;border:1px dashed #ffc46b}
@@ -336,7 +346,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 
 <div id="left" class="col">
  <button class="closeD">▼ Tutup panel</button>
- <div class="tabs" data-group="left"><button data-tab="pMedia">Media</button><button data-tab="pTx">Transisi</button><button data-tab="pSfx">SFX</button><button data-tab="pAI">AI Edit</button></div>
+ <div class="tabs" data-group="left"><button data-tab="pMedia">Media</button><button data-tab="pTx">Transisi</button><button data-tab="pStk">Stiker</button><button data-tab="pFont">Font</button><button data-tab="pSfx">SFX</button><button data-tab="pAI">AI Edit</button></div>
  <section class="pane" id="pMedia">
   <button class="pri" id="bUpload" style="width:100%">＋ Unggah Video / Gambar / Audio</button>
   <label class="check"><input type="checkbox" id="autoAdd" checked> Langsung masukkan ke timeline</label>
@@ -352,11 +362,20 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <div class="row"><span class="note">Detik per baris</span><input type="number" id="chainDur" value="2.5" min="0.5" step="0.5" style="width:70px"><button id="bChain">Buat berantai</button></div>
   <h3>Stiker</h3>
   <div class="chips" id="stickers"></div>
+  <button id="bStkMore" style="width:100%;margin-top:6px">🖼 Katalog stiker (ratusan pilihan)</button>
   <h3>Filter warna</h3>
   <div class="chips" id="looks"></div>
   <p class="note">Filter dipakai ke clip visual terpilih, atau ke semua clip V1 jika tidak ada yang dipilih.</p>
  </section>
  <section class="pane" id="pTx"></section>
+ <section class="pane" id="pStk"><h3>Stiker</h3><p class="note">Unduh dulu, baru bisa dipakai. Stiker masuk di posisi playhead. Emoji butuh internet saat diunduh (Twemoji © Twitter/jdecked, CC-BY 4.0).</p>
+  <button id="bStkQuick" style="width:100%">Stiker teks cepat (emoji)</button><input type="search" class="catSearch" placeholder="Cari stiker…" aria-label="Cari stiker" autocomplete="off"><div id="stkCats" class="catChips" role="group" aria-label="Kategori stiker"></div><div id="stkList"></div></section>
+ <section class="pane" id="pFont"><h3>Font</h3><p class="note">Unduh dulu, baru bisa dipakai pada klip teks dan keterangan.</p>
+  <label class="check"><input type="checkbox" id="fontAll"> Semua teks &amp; keterangan sekaligus</label><button id="bFontDefault">Kembalikan ke font bawaan</button>
+  <details id="fontAdd"><summary>Tambah font dari file atau tautan (DaFont)</summary><p class="note">Terima .ttf, .otf, .woff2, atau ZIP unduhan DaFont. Cek lisensi font: banyak yang hanya gratis untuk pemakaian pribadi.</p>
+   <button class="pri" id="bFontFile" style="width:100%">Unggah berkas font / ZIP</button><input type="file" id="fFont" multiple accept=".ttf,.otf,.woff,.woff2,.zip" hidden>
+   <div class="f"><label for="fontUrl">Tautan langsung berkas font</label><input type="url" id="fontUrl" placeholder="https://…/namafont.ttf" autocomplete="off"></div><button id="bFontUrl">Unduh dari tautan</button><p class="note" id="fontUrlStatus" role="status"></p></details>
+  <input type="search" class="catSearch" placeholder="Cari font…" aria-label="Cari font" autocomplete="off"><div id="fontCats" class="catChips" role="group" aria-label="Kategori font"></div><div id="fontList"></div></section>
  <section class="pane" id="pSfx"><h3>Sound Effect</h3><p class="note">Unduh dulu, baru bisa ditambahkan ke track FX di posisi playhead. Suara bawaan bisa diunduh tanpa internet.</p>
 <input id="sfxSearch" type="search" placeholder="Cari suara…" aria-label="Cari sound effect" autocomplete="off"><div id="sfxCats" role="group" aria-label="Kategori"></div>
 <details id="miBox"><summary>Ambil dari MyInstants</summary>
@@ -392,6 +411,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 
 <main id="mon">
  <div id="missingBar" hidden><span id="missingText"></span><button id="bRelink">Relink</button></div>
+ <div id="assetBar" hidden><span id="assetText"></span><button id="bAssetGet">⤓ Unduh</button></div>
  <div id="stageWrap"><div id="dragInfo" hidden></div><div id="stage"><canvas id="cv"></canvas><canvas id="ov"></canvas></div><div id="emptyHint" hidden><button class="pri" id="bEmpty">＋ Impor media</button></div></div>
  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi putar">
  <div id="transport">
@@ -3946,7 +3966,7 @@ function baseClip(o){return Object.assign({id:uid(),track:'V1',type:'scene',medi
  bright:100,contrast:100,sat:100,blur:0,look:'normal',trans:'none',tdur:0.5,
  text:'',size:72,color:'#ffffff',bgOn:false,bgColor:'#000000',bgAlpha:60,stroke:'#000000',strokeW:6,
  anim:'none',hl:'#ffe14d',auto:'',mark:false,
- locked:false,tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
+ locked:false,font:'',tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
 function textPreset(k){return {title:{name:'Judul',text:'JUDUL VIDEO',size:110,y:-6,trans:'both'},
  sub:{name:'Subtitle',text:'Tulis subtitle di sini',size:56,y:30,bgOn:true,strokeW:0},
  lower:{name:'Lower third',text:'Pencinta Game Amin',size:52,x:-12,y:26,bgOn:true,bgColor:'#0f766e',bgAlpha:90,strokeW:0,trans:'in'},
@@ -4003,7 +4023,7 @@ async function attach(m,blob){if(m.lib){const buf=await decodeBlob(blob);m.durat
  return m}
 function kindOf(f){if(/^video\//.test(f.type)||/\.(mp4|webm|mov|mkv|3gp|m4v)$/i.test(f.name))return'video';if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name))return'image';if(/^audio\//.test(f.type)||/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name))return'audio';return null}
 let importing=false;
-const isMissing=m=>!m.synth&&!m.sfx&&!RT[m.id];
+const isMissing=m=>!m.synth&&!m.sfx&&!m.stk&&!RT[m.id];
 const missingMedia=()=>P.media.filter(isMissing);
 const probes=new Map();
 async function probeDuration(f,kind){if(kind==='image')return 0;if(!probes.has(f)){const url=URL.createObjectURL(f);try{const el=await loadEl(kind,url);probes.set(f,isFinite(el.duration)?el.duration:0);el.removeAttribute('src');el.load()}catch(e){probes.set(f,0)}finally{URL.revokeObjectURL(url)}}return probes.get(f)}
@@ -4070,7 +4090,7 @@ function resolve(track,moved){if(track!=='V1'&&!isLayer(track))return;
 function closeGaps(track){packTrack(P.clips.filter(c=>c.track===track).sort((a,b)=>a.start-b.start),true)}
 let binKey=null;
 function renderBin(){const b=$('#bin'),key=JSON.stringify(P.media.map(m=>{const r=RT[m.id];return[m.id,m.name,m.duration,m.size,!!r,r&&r.thumb?r.thumb.length:0,isMissing(m),restoring]}));if(key===binKey&&b.childElementCount)return;binKey=key;b.innerHTML=P.media.length?'':'<p class="note">Media Bin kosong. Scene contoh sudah ada di timeline sampai Anda mengunggah file sendiri.</p>';
- for(const m of P.media){if(m.sfx||m.lib)continue;const r=RT[m.id],d=document.createElement('div');d.className='media';
+ for(const m of P.media){if(m.sfx||m.lib||m.stk)continue;const r=RT[m.id],d=document.createElement('div');d.className='media';
   d.innerHTML=(r&&r.thumb?`<img class="th" src="${r.thumb}" alt="">`:`<span class="th">${m.kind==='audio'?'♪':m.kind}</span>`)+`<span class="n">${esc(m.name)}<small>${r?(m.kind==='image'?'Gambar':fmt(m.duration)):'Hilang, unggah ulang'}</small></span><button title="Tambah ke timeline">＋</button><button class="dng" title="Hapus dari bin">✕</button>`;
   const [add,del]=d.querySelectorAll('button');add.onclick=()=>{addMediaClip(P.media.find(x=>x.id===m.id)||m);toast('Ditambahkan ke timeline')};
   del.onclick=()=>{P.media=P.media.filter(x=>x.id!==m.id);P.clips=P.clips.filter(c=>c.mediaId!==m.id);commit()};b.appendChild(d)}
@@ -4098,8 +4118,8 @@ async function synthMedia(mood){const mine=P;let m=mine.media.find(x=>x.synth===
  RT[m.id]={url:URL.createObjectURL(s.blob),blob:s.blob,peaks:s.peaks,hasAudio:true};return m}
 let restoring=false;
 async function restoreMedia(){const mine=P;restoring=true;renderMissing();
- for(const m of mine.media){if(P!==mine)return;if(RT[m.id])continue;try{if(m.synth){await synthMedia(m.synth);continue}if(m.sfx){await sfxMedia(m.sfx);continue}const b=await idbDo('readonly',s=>s.get(m.id));if(b)await attach(m,b)}catch(e){delete RT[m.id]}}
- if(P!==mine)return;await rescan();if(P!==mine)return;restoring=false;snap=JSON.stringify(P);renderAll();draw();
+ for(const m of mine.media){if(P!==mine)return;if(RT[m.id]||m.stk)continue;try{if(m.synth){await synthMedia(m.synth);continue}if(m.sfx){await sfxMedia(m.sfx);continue}const b=await idbDo('readonly',s=>s.get(m.id));if(b)await attach(m,b)}catch(e){delete RT[m.id]}}
+ await assetsReady;await ensureAssets();if(P!==mine)return;await rescan();if(P!==mine)return;restoring=false;snap=JSON.stringify(P);renderAll();draw();
  const n=missingMedia().length;if(n)toast(n+' Missing File. Tekan Relink untuk menyambungkan.')}
 
 /* ---------- audio engine ---------- */
@@ -4118,6 +4138,297 @@ function isHeld(c,time){if(c.loop)return false;const m=mediaOf(c),s=c.offset+(ti
 /* ---------- transitions between adjacent V1 clips ---------- */
 const TX={none:['Cut','Potong langsung','✂'],dissolve:['Fade','Pudar halus','◐'],slideL:['Slide Left','Geser ke kiri','⇠'],slideR:['Slide Right','Geser ke kanan','⇢'],
  zoomIn:['Zoom','Perbesar halus','⊕'],dipBlack:['Dip to Black','Gelap sejenak','●'],zoomOut:['Zoom Out','Perkecil halus','⊖'],flash:['Flash White','Kilat putih','✦'],glitch:['Glitch','RGB shift','▚'],blur:['Blur Wipe','Sapuan buram','≋']};
+/* ================= KATALOG ASET: stiker, font, transisi — wajib "Unduh" dulu sebelum dipakai ================= */
+/* Disimpan di IndexedDB terpisah (cutpro-assets): store "m" = daftar ringan, store "b" = isi berkas. */
+const DL=new Map(),DLING=new Map(),CAT=new Map(),CAT_LIST={stk:[],font:[],tx:[]};
+let assetDbP=null,assetVer=0;
+function assetDb(){return assetDbP||(assetDbP=new Promise((res,rej)=>{const r=indexedDB.open('cutpro-assets',1);r.onupgradeneeded=()=>{r.result.createObjectStore('m');r.result.createObjectStore('b')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function assetTx(mode,fn){const d=await assetDb();return new Promise((res,rej)=>{const tx=d.transaction(['m','b'],mode),out=fn(tx.objectStore('m'),tx.objectStore('b'));tx.oncomplete=()=>res(out&&out.result);tx.onerror=tx.onabort=()=>rej(tx.error)})}
+const assetsReady=(async()=>{try{for(const v of await assetTx('readonly',m=>m.getAll())||[])DL.set(v.id,v)}catch(e){}assetVer++})();
+const addItem=it=>{CAT.set(it.id,it);CAT_LIST[it.kind].push(it)};
+const kb=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+
+/* ---------- stiker emoji (Twemoji, CC-BY 4.0): diunduh dari CDN ---------- */
+const EMOJI_URL='https://cdn.jsdelivr.net/npm/@twemoji/svg@15.0.0/';
+const EMOJI={
+ gaming:'1f3ae:gamepad game|1f579:joystick|1f47e:alien monster|1f916:robot|2694:pedang swords|1f5e1:belati dagger|1f6e1:perisai shield|1f3f9:panah busur bow|1f4a3:bom bomb|1f9e8:dinamit tnt|26cf:beliung pickaxe|1fa93:kapak axe|1f528:palu hammer|1f48e:diamond berlian|1fa99:koin coin|1f4b0:uang money|1f451:mahkota crown|1f3c6:piala trophy|1f947:juara satu medal|1f948:juara dua|1f949:juara tiga|1f3af:target|1f3b2:dadu dice|1f9e9:puzzle|1f5dd:kunci kuno key|1f511:kunci key|1f4e6:kotak box chest|1f9ea:ramuan potion|1f52e:bola kristal|1fa84:tongkat sihir wand|1f409:naga dragon|1f432:kepala naga|1f9df:zombie|1f480:tengkorak skull|1f47b:hantu ghost|1f577:laba-laba spider|1f43a:serigala wolf|1f437:babi pig|1f404:sapi cow|1f411:domba sheep|1f414:ayam chicken|1f9f1:bata blok brick|1fab5:kayu wood|1faa8:batu rock|1f3f0:kastil castle|1f5fa:peta map|1f9ed:kompas compass|2764:hati nyawa heart',
+ ekspresi:'1f600:senyum lebar grin|1f601:nyengir|1f602:ngakak tertawa lol|1f923:guling tertawa rofl|1f605:keringat senyum|1f606:tertawa merem|1f609:kedip wink|1f60a:senyum malu|1f60d:cinta love|1f929:kagum star struck|1f618:cium kiss|1f61c:melet|1f92a:gila zany|1f911:mata uang|1f914:mikir thinking|1f928:curiga|1f610:datar|1f611:ekspresi kosong|1f644:putar mata|1f60f:smirk|1f62c:grimace|1f925:bohong|1f634:tidur sleep|1f924:ngiler|1f927:bersin|1f975:kepanasan|1f976:kedinginan|1f635:pusing|1f92f:kepala meledak mind blown|1f920:koboi|1f973:pesta party|1f60e:keren cool|1f913:kutu buku nerd|1f9d0:selidik monocle|1f615:bingung|1f62e:kaget|1f632:terkejut|1f633:malu merah|1f97a:memelas|1f626:cemas|1f628:takut|1f631:teriak scream|1f622:sedih nangis|1f62d:nangis keras cry|1f624:kesal|1f621:marah angry|1f92c:mengumpat|1f608:jahat devil|1f47f:iblis marah|1f4a9:poop|1f921:badut clown|1f648:monyet tutup mata|1f649:tutup telinga|1f64a:tutup mulut|1f440:mata melirik eyes|1f480:tengkorak mati|1f5ff:moai batu meme|1f44f:tepuk tangan clap|1f64f:mohon terima kasih|1f926:facepalm|1f937:entahlah shrug',
+ panah:'2b06:atas up|2197:kanan atas|27a1:kanan right|2198:kanan bawah|2b07:bawah down|2199:kiri bawah|2b05:kiri left|2196:kiri atas|2195:atas bawah|2194:kiri kanan|21a9:balik kiri|21aa:balik kanan|2934:belok naik|2935:belok turun|1f504:putar ulang refresh|1f446:tunjuk atas|1f447:tunjuk bawah|1f448:tunjuk kiri|1f449:tunjuk kanan|261d:telunjuk|1faf5:tunjuk kamu|1f4cd:pin lokasi|1f4cc:paku pin|1f53a:segitiga atas|1f53b:segitiga bawah|27b0:loop|1f51d:top',
+ aksi:'1f525:api fire|1f4a5:ledakan boom|26a1:petir lightning|2728:kilau sparkles|1f31f:bintang bersinar|2b50:bintang star|1f4ab:pusing bintang|1f4a8:angin kabur dash|1f4a6:cipratan air|1f4a7:tetes air|1f30a:ombak wave|2744:salju snow|1f32a:tornado|1f308:pelangi rainbow|2604:komet|1f680:roket rocket|1f389:confetti pesta|1f38a:bola confetti|1f386:kembang api|1f387:kembang api tangan|1f4af:seratus 100|1f4a2:marah simbol|1f4a4:zzz tidur|1f4ac:balon obrolan|1f4ad:balon pikiran|1f5ef:balon marah|2757:tanda seru|2753:tanda tanya|26a0:peringatan warning|1f6ab:dilarang|2705:benar check|274c:salah cross|1f514:lonceng bell subscribe|1f44d:suka like jempol|1f44e:tidak suka|270a:kepalan|1f44a:tinju punch|1f4aa:otot kuat|1f3b5:nada musik|1f3b6:musik|1f4e2:pengumuman|1f4e3:megafon|23f0:alarm jam|23f3:jam pasir|1f381:hadiah gift|1f534:rekam merah live'};
+const STK_CATS=[['gaming','Gaming'],['ekspresi','Ekspresi/Meme'],['panah','Panah'],['aksi','Aksi/Efek'],['badge','Badge/Label'],['neon','Neon/Glow'],['komik','Komik/SFX'],['bingkai','Bingkai']];
+for(const [cat,list] of Object.entries(EMOJI))for(const row of list.split('|')){const [cp,name]=row.split(':'),code=parseInt(cp,16);if(CAT.has('stk:e-'+cp))continue;
+ addItem({id:'stk:e-'+cp,kind:'stk',cat,name,url:EMOJI_URL+cp+'.svg',ch:String.fromCodePoint(code)+(code<0x1f000?'\uFE0F':'')})}
+
+/* ---------- stiker desain bawaan: digambar saat "diunduh", lalu disimpan sebagai PNG ---------- */
+const STK_FONT="900 100px Impact,'Arial Black',system-ui,sans-serif";
+function fitText(g,text,x,y,maxW,size,fill,stroke,lw){g.font=STK_FONT.replace('100px',size+'px');const w=g.measureText(text).width;if(w>maxW){size*=maxW/w;g.font=STK_FONT.replace('100px',size+'px')}
+ g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';if(lw){g.lineWidth=lw;g.strokeStyle=stroke;g.strokeText(text,x,y)}g.fillStyle=fill;g.fillText(text,x,y)}
+function roundPath(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function starPath(g,cx_,cy,n,R,r,turn=0){g.beginPath();for(let i=0;i<n*2;i++){const a=turn-Math.PI/2+i*Math.PI/n,q=i%2?r:R;g[i?'lineTo':'moveTo'](cx_+Math.cos(a)*q,cy+Math.sin(a)*q)}g.closePath()}
+const BADGES=['SUBSCRIBE|#e11d2e','LIKE & SHARE|#2563eb','ADDON BARU|#16a34a','TUTORIAL|#7c3aed','UPDATE|#ea580c','LINK DI DESKRIPSI|#0f766e','GRATIS|#15803d','HOT|#dc2626','NEW|#0891b2','LIVE|#b91c1c','MCPE 1.21|#4d7c0f','WAJIB COBA|#c2410c','VIRAL|#be185d','PART 2|#4338ca','TAMAT|#334155','SPOILER|#a16207','PRO PLAYER|#1d4ed8','NOOB|#65a30d','EPIC|#9333ea','LEGENDARY|#b45309','MOD|#0e7490','DOWNLOAD|#047857','KOMEN DIBAWAH|#6d28d9','FOLLOW|#db2777','TIPS|#0369a1','RAHASIA|#1f2937','CHALLENGE|#e11d48','GIVEAWAY|#d97706','TOP 1|#ca8a04','TOP 5|#2563eb','GAME OVER|#111827','VICTORY|#059669'];
+const BADGE_SHAPES=['pill','ribbon','tag','box'];
+BADGES.forEach((row,i)=>{const [word,color]=row.split('|'),shape=BADGE_SHAPES[i%4];addItem({id:'stk:b-'+i,kind:'stk',cat:'badge',name:word.toLowerCase(),w:640,h:200,draw(g){
+ g.fillStyle=color;g.strokeStyle='#fff';g.lineWidth=10;g.shadowColor='#0008';g.shadowBlur=12;g.shadowOffsetY=6;
+ if(shape==='pill')roundPath(g,20,30,600,140,70);else if(shape==='box')roundPath(g,20,30,600,140,16);else{g.beginPath();const pts=shape==='ribbon'?[[15,30],[625,30],[575,100],[625,170],[15,170],[65,100]]:[[15,100],[95,30],[625,30],[625,170],[95,170]];pts.forEach((p,n)=>g[n?'lineTo':'moveTo'](p[0],p[1]));g.closePath()}
+ g.fill();g.shadowColor='transparent';g.stroke();if(shape==='tag'){g.fillStyle='#fff';g.beginPath();g.arc(85,100,14,0,7);g.fill()}
+ fitText(g,word,shape==='tag'?350:320,104,shape==='tag'?470:470,78,'#fff','#0007',8)}})});
+const NEON_SHAPES={hati:g=>{g.beginPath();g.moveTo(256,420);g.bezierCurveTo(40,270,70,90,180,100);g.bezierCurveTo(225,104,250,140,256,165);g.bezierCurveTo(262,140,287,104,332,100);g.bezierCurveTo(442,90,472,270,256,420)},
+ bintang:g=>starPath(g,256,265,5,190,82),lingkaran:g=>{g.beginPath();g.arc(256,256,180,0,7)},segitiga:g=>{g.beginPath();g.moveTo(256,70);g.lineTo(450,420);g.lineTo(62,420);g.closePath()},
+ petir:g=>{g.beginPath();[[300,40],[130,290],[240,290],[200,470],[390,200],[270,200]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...p));g.closePath()},panah:g=>{g.beginPath();[[60,210],[290,210],[290,120],[460,256],[290,392],[290,302],[60,302]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...p));g.closePath()},
+ centang:g=>{g.beginPath();g.moveTo(80,270);g.lineTo(200,390);g.lineTo(430,130)},silang:g=>{g.beginPath();g.moveTo(110,110);g.lineTo(400,400);g.moveTo(400,110);g.lineTo(110,400)},
+ berlian:g=>{g.beginPath();[[150,100],[362,100],[455,215],[256,440],[57,215]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...p));g.closePath();g.moveTo(57,215);g.lineTo(455,215)},mahkota:g=>{g.beginPath();[[80,390],[60,140],[170,250],[256,90],[342,250],[452,140],[432,390]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...p));g.closePath()},cincin:g=>{g.beginPath();g.ellipse(256,256,200,70,-.35,0,7)},kilat:g=>starPath(g,256,256,4,200,40)};
+const NEON_COLORS=['#ff2bd6','#22e8ff','#39ff6a','#ffe93b','#ff5a36','#a78bfa'];
+function neonStroke(g,color,path){g.lineCap=g.lineJoin='round';g.shadowColor=color;for(const [w,blur,col] of [[26,45,color],[18,24,color],[7,8,'#fff']]){g.lineWidth=w;g.shadowBlur=blur;g.strokeStyle=col;path();g.stroke()}}
+Object.entries(NEON_SHAPES).forEach(([name,shape],i)=>addItem({id:'stk:n-'+name,kind:'stk',cat:'neon',name:'neon '+name,w:512,h:512,draw(g){neonStroke(g,NEON_COLORS[i%6],()=>shape(g))}}));
+['GG','WOW','LIVE','NEW','PRO','EPIC','OMG','WIN','LOL','MCPE','BOSS','PLAY'].forEach((word,i)=>addItem({id:'stk:nw-'+word.toLowerCase(),kind:'stk',cat:'neon',name:'neon tulisan '+word.toLowerCase(),w:512,h:300,draw(g){const c=NEON_COLORS[(i+1)%6];
+ g.font=STK_FONT.replace('100px','170px');g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.shadowColor=c;
+ for(const [w,blur,col] of [[18,45,c],[10,20,c],[4,6,'#fff']]){g.lineWidth=w;g.shadowBlur=blur;g.strokeStyle=col;g.strokeText(word,256,155,440)}}}));
+const KOMIK=['BOOM!','POW!','BAM!','WOW!','ZAP!','CRASH!','KABOOM!','WHAM!','SLASH!','DUAR!','BRAK!','JEDAR!','HAH?!','ASTAGA!','MANTAP!','GOKIL!','ANJAY!','WKWKWK','TIDAK!!!','AWAS!','HAHA!','OPS!','YEAY!','SSST!'];
+const KOMIK_COLORS=[['#ffd60a','#e11d48'],['#fb5607','#fff'],['#3a86ff','#ffe14d'],['#ff006e','#fff'],['#8ac926','#111'],['#fff','#e11d48']];
+KOMIK.forEach((word,i)=>addItem({id:'stk:k-'+i,kind:'stk',cat:'komik',name:word.toLowerCase(),w:512,h:420,draw(g){const [bg,fg]=KOMIK_COLORS[i%6],kind=i%3;g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#111';g.fillStyle=bg;
+ if(kind===0)starPath(g,256,210,14,205,140,i*.1);
+ else if(kind===1){g.beginPath();g.ellipse(256,190,235,155,0,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(150,320);g.lineTo(110,410);g.lineTo(235,340);g.closePath()}
+ else{g.beginPath();for(let k=0;k<12;k++){const a=k*Math.PI/6,b=a+Math.PI/12;g[k?'lineTo':'moveTo'](256+Math.cos(a)*200,210+Math.sin(a)*160);g.quadraticCurveTo(256+Math.cos(b)*275,210+Math.sin(b)*220,256+Math.cos(a+Math.PI/6)*200,210+Math.sin(a+Math.PI/6)*160)}g.closePath()}
+ g.fill();g.stroke();g.translate(256,kind===1?190:210);g.rotate((i%2?1:-1)*.1);fitText(g,word,0,0,330,120,fg,'#111',16)}}));
+const FRAMES=['putih','emas','merah','neon cyan','neon pink','ganda','sudut','putus-putus','pelangi','blok rumput','blok batu','blok diamond','film','polaroid','hud game','bulat','sinematik','komik'];
+FRAMES.forEach((name,i)=>addItem({id:'stk:f-'+i,kind:'stk',cat:'bingkai',name:'bingkai '+name,w:1280,h:720,frame:true,draw(g){const W=1280,H=720,box=(m,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.strokeRect(m,m,W-m*2,H-m*2)};
+ if(i===0)box(20,40,'#fff');else if(i===1){box(22,44,'#b8860b');box(22,20,'#ffd700');box(52,6,'#ffd700')}else if(i===2)box(20,40,'#e11d2e');
+ else if(i===3||i===4)neonStroke(g,i===3?'#22e8ff':'#ff2bd6',()=>roundPath(g,36,36,W-72,H-72,40));else if(i===5){box(14,16,'#fff');box(46,8,'#fff')}
+ else if(i===6){g.lineWidth=26;g.strokeStyle='#2fd3c6';for(const [x,y,a,b] of [[30,30,1,1],[W-30,30,-1,1],[30,H-30,1,-1],[W-30,H-30,-1,-1]]){g.beginPath();g.moveTo(x,y+b*150);g.lineTo(x,y);g.lineTo(x+a*150,y);g.stroke()}}
+ else if(i===7){g.setLineDash([60,30]);box(26,22,'#ffe14d')}else if(i===8){const gr=g.createLinearGradient(0,0,W,H);['#f00','#ff0','#0f0','#0ff','#00f','#f0f'].forEach((c,n)=>gr.addColorStop(n/5,c));box(24,48,gr)}
+ else if(i>=9&&i<=11){const cols=[['#5b9b37','#6fb145','#7a5533'],['#7d7d7d','#999','#666'],['#4ee3d8','#a5fff6','#2bb5ad']][i-9],s=64;for(let x=0;x<W;x+=s)for(let y=0;y<H;y+=s){if(x>0&&x<W-s&&y>0&&y<H-s-16)continue;for(let a=0;a<4;a++)for(let b=0;b<4;b++){g.fillStyle=i===9&&b>1?(a+b)%2?cols[2]:'#8b6239':cols[(a*7+b*3+x/s+y/s|0)%(i===9?2:3)];g.fillRect(x+a*16,y+b*16,16,16)}}}
+ else if(i===12){g.fillStyle='#111';g.fillRect(0,0,W,90);g.fillRect(0,H-90,W,90);g.fillStyle='#fff';for(let x=20;x<W;x+=80){g.fillRect(x,28,44,34);g.fillRect(x,H-62,44,34)}}
+ else if(i===13){g.fillStyle='#fafaf5';g.fillRect(0,0,W,46);g.fillRect(0,0,46,H);g.fillRect(W-46,0,46,H);g.fillRect(0,H-130,W,130)}
+ else if(i===14){box(24,4,'#39ff6a');g.fillStyle='#39ff6a';for(const [x,y] of [[24,24],[W-224,24],[24,H-48],[W-224,H-48]])g.fillRect(x,y,200,24);g.fillStyle='#e11d48';g.beginPath();g.arc(W-70,90,22,0,7);g.fill()}
+ else if(i===15){g.fillStyle='#000';g.beginPath();g.rect(0,0,W,H);g.ellipse(W/2,H/2,W*.47,H*.47,0,0,7,true);g.fill();g.lineWidth=12;g.strokeStyle='#fff';g.beginPath();g.ellipse(W/2,H/2,W*.47,H*.47,0,0,7);g.stroke()}
+ else if(i===16){g.fillStyle='#000';g.fillRect(0,0,W,90);g.fillRect(0,H-90,W,90)}else{box(18,36,'#111');box(40,12,'#fff');box(52,10,'#111')}}}));
+/* panah desain (melengkung) melengkapi panah emoji */
+['#ef4444','#facc15','#22c55e','#38bdf8','#ffffff','#f472b6'].forEach((c,i)=>{for(const curve of [false,true])addItem({id:'stk:p-'+(curve?'l':'t')+i,kind:'stk',cat:'panah',name:(curve?'panah lengkung ':'panah tebal ')+['merah','kuning','hijau','biru','putih','pink'][i],w:512,h:512,draw(g){g.lineCap=g.lineJoin='round';
+ const path=()=>{g.beginPath();if(curve){g.moveTo(80,420);g.quadraticCurveTo(90,130,380,130);g.moveTo(290,50);g.lineTo(395,130);g.lineTo(290,215)}else{g.moveTo(70,256);g.lineTo(420,256);g.moveTo(300,130);g.lineTo(430,256);g.lineTo(300,382)}};
+ g.strokeStyle='#111';g.lineWidth=78;path();g.stroke();g.strokeStyle=c;g.lineWidth=48;path();g.stroke()}})});
+
+/* ---------- font: Fontsource (lisensi terbuka), berkas woff2 diunduh dari CDN ---------- */
+const FONT_CATS=[['display','Display/Gaming'],['brush','Brush/Graffiti'],['komik','Komik/Bold'],['retro','Retro/Pixel'],['future','Futuristic'],['serif','Serif/Elegan'],['script','Script'],['custom','Punyaku']];
+const FONTS={display:'bangers|bungee|russo-one|black-ops-one|luckiest-guy|titan-one|alfa-slab-one|anton',brush:'permanent-marker|rock-salt|rubik-spray-paint|rubik-wet-paint|sedgwick-ave-display|knewave|kaushan-script',komik:'comic-neue|chewy|fredoka|boogaloo|lilita-one|carter-one|bubblegum-sans',
+ retro:'press-start-2p|vt323|silkscreen|pixelify-sans|monoton|shrikhand|rubik-pixels',future:'orbitron|audiowide|michroma|exo-2|rajdhani|oxanium|quantico',serif:'playfair-display|cinzel|cormorant-garamond|dm-serif-display|abril-fatface|libre-baskerville|marcellus',script:'pacifico|lobster|great-vibes|dancing-script|caveat|satisfy|sacramento'};
+for(const [cat,list] of Object.entries(FONTS))for(const slug of list.split('|'))addItem({id:'font:'+slug,kind:'font',cat,name:slug.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ').replace('Vt323','VT323').replace('Dm ','DM '),url:`https://cdn.jsdelivr.net/npm/@fontsource/${slug}@6/files/${slug}-latin-400-normal.woff2`});
+
+/* ---------- transisi tambahan (8 transisi lama tetap "Bawaan") ---------- */
+const TX_CATS=[['fade','Fade/Dip'],['slide','Slide/Cover'],['wipe','Wipe/Iris'],['zoom','Zoom'],['spin','Spin/Flip'],['glitch','Glitch'],['flash','Flash/Burn'],['blur','Blur/Shake'],['split','Split'],['skew','Skew/3D']];
+const TX_BUILTIN={dissolve:'fade',dipBlack:'fade',slideL:'slide',slideR:'slide',zoomIn:'zoom',zoomOut:'zoom',flash:'flash',glitch:'glitch',blur:'wipe'};
+const TXR={};
+let pixCan=null;
+/* r = {g,W,H,A,B,p,e,time,put}. Semua fungsi: p=0 tampak klip A, p=1 tampak klip B. */
+function txDef(id,cat,name,desc,icon,render){TX[id]=[name,desc,icon];TXR[id]=render;addItem({id:'tx:'+id,kind:'tx',cat,name,desc,icon,key:id})}
+const bell=p=>1-Math.abs(p-.5)*2;
+const half=r=>r.p<.5?r.A:r.B;
+const fillA=(r,color,a)=>{r.g.globalAlpha=clamp(a,0,1);r.g.fillStyle=color;r.g.fillRect(0,0,r.W,r.H)};
+const clipped=(r,path,img)=>{r.g.save();r.g.beginPath();path(r.g);r.g.clip();r.put(img);r.g.restore()};
+for(const [id,name,color] of [['dipWhite','Dip to White','#fff'],['dipRed','Dip Merah','#c1121f'],['dipBlue','Dip Biru','#0b3d91']])txDef(id,'fade',name,'Memudar lewat warna',  '●',r=>{r.put(half(r));fillA(r,color,bell(r.p))});
+txDef('additive','fade','Fade Terang','Larut dengan cahaya tambahan','◑',r=>{r.put(r.A,{a:clamp(2-r.p*2,0,1)});r.g.globalCompositeOperation='lighter';r.put(r.B,{a:clamp(r.p*2,0,1)})});
+for(const [id,name,dx,dy,icon] of [['slideU','Push Atas',0,-1,'⇡'],['slideD','Push Bawah',0,1,'⇣']])txDef(id,'slide',name,'Klip baru mendorong klip lama',icon,r=>{r.put(r.A,{x:dx*r.e*r.W,y:dy*r.e*r.H});r.put(r.B,{x:-dx*(1-r.e)*r.W,y:-dy*(1-r.e)*r.H})});
+for(const [s,label,dx,dy,icon] of [['L','Kiri',-1,0,'←'],['R','Kanan',1,0,'→'],['U','Atas',0,-1,'↑'],['D','Bawah',0,1,'↓']]){
+ txDef('cover'+s,'slide','Cover '+label,'Klip baru menutupi',icon,r=>{r.put(r.A);r.put(r.B,{x:-dx*(1-r.e)*r.W,y:-dy*(1-r.e)*r.H})});
+ txDef('uncover'+s,'slide','Uncover '+label,'Klip lama ditarik keluar',icon,r=>{r.put(r.B);r.put(r.A,{x:dx*r.e*r.W,y:dy*r.e*r.H})});
+ txDef('wipe'+s,'wipe','Wipe '+label,'Sapuan garis lurus',icon,r=>{const {W,H,e}=r;r.put(r.A);clipped(r,g=>g.rect(dx<0?W*(1-e):0,dy<0?H*(1-e):0,dx?W*e:W,dy?H*e:H),r.B)})}
+txDef('wipeDiag','wipe','Wipe Diagonal','Sapuan miring','◢',r=>{const {W,H,e}=r,d=(W+H)*e;r.put(r.A);clipped(r,g=>{g.moveTo(0,0);g.lineTo(d,0);g.lineTo(d-H,H);g.lineTo(0,H)},r.B)});
+const circle=(r,q)=>g=>g.arc(r.W/2,r.H/2,Math.max(0,Math.hypot(r.W,r.H)/2*q),0,Math.PI*2);
+txDef('irisOpen','wipe','Iris Buka','Lingkaran membesar','◎',r=>{r.put(r.A);clipped(r,circle(r,r.e),r.B)});
+txDef('irisClose','wipe','Iris Tutup','Lingkaran mengecil','◉',r=>{r.put(r.B);if(r.e<1)clipped(r,circle(r,1-r.e),r.A)});
+txDef('diamond','wipe','Diamond','Belah ketupat membesar','◆',r=>{const x=r.W/2,y=r.H/2,d=(x+y)*r.e;r.put(r.A);clipped(r,g=>{g.moveTo(x,y-d);g.lineTo(x+d,y);g.lineTo(x,y+d);g.lineTo(x-d,y)},r.B)});
+for(const [id,name,dir] of [['clockCW','Jam Searah',1],['clockCCW','Jam Berlawanan',-1]])txDef(id,'wipe',name,'Sapuan jarum jam','◷',r=>{r.put(r.A);if(r.p>0)clipped(r,g=>{g.moveTo(r.W/2,r.H/2);g.arc(r.W/2,r.H/2,Math.hypot(r.W,r.H),-Math.PI/2,-Math.PI/2+dir*Math.PI*2*r.e,dir<0)},r.B)});
+txDef('blinds','wipe','Tirai','Bilah tirai membuka','▤',r=>{const n=10,h=r.H/n;r.put(r.A);clipped(r,g=>{for(let i=0;i<n;i++)g.rect(0,i*h,r.W,Math.ceil(h*r.e))},r.B)});
+txDef('checker','wipe','Kotak Catur','Kotak muncul bergantian','▦',r=>{const n=8,w=r.W/n,h=r.H/5;r.put(r.A);clipped(r,g=>{for(let x=0;x<n;x++)for(let y=0;y<5;y++){const q=clamp(r.p*2-(x+y)%2,0,1);if(q>0)g.rect(x*w,y*h,Math.ceil(w*q),Math.ceil(h))}},r.B)});
+txDef('crossZoom','zoom','Cross Zoom','Zoom dalam lalu keluar','✳',r=>{r.put(half(r),{s:1+bell(r.p)*1.2});r.put(half(r),{s:1+bell(r.p)*1.45,a:.45*bell(r.p)})});
+txDef('zoomPunch','zoom','Punch Zoom','Hentakan zoom cepat','⊛',r=>{const s=r.p<.5?1+Math.pow(r.p*2,3)*.6:1+Math.pow(2-r.p*2,3)*.6;r.put(half(r),{s})});
+txDef('bounce','zoom','Zoom Pantul','Klip baru memantul masuk','◍',r=>{const u=r.p-1,s=r.p>=1?1:Math.max(0,1+2.7*u*u*u+1.7*u*u);r.put(r.A);r.put(r.B,{s})});
+for(const [id,name,dir] of [['whipL','Whip Kiri',-1],['whipR','Whip Kanan',1]])txDef(id,'zoom',name,'Sapuan kamera cepat',dir<0?'⇇':'⇉',r=>{const k=r.p<.5?Math.pow(r.p*2,3):-Math.pow(2-r.p*2,3),img=half(r),x=dir*k*r.W;
+ for(let i=0;i<5;i++){const off=x-dir*i*r.W*.045*bell(r.p);for(const tile of [-1,0,1])r.put(img,{x:off+tile*r.W,a:i?.28:1})}});
+txDef('spin','spin','Spin','Berputar penuh','↻',r=>{r.put(half(r),{r:(r.p<.5?r.p*r.p*2:-(1-r.p)*(1-r.p)*2)*Math.PI*2,s:1+bell(r.p)*.8})});
+txDef('spinZoom','spin','Spin Zoom','Berputar sambil mengecil','⟳',r=>{r.put(r.B);if(r.p<1)r.put(r.A,{r:r.e*Math.PI*2,s:1-r.e})});
+txDef('flipH','spin','Flip Horizontal','Balik seperti kartu','⇋',r=>{r.put(half(r),{sx:Math.abs(1-r.e*2)})});
+txDef('flipV','spin','Flip Vertikal','Balik atas bawah','⇅',r=>{r.put(half(r),{sy:Math.abs(1-r.e*2)})});
+txDef('swing','spin','Ayun','Jatuh berayun dari sudut','◜',r=>{r.put(r.B);if(r.p<1){const g=r.g;g.save();g.rotate(r.e*r.e*Math.PI/2);r.put(r.A);g.restore()}});
+txDef('rgbSplit','glitch','RGB Split','Warna terpisah','▥',r=>{const g=r.g,d=bell(r.p)*r.W*.06,img=half(r);r.put(img);if(d<=0)return;g.globalCompositeOperation='screen';r.put(img,{a:.6,x:-d,filter:'sepia(1) saturate(8) hue-rotate(-50deg)'});r.put(img,{a:.6,x:d,filter:'sepia(1) saturate(8) hue-rotate(150deg)'})});
+txDef('scanline','glitch','Scanline','Garis TV lama','▤',r=>{const g=r.g,{W,H}=r,a=bell(r.p);r.put(half(r));g.fillStyle='#000';g.globalAlpha=a*.7;const step=Math.max(4,Math.round(H/90));for(let y=0;y<H;y+=step)g.fillRect(0,y,W,step/2);g.globalAlpha=a*.5;g.fillStyle='#fff';g.fillRect(0,(r.p*2.3%1)*H,W,H*.05)});
+txDef('pixelate','glitch','Pixelate','Pecah jadi piksel','▩',r=>{const img=half(r),size=Math.max(1,Math.round(1+bell(r.p)*r.W/20));if(size<=1)return r.put(img);pixCan=pixCan||document.createElement('canvas');const w=Math.ceil(r.W/size),h=Math.ceil(r.H/size);pixCan.width=w;pixCan.height=h;pixCan.getContext('2d').drawImage(img,0,0,w,h);r.g.imageSmoothingEnabled=false;r.g.drawImage(pixCan,0,0,w*size,h*size);r.g.imageSmoothingEnabled=true});
+txDef('slices','glitch','Irisan Geser','Potongan bergeser berlawanan','☰',r=>{const n=9,h=r.H/n,g=r.g;for(let i=0;i<n;i++){const d=i%2?1:-1;g.save();g.beginPath();g.rect(0,i*h,r.W,Math.ceil(h));g.clip();r.put(r.A,{x:d*r.e*r.W});r.put(r.B,{x:-d*(1-r.e)*r.W});g.restore()}});
+txDef('strobe','flash','Strobe','Kedip cepat','✶',r=>{const on=Math.floor(r.p*10)%2;r.put(half(r));if(r.p>.05&&r.p<.95&&on)fillA(r,'#fff',.85)});
+txDef('filmBurn','flash','Film Burn','Terbakar jingga','❂',r=>{const g=r.g,{W,H,p}=r,a=bell(p);r.put(half(r));g.globalCompositeOperation='screen';for(const [dx,dy,c] of [[.2,.3,'255,120,20'],[.8,.6,'255,60,10'],[.5,.9,'255,220,90']]){const x=W*(dx+(p-.5)*.5),y=H*dy,gr=g.createRadialGradient(x,y,0,x,y,W*(.15+a*.7));gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(0,0,W,H)}fillA(r,'#fff3d0',Math.pow(a,4)*.8)});
+txDef('lightLeak','flash','Light Leak','Bocoran cahaya lewat','✺',r=>{const g=r.g,{W,H,p}=r;r.put(r.A);r.put(r.B,{a:r.e});const x=W*(p*1.8-.4),gr=g.createLinearGradient(x-W*.4,0,x+W*.4,H*.3);gr.addColorStop(0,'rgba(255,90,160,0)');gr.addColorStop(.5,`rgba(255,200,120,${bell(p)*.9})`);gr.addColorStop(1,'rgba(90,160,255,0)');g.globalCompositeOperation='screen';g.globalAlpha=1;g.fillStyle=gr;g.fillRect(0,0,W,H)});
+txDef('blurFade','blur','Blur Larut','Buram lalu tajam','≈',r=>{const b=bell(r.p)*r.W*.03,f=b>.3?`blur(${b}px)`:'';r.put(r.A,{filter:f,s:1+bell(r.p)*.08});r.put(r.B,{filter:f,a:r.e,s:1+bell(r.p)*.08})});
+txDef('motionBlur','blur','Motion Blur','Geser dengan jejak','≡',r=>{const img=half(r),d=bell(r.p)*r.W*.25;r.put(img);for(let i=1;i<=7;i++)r.put(img,{x:d*(i/7)*(r.p<.5?-1:1),a:.22})});
+txDef('shake','blur','Guncang','Kamera bergetar','〰',r=>{const a=bell(r.p)*r.W*.045,f=Math.floor(r.time*30);r.put(half(r),{s:1+bell(r.p)*.15,x:Math.sin(f*12.9)*a,y:Math.cos(f*7.3)*a})});
+txDef('barnOpen','split','Barn Door Buka','Pintu membuka ke samping','◫',r=>{const {W,H,e}=r;r.put(r.B);if(e>=1)return;for(const d of [-1,1]){r.g.save();r.g.translate(d*e*W/2,0);clipped(r,g=>g.rect(d<0?0:W/2,0,W/2,H),r.A);r.g.restore()}});
+txDef('barnClose','split','Barn Door Tutup','Pintu menutup dari samping','◨',r=>{const {W,H,e}=r;r.put(r.A);for(const d of [-1,1]){r.g.save();r.g.translate(d*(1-e)*W/2,0);clipped(r,g=>g.rect(d<0?0:W/2,0,W/2,H),r.B);r.g.restore()}});
+txDef('splitV','split','Belah Atas-Bawah','Layar terbelah mendatar','⬓',r=>{const {W,H,e}=r;r.put(r.B);if(e>=1)return;for(const d of [-1,1]){r.g.save();r.g.translate(0,d*e*H/2);clipped(r,g=>g.rect(0,d<0?0:H/2,W,H/2),r.A);r.g.restore()}});
+txDef('skewSlide','skew','Skew Slide','Geser sambil miring','▱',r=>{const g=r.g,k=r.p<.5?r.p*r.p*4:-(1-r.p)*(1-r.p)*4,img=half(r);g.save();g.translate(r.W/2,r.H/2);g.transform(1,0,-k*.6,1,-k*r.W*.55,0);g.translate(-r.W/2,-r.H/2);r.put(img);g.restore()});
+txDef('cube','skew','Kubus 3D','Putaran sisi kubus','◧',r=>{const {W,H,e}=r,g=r.g,side=(img,x,w,tilt)=>{if(w<1)return;const n=24;for(let i=0;i<n;i++){const u=(i+.5)/n,h=H*(1-Math.abs(tilt)*.18*(tilt>0?1-u:u));const x0=Math.round(x+i*w/n),x1=Math.round(x+(i+1)*w/n);if(x1>x0)g.drawImage(img,i*W/n,0,W/n,H,x0,(H-h)/2,x1-x0,h)}};side(r.A,0,W*(1-e),e);side(r.B,W*(1-e),W*e,-(1-e))});
+txDef('fold','skew','Lipat Perspektif','Klip lama terlipat menjauh','◩',r=>{const {W,H,e}=r,g=r.g;r.put(r.B);if(e>=1)return;const n=24,w=W*(1-e);for(let i=0;i<n;i++){const u=(i+.5)/n,h=H*(1-e*u*.55);const x0=Math.round(i*w/n),x1=Math.round((i+1)*w/n);if(x1>x0)g.drawImage(r.A,i*W/n,0,W/n,H,x0,(H-h)/2,x1-x0,h)}});
+function runTransition(type,A,B,p,time,g,W,H){const r={g,W,H,A,B,p,e:p*p*(3-2*p),time,put(img,o={}){const s=o.s===undefined?1:o.s;g.save();g.globalAlpha*=clamp(o.a===undefined?1:o.a,0,1);if(o.filter)g.filter=o.filter;g.translate(W/2+(o.x||0),H/2+(o.y||0));if(o.r)g.rotate(o.r);g.scale(s*(o.sx===undefined?1:o.sx),s*(o.sy===undefined?1:o.sy));g.drawImage(img,-W/2,-H/2,W,H);g.restore()}};
+ TXR[type](r)}
+const txReady=type=>!TXR[type]||DL.has('tx:'+type);
+
+/* ---------- unduh, hapus, muat ---------- */
+const FONT_MAGIC=['00010000','4f54544f','774f4632','774f4646','74727565','74746366'];
+const fontOk=buf=>FONT_MAGIC.includes([...new Uint8Array(buf.slice(0,4))].map(v=>v.toString(16).padStart(2,'0')).join(''));
+async function fetchBytes(url,onProgress){let res;try{res=await fetch(url)}catch(e){throw new Error('tidak bisa terhubung. Periksa internet')}
+ if(!res.ok)throw new Error('server menjawab '+res.status);const total=+res.headers.get('content-length')||0;
+ if(!res.body||!res.body.getReader)return res.arrayBuffer();
+ const reader=res.body.getReader(),parts=[];let got=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;if(got>30e6){reader.cancel();throw new Error('berkas terlalu besar (maksimal 30 MB)')}onProgress(total?Math.min(99,got/total*100):null)}
+ return new Blob(parts).arrayBuffer()}
+const canvasBlob=can=>new Promise((res,rej)=>can.toBlob(b=>b?res(b):rej(new Error('gambar gagal dibuat')),'image/png'));
+async function stickerBlob(item,onProgress){const can=document.createElement('canvas');
+ if(item.url){const data=await fetchBytes(item.url,onProgress),url=URL.createObjectURL(new Blob([data],{type:'image/svg+xml'}));
+  try{const img=await loadEl('img',url);can.width=can.height=512;can.getContext('2d').drawImage(img,0,0,512,512)}finally{URL.revokeObjectURL(url)}}
+ else{can.width=item.w;can.height=item.h;item.draw(can.getContext('2d'))}
+ return canvasBlob(can)}
+const fontFaces=new Map(),fontFamily=id=>'cpf-'+id.slice(5);
+async function loadFace(id,buf){const face=new FontFace(fontFamily(id),buf);await face.load();document.fonts.add(face);fontFaces.set(id,face);return face}
+async function saveAsset(meta,data){try{await assetTx('readwrite',(m,b)=>{m.put(meta,meta.id);if(data)b.put(data,meta.id)})}catch(e){throw new Error('penyimpanan perangkat penuh atau diblokir')}DL.set(meta.id,meta)}
+const assetBlob=id=>assetTx('readonly',(m,b)=>b.get(id)).catch(()=>null);
+function downloadAsset(id){if(DL.has(id))return Promise.resolve(true);const item=CAT.get(id);if(!item)return Promise.resolve(false);
+ let job=DLING.get(id);if(job)return job.done;job={pct:null};DLING.set(id,job);paintAsset(id);
+ job.done=(async()=>{const progress=v=>{job.pct=v;paintAsset(id)};
+  try{const meta={id,kind:item.kind,cat:item.cat,name:item.name,size:0};let data=null;
+   if(item.kind==='stk'){data=await stickerBlob(item,progress);meta.size=data.size}
+   else if(item.kind==='font'){const buf=await fetchBytes(item.url,progress);if(!fontOk(buf))throw new Error('berkas yang diterima bukan font');await loadFace(id,buf.slice(0));data=new Blob([buf]);meta.size=buf.byteLength}
+   else{data=new Blob([JSON.stringify({transition:item.key,version:1})]);meta.size=data.size}
+   await saveAsset(meta,data);return true}
+  catch(e){toast(`Gagal mengunduh ${item.name}: ${e.message}`);return false}
+  finally{DLING.delete(id);assetsChanged(id)}})();
+ return job.done}
+function assetsChanged(id){assetVer++;paintAsset(id);frameKey='';ensureAssets();catRefreshSoon()}
+/* aset yang dipakai proyek ini */
+function usedAssets(){const used=new Set(),byId=new Map((P&&P.media||[]).map(m=>[m.id,m]));if(!P)return used;
+ for(const c of P.clips){const m=byId.get(c.mediaId);if(m&&m.stk)used.add(m.stk);if(c.type==='text'&&c.font)used.add(c.font);if(c.track==='V1'&&TXR[c.tx])used.add('tx:'+c.tx)}return used}
+const missingAssets=()=>[...usedAssets()].filter(id=>!DL.has(id));
+/* muat ke memori hanya aset (yang sudah diunduh) yang benar-benar dipakai proyek */
+const assetLoading=new Map();
+function loadAsset(id,media){const key=id+'|'+(media?media.id:'');let job=assetLoading.get(key);if(job)return job;
+ job=(async()=>{try{const blob=await assetBlob(id);if(!blob){if(DL.has(id)){DL.delete(id);assetVer++}return false}
+   if(media){await attach(media,blob)}else if(!fontFaces.has(id))await loadFace(id,await blob.arrayBuffer());return true}catch(e){if(media)delete RT[media.id];return false}
+  finally{assetLoading.delete(key)}})();assetLoading.set(key,job);return job}
+function ensureAssets(){if(!P)return Promise.resolve();const jobs=[];
+ for(const m of P.media)if(m.stk&&DL.has(m.stk)&&!RT[m.id])jobs.push(loadAsset(m.stk,m));
+ for(const c of P.clips)if(c.type==='text'&&c.font&&DL.has(c.font)&&!fontFaces.has(c.font))jobs.push(loadAsset(c.font));
+ updateAssetBar();if(!jobs.length)return Promise.resolve();
+ return Promise.all(jobs).then(ok=>{frameKey='';if(ok.some(Boolean)&&!exporting){renderTimeline();renderInspector();requestRender()}updateAssetBar()})}
+function updateAssetBar(){const bar=$('#assetBar');if(!bar||!P)return;const n=$('#home').hidden?missingAssets().length:0;bar.hidden=!n;if(n)$('#assetText').textContent=`⚠ ${n} aset (stiker/font/transisi) belum diunduh di perangkat ini.`}
+async function downloadMissing(){const list=missingAssets(),own=list.filter(id=>!CAT.has(id));toast('Mengunduh aset proyek…');
+ for(const id of list)if(CAT.has(id))await downloadAsset(id);await ensureAssets();if(!exporting){renderAll()}
+ const left=missingAssets().length;toast(own.length?'Ada font milikmu yang belum ada di perangkat ini. Unggah lagi berkas font yang sama di tab Font.':left?left+' aset gagal diunduh. Coba lagi.':'Semua aset proyek sudah siap')}
+async function removeAssets(ids){for(const id of ids){try{await assetTx('readwrite',(m,b)=>{m.delete(id);b.delete(id)})}catch(e){}
+  DL.delete(id);const face=fontFaces.get(id);if(face){document.fonts.delete(face);fontFaces.delete(id)}
+  for(const m of (P&&P.media)||[])if(m.stk===id&&RT[m.id]){URL.revokeObjectURL(RT[m.id].url);delete RT[m.id]}
+  const item=CAT.get(id);if(item&&item.custom){CAT.delete(id);CAT_LIST.font.splice(CAT_LIST.font.indexOf(item),1)}}
+ assetVer++;frameKey='';if(!exporting){renderAll();draw()}catRefreshSoon()}
+function askRemove(ids,what){ids=ids.filter(id=>DL.has(id));if(!ids.length)return toast('Belum ada unduhan untuk dihapus');
+ const used=usedAssets(),n=ids.filter(id=>used.has(id)).length,size=ids.reduce((a,id)=>a+DL.get(id).size,0);
+ ask('Hapus unduhan',`${what}: ${ids.length} item (${kb(size)}) akan dihapus dari perangkat.`+(n?` ${n} di antaranya dipakai proyek ini dan perlu diunduh lagi agar tampil.`:''),()=>removeAssets(ids))}
+
+/* ---------- font milik pengguna (berkas, ZIP dari DaFont, atau tautan langsung) ---------- */
+/* ZIP dibaca sendiri: cukup metode "simpan" dan "deflate" */
+async function unzipFonts(buf){const v=new DataView(buf),u=new Uint8Array(buf),out=[];let end=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(v.getUint32(i,true)===0x06054b50){end=i;break}
+ if(end<0)throw new Error('berkas ZIP rusak');const count=v.getUint16(end+10,true);let at=v.getUint32(end+16,true);
+ for(let n=0;n<count&&out.length<12;n++){if(v.getUint32(at,true)!==0x02014b50)break;const method=v.getUint16(at+10,true),size=v.getUint32(at+20,true),nameLen=v.getUint16(at+28,true),local=v.getUint32(at+42,true),name=new TextDecoder().decode(u.subarray(at+46,at+46+nameLen));
+  at+=46+nameLen+v.getUint16(at+30,true)+v.getUint16(at+32,true);if(!/\.(ttf|otf|woff2?)$/i.test(name)||/__MACOSX/.test(name)||v.getUint32(local,true)!==0x04034b50)continue;
+  const start=local+30+v.getUint16(local+26,true)+v.getUint16(local+28,true),raw=u.slice(start,start+size);let data;
+  if(method===0)data=raw.buffer;else if(method===8){if(!window.DecompressionStream)throw new Error('perangkat ini tidak bisa membuka ZIP. Ekstrak dulu, lalu unggah berkas .ttf/.otf');data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}else continue;
+  out.push({name:name.split('/').pop(),data})}
+ if(!out.length)throw new Error('tidak ada berkas font (.ttf/.otf/.woff2) di dalam ZIP');return out}
+function customItem(meta){if(CAT.has(meta.id))return;addItem({id:meta.id,kind:'font',cat:'custom',name:meta.name,custom:true})}
+assetsReady.then(()=>{for(const meta of DL.values())if(meta.kind==='font'&&meta.id.startsWith('font:u-'))customItem(meta);catRefreshSoon();ensureAssets()});
+async function addFontData(buf,fileName){if(buf.byteLength>30e6)throw new Error('berkas terlalu besar (maksimal 30 MB)');
+ const head=new Uint8Array(buf.slice(0,2));if(head[0]===0x50&&head[1]===0x4b){const list=await unzipFonts(buf);const ids=[];for(const f of list){try{ids.push(await addFontData(f.data,f.name))}catch(e){}}if(!ids.length)throw new Error('font di dalam ZIP tidak bisa dibaca');return ids[0]}
+ if(!fontOk(buf))throw new Error('ini bukan berkas font (.ttf, .otf, .woff2, atau .zip berisi font)');
+ /* id dari isi berkas: unggah ulang di perangkat lain menyambung otomatis */
+ const u=new Uint8Array(buf);let h=2166136261;for(let i=0;i<u.length;i++)h=Math.imul(h^u[i],16777619);
+ const id='font:u-'+(h>>>0).toString(36)+'-'+u.length.toString(36),name=fileName.replace(/\.(ttf|otf|woff2?)$/i,'').replace(/[_]+/g,' ').slice(0,40)||'Font';
+ if(!DL.has(id)){try{await loadFace(id,buf.slice(0))}catch(e){throw new Error('font rusak atau tidak didukung perangkat ini')}await saveAsset({id,kind:'font',cat:'custom',name,size:buf.byteLength},new Blob([buf]))}
+ customItem(DL.get(id));return id}
+async function addFontFiles(files){let n=0;for(const f of files){try{await addFontData(await f.arrayBuffer(),f.name);n++}catch(e){toast(f.name+': '+e.message)}}
+ if(n){fontView.cat='custom';assetsChanged('');toast(n+' berkas font tersimpan. Tekan Pakai untuk menerapkan.')}}
+const DAFONT_HELP='Di DaFont: buka halaman font, tekan "Download", lalu unggah berkas ZIP-nya lewat tombol "Unggah berkas".';
+async function addFontUrl(raw,status){const say=m=>{status.textContent=m};let url;try{url=new URL(raw.trim())}catch(e){return say('Tautan tidak valid.')}
+ if(!/^https?:$/.test(url.protocol))return say('Gunakan tautan https://');
+ if(/(^|\.)dafont\.com$/i.test(url.hostname)&&!/^dl\./i.test(url.hostname))return say('Itu tautan halaman web DaFont, bukan berkas font. '+DAFONT_HELP);
+ say('Mengunduh…');
+ try{let buf;try{buf=await fetchBytes(url.href,v=>say(v===null?'Mengunduh…':'Mengunduh… '+Math.round(v)+'%'))}catch(e){if(/terhubung/.test(e.message))throw new Error('Tautan tidak bisa diambil: kemungkinan diblokir CORS oleh situsnya, atau internet mati. '+DAFONT_HELP);throw e}
+  const first=new TextDecoder().decode(buf.slice(0,200)).trim().toLowerCase();if(first.startsWith('<!doctype')||first.startsWith('<html'))throw new Error('Tautan itu membuka halaman web, bukan berkas font. '+DAFONT_HELP);
+  let name=decodeURIComponent(url.pathname.split('/').pop()||'');if(!/\.(ttf|otf|woff2?|zip)$/i.test(name))name=url.searchParams.get('f')||name||'Font';
+  await addFontData(buf,name);fontView.cat='custom';assetsChanged('');say('Font tersimpan. Tekan Pakai untuk menerapkan.')}catch(e){say(e.message)}}
+
+/* ---------- menerapkan ke timeline ---------- */
+async function useSticker(id){if(busy())return;const item=CAT.get(id);if(!item||!DL.has(id))return toast('Unduh stiker ini dulu');
+ const mine=P,mid='stk-'+id.slice(4);let m=mine.media.find(x=>x.id===mid);const fresh=!m;if(fresh)m={id:mid,name:item.name,kind:'image',size:DL.get(id).size,duration:S.imgdur,lastModified:0,mime:'image/png',stk:id};
+ if(!RT[mid]&&!await loadAsset(id,m))return toast('Stiker tidak bisa dibaca. Hapus unduhannya lalu unduh lagi.');
+ if(P!==mine)return;if(fresh&&!mine.media.some(x=>x.id===mid))mine.media.push(m);pause();
+ const at=t,dur=3,free=!P.clips.some(c=>c.track==='S1'&&c.start<at+dur-.01&&c.start+c.dur>at+.01),track=free?'S1':addLayer(layerOrder().length);if(!track)return toast('Layer overlay sudah maksimal');
+ const n=P.clips.filter(c=>{const x=P.media.find(v=>v.id===c.mediaId);return x&&x.stk&&c.start<at+dur&&c.start+c.dur>at}).length,[x,y]=item.frame?[0,0]:[[22,-18],[-22,-18],[22,18],[-22,18],[0,0]][n%5];
+ const c=baseClip({track,type:'image',mediaId:mid,name:item.name,start:at,dur,fit:'contain',scale:item.frame?100:item.cat==='badge'?30:28,x,y});P.clips.push(c);sel=c.id;commit();seek(at);
+ toast('Stiker ditambahkan. Geser di pratinjau; ukuran dan rotasi ada di "Atur".')}
+function useFont(id){if(busy())return;if(id&&!DL.has(id))return toast('Unduh font ini dulu');
+ const all=fontView.all,c=getSel(),list=all?P.clips.filter(x=>x.type==='text'&&!x.locked):c&&c.type==='text'?[c]:[];
+ if(!list.length)return toast(all?'Belum ada klip teks atau keterangan':'Pilih klip teks dulu, atau centang "Semua teks & keterangan"');
+ if(!all&&c.locked)return lockedMsg();pause();for(const x of list)x.font=id;
+ (id&&!fontFaces.has(id)?loadAsset(id):Promise.resolve()).then(()=>{commit();seek(t);toast(list.length>1?'Font dipakai di '+list.length+' teks':'Font diterapkan')})}
+function useTransition(key){if(busy())return;if(!txReady(key))return toast('Unduh transisi ini dulu');
+ const list=joins().list,j=list.find(x=>x.b.id===selTx)||nearestJoin();if(!j)return toast('Butuh dua klip yang berdempetan di V1');
+ j.b.tx=key;j.b.txDur=Number($('#txDur')?$('#txDur').value:txDur);commit();previewJoin(j.b.id)}
+
+/* ---------- tampilan katalog ---------- */
+const stkView={cat:'gaming',q:''},fontView={cat:'display',q:'',all:false},txView={cat:'all',q:''};
+const VIEWS={stk:[stkView,STK_CATS,'#stkList','#stkCats'],font:[fontView,FONT_CATS,'#fontList','#fontCats'],tx:[txView,TX_CATS,'#txList','#txCats']};
+function catItems(kind){const [view]=VIEWS[kind],q=view.q.trim().toLowerCase();
+ let list=CAT_LIST[kind];if(kind==='tx')list=[...Object.keys(TX_BUILTIN).map(k=>({id:'tx:'+k,kind:'tx',cat:TX_BUILTIN[k],name:TX[k][0],desc:TX[k][1],icon:TX[k][2],key:k,builtin:true})),...list];
+ return list.filter(it=>(view.cat==='all'||(view.cat==='dl'?it.builtin||DL.has(it.id):it.cat===view.cat))&&(!q||(it.name+' '+(it.desc||'')+' '+it.cat).toLowerCase().includes(q)))}
+function assetActions(it){const id=esc(it.id),job=DLING.get(it.id),ready=it.builtin||DL.has(it.id);
+ if(job)return`<small>Mengunduh…${job.pct===null?'':' '+Math.round(job.pct)+'%'}</small><progress max="100"${job.pct===null?'':` value="${job.pct}"`}></progress>`;
+ if(!ready)return`<small>Belum diunduh</small><button data-get="${id}" aria-label="Unduh ${esc(it.name)}">⤓ Unduh</button>`;
+ const use=it.kind==='tx'?`data-type="${esc(it.key)}"`:`data-use="${id}"`;
+ return`<small>${it.builtin?'Bawaan':'Terunduh · '+kb(DL.get(it.id).size)}</small><span class="ciBtns"><button class="pri" ${use} aria-label="Pakai ${esc(it.name)}">Pakai</button>${it.builtin?'':`<button data-del="${id}" aria-label="Hapus unduhan ${esc(it.name)}">🗑</button>`}</span>`}
+function assetCard(it){let thumb;
+ if(it.kind==='stk')thumb=it.url?`<span class="ciEmoji">${it.ch}</span>`:`<canvas data-thumb="${esc(it.id)}" width="${it.frame?96:it.h<it.w*.5?120:80}" height="${it.frame?54:it.h<it.w*.5?38:Math.round(80*it.h/it.w)}"></canvas>`;
+ else if(it.kind==='font')thumb=`<span class="ciFont"${DL.has(it.id)?` style="font-family:'${fontFamily(it.id)}',sans-serif"`:''}>Aa Bb 123</span>`;
+ else thumb=`<span class="ciIcon">${it.icon}</span>`;
+ const cur=it.kind==='tx'&&curTx()===it.key;
+ return`<div class="ci${cur?' on':''}" data-asset="${esc(it.id)}" title="${esc(it.desc||it.name)}">${thumb}<b>${esc(it.name)}</b><div class="ciAct">${assetActions(it)}</div></div>`}
+const curTx=()=>{const j=joins().list.find(x=>x.b.id===selTx)||nearestJoin();return j?j.b.tx:''};
+function paintAsset(id){if(!id)return;const it=CAT.get(id);if(!it)return;for(const box of $$(`.ci[data-asset="${id}"] .ciAct`))box.innerHTML=assetActions(it)}
+let thumbIO=null;
+function drawThumb(can){const it=CAT.get(can.dataset.thumb);if(!it||can.dataset.done)return;can.dataset.done='1';const g=can.getContext('2d'),k=Math.min(can.width/it.w,can.height/it.h);g.setTransform(k,0,0,k,(can.width-it.w*k)/2,(can.height-it.h*k)/2);it.draw(g)}
+const catKeys={};
+function renderCatalog(kind,force){const [view,cats,listSel,catSel]=VIEWS[kind],box=$(listSel);if(!box)return;
+ const key=[assetVer,view.cat,view.q,kind==='tx'?curTx():''].join('|');if(!force&&catKeys[kind]===key&&box.childElementCount)return;catKeys[kind]=key;
+ const chips=[['all','Semua'],['dl','Terunduh'],...cats];$(catSel).innerHTML=chips.map(([k,n])=>`<button data-cat="${k}" class="${view.cat===k?'on':''}">${esc(n)}</button>`).join('');
+ const items=catItems(kind),mine=[...DL.values()].filter(v=>v.kind===kind),todo=items.filter(it=>!it.builtin&&!DL.has(it.id)).length,group=!['all','dl'].includes(view.cat);
+ box.innerHTML=`<div class="catBar"><small>${items.length} item · unduhan ${mine.length} (${kb(mine.reduce((a,v)=>a+v.size,0)).replace(/^1 KB$/,mine.length?'1 KB':'0 KB')})</small>`
+  +(group&&todo?`<button data-bulk="get">⤓ Unduh kategori (${todo})</button>`:'')+`<button data-bulk="del">🗑 ${group?'Hapus unduhan kategori':'Bersihkan unduhan'}</button></div>`
+  +(items.length?`<div class="catGrid k-${kind}">${items.map(assetCard).join('')}</div>`:'<p class="note">Tidak ada yang cocok.</p>');
+ const cans=box.querySelectorAll('canvas[data-thumb]');if(window.IntersectionObserver){thumbIO=thumbIO||new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){drawThumb(e.target);thumbIO.unobserve(e.target)}});cans.forEach(c=>thumbIO.observe(c))}else cans.forEach(drawThumb)}
+let catTimer=0;
+function catShow(){for(const [kind,pane] of [['stk','#pStk'],['font','#pFont'],['tx','#pTx']]){const e=$(pane);if(e&&e.offsetParent!==null)renderCatalog(kind)}}
+function catRefreshSoon(){clearTimeout(catTimer);catTimer=setTimeout(()=>{catShow();const s=$('#pFx [data-k="font"]');if(s&&getSel())renderInspector();updateAssetBar()},60)}
+async function bulkDownload(kind){const ids=catItems(kind).filter(it=>!it.builtin&&!DL.has(it.id)).map(it=>it.id);let next=0,fail=0;
+ const run=async()=>{while(next<ids.length&&fail<3){if(!await downloadAsset(ids[next++]))fail++}};await Promise.all([run(),run(),run()]);
+ toast(fail?'Sebagian gagal diunduh. Periksa internet lalu coba lagi.':ids.length+' item terunduh')}
+for(const [kind,pane] of [['stk','#pStk'],['font','#pFont'],['tx','#pTx']]){const e=$(pane),[view,,,catSel]=VIEWS[kind];
+ e.addEventListener('click',ev=>{const b=ev.target.closest('[data-get],[data-use],[data-del],[data-cat],[data-bulk],[data-type]');if(!b)return;const d=b.dataset;
+  if(d.get)downloadAsset(d.get);else if(d.type)useTransition(d.type);else if(d.use)kind==='stk'?useSticker(d.use):useFont(d.use);
+  else if(d.del){const it=CAT.get(d.del);askRemove([d.del],it?it.name:'Item')}
+  else if(d.cat){view.cat=d.cat;renderCatalog(kind)}
+  else if(d.bulk==='get')bulkDownload(kind);else if(d.bulk==='del')askRemove(catItems(kind).filter(it=>!it.builtin).map(it=>it.id),['all','dl'].includes(view.cat)?'Semua unduhan di daftar ini':'Unduhan kategori ini')});
+ e.addEventListener('input',ev=>{if(ev.target.type==='search'){view.q=ev.target.value;if(view.q&&view.cat!=='dl'){view.cat='all'}renderCatalog(kind)}})}
+$('#fontAll').onchange=e=>{fontView.all=e.target.checked};
+$('#bFontDefault').onclick=()=>useFont('');
+$('#bFontFile').onclick=()=>{const f=$('#fFont');f.value='';f.click()};
+$('#fFont').onchange=e=>{addFontFiles([...e.target.files]);e.target.value=''};
+$('#bFontUrl').onclick=()=>addFontUrl($('#fontUrl').value,$('#fontUrlStatus'));
+$('#bAssetGet').onclick=downloadMissing;
+$('#bStkQuick').onclick=()=>showPanel('pMedia','#stickers');
+$('#bStkMore').onclick=()=>openPanel('pStk');
 let joinCache=null,joinKey='',joinMemo=null;
 /* clips do not change inside one draw/sync pass, so the transition map is computed once per pass */
 function withJoins(fn){if(joinMemo)return fn();joinMemo=joins();try{return fn()}finally{joinMemo=null}}
@@ -4202,16 +4513,17 @@ function transAlpha(c,time){const d=Math.min(c.tdur,c.dur/2);if(d<=0||c.trans===
  if((c.trans==='in'||c.trans==='both')&&!(J&&J.inn[c.id]))a*=clamp(l/d,0,1);if((c.trans==='out'||c.trans==='both')&&!(J&&J.out[c.id]))a*=clamp((c.dur-l)/d,0,1);return a}
 function layer(i,c,time){const L=layers[i];if(L.width!==cv.width||L.height!==cv.height){L.width=cv.width;L.height=cv.height}const g=L.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,L.width,L.height);cx=g;drawVisual(c,time);cx=mainCx;return L}
 function drawTransition(j,time){const W=cv.width,H=cv.height,p=clamp((time-j.cut)/j.d+.5,0,1),e=p*p*(3-2*p),g=mainCx;
- const A=layer(0,j.a,time),B=layer(1,j.b,time);g.save();
+ const A=layer(0,j.a,time),B=layer(1,j.b,time),type=txReady(j.type)?j.type:'dissolve';g.save();
  const put=(img,alpha,scale=1,x=0)=>{g.globalAlpha=alpha;g.drawImage(img,x+W*(1-scale)/2,H*(1-scale)/2,W*scale,H*scale)};
- if(j.type==='dissolve'){put(A,1);put(B,e)}
- else if(j.type==='slideL'){put(A,1,1,-e*W);put(B,1,1,(1-e)*W)}
- else if(j.type==='slideR'){put(A,1,1,e*W);put(B,1,1,(e-1)*W)}
- else if(j.type==='zoomIn'){put(B,1,1+.3*(1-e));put(A,1-e,1+.5*e)}
- else if(j.type==='zoomOut'){put(A,1,1);put(B,e,1+.6*(1-e))}
- else if(j.type==='dipBlack'){put(p<.5?A:B,1);g.globalAlpha=1-Math.abs(p-.5)*2;g.fillStyle='#000';g.fillRect(0,0,W,H)}
- else if(j.type==='flash'){put(p<.5?A:B,1);g.globalAlpha=1-Math.abs(p-.5)*2;g.fillStyle='#fff';g.fillRect(0,0,W,H)}
- else if(j.type==='glitch'){const img=p<.5?A:B,amp=(1-Math.abs(p-.5)*2)*W*.08,f=Math.floor(time*24);put(img,1);const sh=Math.ceil(H/12);
+ if(TXR[type])runTransition(type,A,B,p,time,g,W,H);
+ else if(type==='dissolve'){put(A,1);put(B,e)}
+ else if(type==='slideL'){put(A,1,1,-e*W);put(B,1,1,(1-e)*W)}
+ else if(type==='slideR'){put(A,1,1,e*W);put(B,1,1,(e-1)*W)}
+ else if(type==='zoomIn'){put(B,1,1+.3*(1-e));put(A,1-e,1+.5*e)}
+ else if(type==='zoomOut'){put(A,1,1);put(B,e,1+.6*(1-e))}
+ else if(type==='dipBlack'){put(p<.5?A:B,1);g.globalAlpha=1-Math.abs(p-.5)*2;g.fillStyle='#000';g.fillRect(0,0,W,H)}
+ else if(type==='flash'){put(p<.5?A:B,1);g.globalAlpha=1-Math.abs(p-.5)*2;g.fillStyle='#fff';g.fillRect(0,0,W,H)}
+ else if(type==='glitch'){const img=p<.5?A:B,amp=(1-Math.abs(p-.5)*2)*W*.08,f=Math.floor(time*24);put(img,1);const sh=Math.ceil(H/12);
    for(let i=0;i<12;i++){const r=Math.sin(f*13.7+i*91.3);if(Math.abs(r)>.35)g.drawImage(img,0,i*sh,W,sh,r*amp,i*sh,W,sh)}
    g.globalCompositeOperation='screen';put(img,.4,1,amp*.6);g.globalCompositeOperation='multiply';g.globalAlpha=.35*(amp/(W*.08));g.fillStyle=f%2?'#ff3c78':'#28e6ff';g.fillRect(0,0,W,H)}
  else{const edge=e*(W*1.2)-W*.1,band=W*.1;put(A,1);if(edge>0){g.save();g.beginPath();g.rect(0,0,edge,H);g.clip();put(B,1);g.restore()}
@@ -4226,7 +4538,7 @@ function drawVisual(c,time){const W=cv.width,H=cv.height,q=props(c,clamp(time,c.
  if(c.bright!==100||c.contrast!==100||c.sat!==100||c.blur||sep)cx.filter=f;
  if(c.type==='scene')drawScene(cx,W,H,c.scene,time-c.start+c.offset);
  else if(src&&sw){const s=(c.fit==='contain'?Math.min:Math.max)(W/sw,H/sh);cx.drawImage(src,-sw*s/2,-sh*s/2,sw*s,sh*s)}
- else{cx.fillStyle='#2a2f3a';cx.fillRect(-W/2,-H/2,W,H);cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${40*k}px sans-serif`;cx.fillText('Missing File: '+((mediaOf(c)||{}).name||'').slice(0,28),0,0)}
+ else{cx.fillStyle='#2a2f3a';cx.fillRect(-W/2,-H/2,W,H);cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${40*k}px sans-serif`;const mm=mediaOf(c)||{};cx.fillText((mm.stk?'Stiker belum diunduh: ':'Missing File: ')+(mm.name||'').slice(0,28),0,0)}
  cx.filter='none';if(c.look==='warm'||c.look==='cool'){cx.globalCompositeOperation='soft-light';cx.fillStyle=c.look==='warm'?'rgba(255,140,30,.45)':'rgba(30,120,255,.45)';
   /* overlay: warnai hanya area gambarnya, bukan seluruh bingkai di bawahnya */
   const fk=c.track!=='V1'&&src&&sw?(c.fit==='contain'?Math.min:Math.max)(W/sw,H/sh):0,bw=fk?sw*fk:W,bh=fk?sh*fk:H;cx.fillRect(-bw/2,-bh/2,bw,bh)}
@@ -4234,15 +4546,15 @@ function drawVisual(c,time){const W=cv.width,H=cv.height,q=props(c,clamp(time,c.
 function rgba(h,a){const n=parseInt(String(h).slice(1),16)||0;return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 const textCache=new WeakMap();
 /* line wrapping and word widths; cx.font and textAlign must already be set */
-function textLayout(c,fs,W){const hit=textCache.get(c);if(hit&&hit.text===c.text&&hit.fs===fs&&hit.W===W)return hit;
+function textLayout(c,fs,W){const hit=textCache.get(c);if(hit&&hit.text===c.text&&hit.fs===fs&&hit.W===W&&hit.font===cx.font)return hit;
  const lines=[];for(const raw of c.text.split('\n')){let line='';for(const word of raw.split(' ')){const test=line?line+' '+word:word;if(line&&cx.measureText(test).width>W*.88){lines.push(line);line=word}else line=test}lines.push(line)}
  const rows=lines.map(l=>l.split(' ').filter(Boolean)),all=rows.flat();
- const L={text:c.text,fs,W,lines,tw:Math.max(...lines.map(l=>cx.measureText(l).width)),rows,all,sum:all.reduce((n,w)=>n+w.length+1,0),rowW:rows.map(r=>cx.measureText(r.join(' ')).width),wordW:rows.map(r=>r.map(w=>cx.measureText(w+' ').width))};
+ const L={text:c.text,fs,W,font:cx.font,lines,tw:Math.max(...lines.map(l=>cx.measureText(l).width)),rows,all,sum:all.reduce((n,w)=>n+w.length+1,0),rowW:rows.map(r=>cx.measureText(r.join(' ')).width),wordW:rows.map(r=>r.map(w=>cx.measureText(w+' ').width))};
  textCache.set(c,L);return L}
 function drawText(c,time){if(!String(c.text).trim())return;const base=c.mark?c.hl:c.color,spot=c.mark?c.color:c.hl,W=cv.width,H=cv.height,k=Math.min(W,H)/1080,q=props(c,time),fs=c.size*k;cx.save();cx.globalAlpha=transAlpha(c,time)*q.opacity/100;
  cx.translate(W/2+c.x/100*W,H/2+c.y/100*H);cx.rotate(c.rot*Math.PI/180);
  if(c.anim==='pop'||c.anim==='pophl'){const u=clamp((time-c.start)/.22,0,1)-1,pop=.7+.3*(1+2.7*u*u*u+1.7*u*u);cx.scale(pop,pop)}
- cx.font=`800 ${fs}px system-ui,Roboto,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+ cx.font=c.font&&fontFaces.has(c.font)?`400 ${fs}px '${fontFamily(c.font)}',system-ui,sans-serif`:`800 ${fs}px system-ui,Roboto,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
  const L=textLayout(c,fs,W),{lines,tw}=L;
  const lh=fs*1.2,th=lines.length*lh;
  if(c.bgOn){cx.fillStyle=rgba(c.bgColor,c.bgAlpha/100);cx.fillRect(-tw/2-fs*.35,-th/2-fs*.15,tw+fs*.7,th+fs*.3)}
@@ -4313,10 +4625,10 @@ function renderTimeline(){measureView();const total=Math.max(duration()+5,viewW(
  list.forEach(([id],index)=>{const lane=L.children[index],own=byTrack.get(id),rows=new Map(),ends=[],nodes=[];
   if(id[0]==='A'||id==='FX')for(const c of [...own].sort((a,b)=>a.start-b.start)){let r=ends.findIndex(v=>v<=c.start+.01);if(r<0)r=ends.length;ends[r]=c.start+c.dur;rows.set(c.id,r)}
   if(id==='FX')$('#scroll').style.setProperty('--fxrows',Math.max(1,ends.length));
-  for(const c of own){const m=c.mediaId&&media.get(c.mediaId),gone=m&&isMissing(m)&&!restoring,label=c.type==='text'?c.text:c.name,solo=c.type==='audio'&&ends.length<2;
+  for(const c of own){const m=c.mediaId&&media.get(c.mediaId),lost=m&&m.stk&&!RT[m.id]&&!DL.has(m.stk),gone=lost||(m&&isMissing(m)&&!restoring),label=c.type==='text'?c.text:c.name,solo=c.type==='audio'&&ends.length<2;
    const wave=c.type==='audio'?waveform(c):null,sig=[gone,c.locked,c.type,label,solo].join('\u0001');let item=clipEls.get(c.id);
    if(!item||item.sig!==sig){const e=document.createElement('div');e.dataset.id=c.id;
-    e.innerHTML=`<b>${c.locked?'🔒 ':''}${gone?'⚠ Missing File · ':c.type==='audio'?'⠿ ':''}${esc(label)}</b>${solo?'<em></em>':''}${c.locked?'':'<u class="l"></u><u class="r"></u>'}`;item={e,sig};clipEls.set(c.id,item)}
+    e.innerHTML=`<b>${c.locked?'🔒 ':''}${gone?(lost?'⚠ Belum diunduh · ':'⚠ Missing File · '):c.type==='audio'?'⠿ ':''}${esc(label)}</b>${solo?'<em></em>':''}${c.locked?'':'<u class="l"></u><u class="r"></u>'}`;item={e,sig};clipEls.set(c.id,item)}
    const e=item.e,st=e.style;seen.add(c.id);
    if(wave&&e.firstChild!==wave){const old=e.querySelector('canvas');old&&old.remove();e.prepend(wave)}
    e.className='clip'+(c.type==='text'?' isText':'')+(c.id===sel?' sel':'')+(gone?' missing':'')+(c.locked?' locked':'')+(c.mark?' marked':'');
@@ -4489,7 +4801,7 @@ let fxTab=0;
 function renderInspector(){const p=$('#pFx'),c=getSel();if(!c){p.innerHTML='<h3>Effect Controls</h3><p class="note">Pilih clip di timeline untuk mengatur transform, warna, transisi, teks, atau audionya. Di layar sentuh: tap untuk memilih, lalu geser.</p>';return}
  const timing=()=>`<div class="grid2">${N('start','Start (detik)',0)}${N('dur','Durasi (detik)',.1)}</div>`;
  let sec;
- if(c.type==='text'){sec={'Teks':`<div class="f"><label>Isi teks</label><textarea data-k="text" rows="3" aria-label="Isi teks">${esc(c.text)}</textarea></div>${R('size','Font Size',20,500)}${Col('color','Warna teks')}${Chk('bgOn','Pakai box latar')}${Col('bgColor','Warna box')}${R('bgAlpha','Opacity box',0,100,1,'%')}${Col('stroke','Warna outline')}${R('strokeW','Tebal outline',0,20)}${Sel('anim','Animasi teks',ANIMS)}${Col('hl','Warna sorot kata')}${Chk('mark','Sorotan (seluruh teks pakai warna sorot)')}`,
+ if(c.type==='text'){sec={'Teks':`<div class="f"><label>Isi teks</label><textarea data-k="text" rows="3" aria-label="Isi teks">${esc(c.text)}</textarea></div>${Sel('font','Font',[['','Bawaan (sistem)'],...[...DL.values()].filter(v=>v.kind==='font').map(v=>[v.id,esc(v.name)]),...(c.font&&!DL.has(c.font)?[[c.font,esc((CAT.get(c.font)||{}).name||'Font')+' (belum diunduh)']]:[])])}<button type="button" id="iFonts">🔤 Unduh / kelola font</button>${R('size','Font Size',20,500)}${Col('color','Warna teks')}${Chk('bgOn','Pakai box latar')}${Col('bgColor','Warna box')}${R('bgAlpha','Opacity box',0,100,1,'%')}${Col('stroke','Warna outline')}${R('strokeW','Tebal outline',0,20)}${Sel('anim','Animasi teks',ANIMS)}${Col('hl','Warna sorot kata')}${Chk('mark','Sorotan (seluruh teks pakai warna sorot)')}`,
    'Posisi & Fade':`${R('x','Position X',-50,50,.5,'%')}${R('y','Position Y',-50,50,.5,'%')}${R('rot','Rotation',-180,180,1,'°')}${R('opacity','Opacity',0,100,1,'%')}${Sel('trans','Efek fade',FADES)}${R('tdur','Durasi fade',.1,3,.1,'s')}`,
    'Waktu':timing()}}
  else if(c.type==='audio'){sec={'Audio':`${R('volume','Volume',0,200,1,'%')}${R('fadeIn','Fade In',0,10,.1,'s')}${R('fadeOut','Fade Out',0,10,.1,'s')}${R('duck','Volume saat ada suara utama',0,100,5,'%')}<p class="note">Angka di bawah 100% mengaktifkan auto-ducking.</p>${Chk('loop','Ulangi (loop) audio')}`,'Waktu':timing()}}
@@ -4502,6 +4814,7 @@ function renderInspector(){const p=$('#pFx'),c=getSel();if(!c){p.innerHTML='<h3>
  p.innerHTML=`<p class="note">${esc(c.track)} · <b>${esc(c.name)}</b></p><div class="fxtabs">${names.map((n,i)=>`<button data-fx="${i}" class="${i===idx?'on':''}">${n}</button>`).join('')}</div>${sec[names[idx]]}`;
  p.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{fxTab=+b.dataset.fx;renderInspector();p.scrollTop=0});
  p.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{applyLook(c,b.dataset.look);commit()});
+ const fb=p.querySelector('#iFonts');if(fb)fb.onclick=()=>showPanel('pFont');
  const rs=p.querySelector('#iReset');if(rs)rs.onclick=()=>{Object.assign(c,{x:0,y:0,scale:100,rot:0,opacity:100,kf:false});commit()}}
 function setProp(el){const c=getSel();if(!c)return;const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:(el.type==='range'||el.type==='number')?Number(el.value):el.value;
  if(el.type==='number'&&(el.value===''||!isFinite(v)))return;
@@ -4964,18 +5277,20 @@ function teFillerPreview(){if(busy())return;teFlush();pause();
 let selTx=null,txDur=.6;
 const nearestJoin=()=>joins().list.slice().sort((a,b)=>Math.abs(a.cut-t)-Math.abs(b.cut-t))[0];
 function renderTx(){const p=$('#pTx'),list=joins().list;let j=list.find(x=>x.b.id===selTx)||nearestJoin();
- if(!j){p.innerHTML='<h3>Transisi</h3><p class="note">Butuh dua klip video atau gambar yang berdempetan di track V1. Tambahkan klip, atau aktifkan Ripple Edit untuk menutup celah.</p>';return}
+ if(!$('#txTop'))p.innerHTML='<div id="txTop"></div><h3>Jenis transisi</h3><p class="note">Unduh dulu, baru bisa dipakai. Transisi bawaan sudah siap.</p><input type="search" class="catSearch" placeholder="Cari transisi…" aria-label="Cari transisi" autocomplete="off"><div id="txCats" class="catChips" role="group" aria-label="Kategori transisi"></div><div id="txList"></div>';
+ const top=$('#txTop');
+ if(!j){top.innerHTML='<h3>Transisi</h3><p class="note">Butuh dua klip video atau gambar yang berdempetan di track V1. Tambahkan klip, atau aktifkan Ripple Edit untuk menutup celah.</p>';catShow();return}
  selTx=j.b.id;const dur=j.b.tx==='none'?txDur:j.b.txDur;
- p.innerHTML=`<h3>Sambungan</h3><select id="txJoin" aria-label="Sambungan">${list.map((x,i)=>`<option value="${x.b.id}" ${x===j?'selected':''}>${i+1}. ${fmt(x.cut)} · ${esc(x.a.name.slice(0,14))} → ${esc(x.b.name.slice(0,14))}</option>`).join('')}</select>
- <h3>Jenis transisi</h3><div class="chips">${Object.entries(TX).map(([k,v])=>`<button data-type="${k}" class="${j.b.tx===k?'on':''}">${v[2]}<br>${v[0]}</button>`).join('')}</div>
+ top.innerHTML=`<h3>Sambungan</h3><select id="txJoin" aria-label="Sambungan">${list.map((x,i)=>`<option value="${x.b.id}" ${x===j?'selected':''}>${i+1}. ${fmt(x.cut)} · ${esc(x.a.name.slice(0,14))} → ${esc(x.b.name.slice(0,14))}</option>`).join('')}</select>
+ <p class="note">Dipakai sekarang: <b>${esc(TX[j.b.tx][0])}</b>${txReady(j.b.tx)?'':' (belum diunduh, sementara tampil sebagai Fade)'}</p>
  <div class="f"><label for="txDur">Durasi <output id="txOut">${dur.toFixed(1)}s</output></label><input type="range" id="txDur" min="0.2" max="1.5" step="0.1" value="${dur}"></div>
- <div class="row"><button id="txPlay">▶︎ Lihat</button><button id="txAll">Terapkan ke semua</button></div>`;
+ <div class="row"><button id="txPlay">▶︎ Lihat</button><button id="txAll">Terapkan ke semua</button><button data-type="none" class="${j.b.tx==='none'?'on':''}">✂ Cut</button></div>`;
  $('#txJoin').onchange=e=>openJoin(e.target.value);
- p.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{if(busy())return;j.b.tx=b.dataset.type;j.b.txDur=Number($('#txDur').value);commit();previewJoin(j.b.id)});
  $('#txDur').oninput=e=>{txDur=+e.target.value;$('#txOut').textContent=txDur.toFixed(1)+'s';j.b.txDur=txDur;draw()};
  $('#txDur').onchange=()=>commit();
  $('#txPlay').onclick=()=>previewJoin(j.b.id);
- $('#txAll').onclick=()=>{if(busy())return;const d=Number($('#txDur').value);for(const x of joins().list){x.b.tx=j.b.tx;x.b.txDur=d}commit();toast(TX[j.b.tx][0]+' dipakai di '+list.length+' sambungan')}}
+ $('#txAll').onclick=()=>{if(busy())return;if(!txReady(j.b.tx))return toast('Unduh transisi ini dulu');const d=Number($('#txDur').value);for(const x of joins().list){x.b.tx=j.b.tx;x.b.txDur=d}commit();toast(TX[j.b.tx][0]+' dipakai di '+list.length+' sambungan')};
+ catShow()}
 function openJoin(id){if(busy())return;selTx=id;const j=joins().list.find(x=>x.b.id===id);if(!j)return;pause();seek(j.cut);renderTx();openPanel('pTx')}
 function previewJoin(id){const j=joins().list.find(x=>x.b.id===id);if(!j||exporting)return;pause();seek(j.cut-j.d/2-.4);play();stopAt=j.cut+j.d/2+.4}
 /* ---------- Pustaka SFX: unduh dulu, baru masuk timeline ---------- */
@@ -5204,10 +5519,10 @@ function sanitize(p){if(!p||!Array.isArray(p.clips)||!Array.isArray(p.media))thr
  const tracks=Object.fromEntries(ids.map(k=>[k,clean(p.tracks&&p.tracks[k],def.tracks[k]||def.tracks.V1)]));
  return{v:1,ratio:['16:9','9:16','1:1','4:5'].includes(p.ratio)?p.ratio:'16:9',
   tracks,order:layerOrder({order:p.order,tracks}),
-  media:p.media.map(m=>({id:String(m.id).replace(/[^\w-]/g,''),name:String(m.name),kind:['video','image','audio'].includes(m.kind)?m.kind:'image',size:+m.size||0,duration:+m.duration||0,lastModified:+m.lastModified||0,mime:String(m.mime||''),...(['energetic','chill','epic','voice'].includes(m.synth)?{synth:m.synth}:{}),...(SFX[m.sfx]?{sfx:m.sfx}:{}),...(typeof m.lib==='string'&&m.lib?{lib:m.lib.slice(0,500)}:{})})),
+  media:p.media.map(m=>({id:String(m.id).replace(/[^\w-]/g,''),name:String(m.name),kind:['video','image','audio'].includes(m.kind)?m.kind:'image',size:+m.size||0,duration:+m.duration||0,lastModified:+m.lastModified||0,mime:String(m.mime||''),...(['energetic','chill','epic','voice'].includes(m.synth)?{synth:m.synth}:{}),...(SFX[m.sfx]?{sfx:m.sfx}:{}),...(typeof m.lib==='string'&&m.lib?{lib:m.lib.slice(0,500)}:{}),...(/^stk:[\w-]+$/.test(m.stk)?{stk:m.stk}:{})})),
   clips:p.clips.map(o=>{const c=clean(o,dc);c.id=c.id.replace(/[^\w-]/g,'')||uid();if(!TX[c.tx])c.tx='none';c.txDur=clamp(c.txDur,.2,1.5);c.track=ids.includes(o.track)?o.track:'V1';c.type=['scene','video','image','audio','text'].includes(o.type)?o.type:'scene';
    c.mediaId=typeof o.mediaId==='string'?o.mediaId.replace(/[^\w-]/g,''):null;c.end=clean(o.end,dc.end);c.look=LOOKS[c.look]?c.look:'normal';c.dur=clamp(c.dur,.1,36000);c.start=Math.max(0,c.start);c.speed=clamp(c.speed,.25,4);
-   for(const k of['color','bgColor','stroke','hl'])c[k]=color(c[k],dc[k]);if(!ANIMS.some(a=>a[0]===c.anim))c.anim='none';return c})}}
+   for(const k of['color','bgColor','stroke','hl'])c[k]=color(c[k],dc[k]);if(!ANIMS.some(a=>a[0]===c.anim))c.anim='none';if(!/^font:[\w-]+$/.test(c.font))c.font='';return c})}}
 async function loadProject(file){try{const j=JSON.parse(await file.text());const p=sanitize(j.project||j);
   await openProject(newId(),file.name.replace(/\.json$/i,'').slice(0,40),p);save();
   const lost=P.media.filter(m=>!RT[m.id]).length;toast(lost?`Proyek dimuat. Unggah lagi ${lost} file media agar tersambung.`:'Proyek dimuat')}catch(e){toast('File proyek tidak valid: '+e.message)}}
@@ -5613,7 +5928,7 @@ async function checkVideo(blob,seconds){if(!blob||blob.size<1024)return{ok:false
  finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}}
 
 async function startExport(skipCheck){if(busy()||preparing)return;
- if(skipCheck!==true&&missingMedia().length)return ask('Ada Missing File',missingMedia().length+' file belum tersambung. Bagian itu akan kosong atau tanpa suara di hasil ekspor. Tetap ekspor?',()=>startExport(true));const total=exportDuration();if(!total)return toast('Timeline masih kosong. Impor media dulu.');
+ if(skipCheck!==true&&missingMedia().length)return ask('Ada Missing File',missingMedia().length+' file belum tersambung. Bagian itu akan kosong atau tanpa suara di hasil ekspor. Tetap ekspor?',()=>startExport(true));if(missingAssets().length)return ask('Aset belum diunduh',missingAssets().length+' stiker/font/transisi yang dipakai belum ada di perangkat ini. Unduh sekarang, lalu tekan Ekspor lagi.',downloadMissing);await ensureAssets();if(busy()||preparing)return;const total=exportDuration();if(!total)return toast('Timeline masih kosong. Impor media dulu.');
  if(!wcOn()&&(!window.MediaRecorder||!cv.captureStream))return noRec('Browser ini tidak menyediakan MediaRecorder atau canvas.captureStream.');
  pause();initAudio();if(!wcOn())return startRealtime(total);
  preparing=true;const mine=P;let stopped=false,plan=null;
@@ -5753,15 +6068,15 @@ document.addEventListener('visibilitychange',()=>{const j=exporting;if(document.
 cv.addEventListener('contextlost',()=>{if(exporting)failExport(exporting,'Memori grafis perangkat tidak cukup untuk ukuran ini.')});
 
 /* ---------- render & bindings ---------- */
-function renderAll(){frameKey='';refreshSfx();teRefresh();$('#emptyHint').hidden=!!P.clips.length;$('#stage').style.visibility=P.clips.length?'visible':'hidden';renderTx();renderBin();renderHeads();renderTimeline();renderInspector();updateBar();updateEstimate();
+function renderAll(){frameKey='';ensureAssets();refreshSfx();teRefresh();$('#emptyHint').hidden=!!P.clips.length;$('#stage').style.visibility=P.clips.length?'visible':'hidden';renderTx();renderBin();renderHeads();renderTimeline();renderInspector();updateBar();updateEstimate();
  $('#ratio').value=P.ratio;$('#bUndo').classList.toggle('dim',!undoStack.length);$('#bRedo').classList.toggle('dim',!redoStack.length);$('#bUndoAI').classList.toggle('dim',!aiBackup);
  $('#bRipple').classList.toggle('on',S.ripple);$('#bLoop').classList.toggle('on',S.loop);$('#bSafe').classList.toggle('on',S.safe);if(!playing){syncMedia();draw()}}
 const ui={left:'pMedia',right:'pFx',mob:'pMedia',open:false};
 function showTabs(){$$('.pane').forEach(p=>{p.classList.toggle('act',p.id===ui.left||p.id===ui.right);p.classList.toggle('mact',p.id===ui.mob)});
  $$('.tabs button').forEach(b=>{const g=b.parentElement.dataset.group;b.classList.toggle('act',g?b.dataset.tab===ui[g]:ui.open&&b.dataset.tab===ui.mob)});
  if(sfxDirty&&sfxVisible()){sfxDirty=false;renderSfxList()}
- const left=['pMedia','pAI','pTx','pSfx'].includes(ui.mob);$('#app').classList.toggle('dl',ui.open&&left);$('#app').classList.toggle('dr',ui.open&&!left)}
-function openPanel(tab){ui.mob=tab;ui.open=true;if(['pMedia','pAI','pTx','pSfx'].includes(tab))ui.left=tab;else ui.right=tab;showTabs()}
+ const left=['pMedia','pAI','pTx','pSfx','pStk','pFont'].includes(ui.mob);$('#app').classList.toggle('dl',ui.open&&left);$('#app').classList.toggle('dr',ui.open&&!left);catShow()}
+function openPanel(tab){ui.mob=tab;ui.open=true;if(['pMedia','pAI','pTx','pSfx','pStk','pFont'].includes(tab))ui.left=tab;else ui.right=tab;showTabs()}
 $$('.tabs button').forEach(b=>b.onclick=()=>{const g=b.parentElement.dataset.group;if(g){ui[g]=b.dataset.tab;showTabs()}else if(ui.open&&ui.mob===b.dataset.tab){ui.open=false;showTabs()}else openPanel(b.dataset.tab)});
 $$('.closeD').forEach(b=>b.onclick=()=>{ui.open=false;showTabs()});
 function setZoom(z,follow=true){S.pps=clamp(z,8,240);$('#zoom').value=S.pps;renderTimeline();updateHead(follow);saveSoon()}
@@ -5776,9 +6091,9 @@ const openAutoTextFresh=()=>{AT.source='';openAutoText()};
 on('#bAutoText',openAutoTextFresh);on('#qText',openAutoTextFresh);
 /* ---------- Toolbar bawah dinamis (kontekstual) ---------- */
 const barUi={sub:'',sheet:'',key:''};
-const BAR_MAIN=[['media','＋','Media'],['addOverlay','⊞','＋ Tambahkan overlay'],['edit','✂','Edit'],['audio','🎵','Audio'],['teks','T','Teks'],['keterangan','📝','Keterangan'],['efek','✨','Efek'],['transisi','⧓','Transisi'],['overlay','🖼','Stiker'],['sfx','🔊','SFX'],['ai','🤖','AI Edit'],['setelan','⚙','Setelan']];
+const BAR_MAIN=[['media','＋','Media'],['addOverlay','⊞','＋ Tambahkan overlay'],['edit','✂','Edit'],['audio','🎵','Audio'],['teks','T','Teks'],['font','🔤','Font'],['keterangan','📝','Keterangan'],['efek','✨','Efek'],['transisi','⧓','Transisi'],['overlay','🖼','Stiker'],['sfx','🔊','SFX'],['ai','🤖','AI Edit'],['setelan','⚙','Setelan']];
 const BAR_SUB={audio:[['aImport','＋','Impor Audio'],['sfx','🔊','SFX'],['aMix','🎚','Volume Jalur'],['aExtract','🎞','Ekstrak Audio']],
- teks:[['tAdd','T','Tambah Teks'],['tPreset','🅰','Gaya Teks'],['overlay','😀','Stiker'],['tAuto','🔤','Auto Teks'],['keterangan','📝','Keterangan']]};
+ teks:[['tAdd','T','Tambah Teks'],['tPreset','🅰','Gaya Teks'],['font','🔤','Font'],['overlay','😀','Stiker'],['tAuto','🔤','Auto Teks'],['keterangan','📝','Keterangan']]};
 const clipKind=c=>c.type==='text'?'text':c.type==='audio'?((mediaOf(c)||{}).sfx||(mediaOf(c)||{}).lib?'sfx':'audio'):c.type==='video'?'video':'visual';
 function barItems(c){const items=clipItems(c);if(!isLayer(c.track))return items;
  const order=[['toFront','⬆','Ke Depan'],['toBack','⬇','Ke Belakang']];
@@ -5786,7 +6101,7 @@ function barItems(c){const items=clipItems(c);if(!isLayer(c.track))return items;
  return[...items.slice(0,-2),...order,...items.slice(-2)]}
 function clipItems(c){const k=clipKind(c),split=['split','✂','Bagi'],trim=['trim','⟷','Pangkas'],dup=['dup','⧉','Duplikat'],opa=['opacity','◐','Opasitas'],anim=['anim','🌀','Animasi'],
   end=[['lock',c.locked?'🔓':'🔒',c.locked?'Buka Kunci':'Kunci'],['del','🗑','Hapus']],vol=['volume','🔉','Volume'],swap=['replace','⇄','Ganti Media'],look=['look','🎨','Filter'],tx=['tx','⧓','Transisi'],xf=['xform','⤢','Atur'];
- if(k==='text')return[split,['editText','✏','Edit Teks'],['style','🅰','Gaya'],anim,opa,trim,dup,...end];
+ if(k==='text')return[split,['editText','✏','Edit Teks'],['style','🅰','Gaya'],['font','🔤','Font'],anim,opa,trim,dup,...end];
  if(k==='audio'||k==='sfx')return[split,vol,['fade','◢','Fade'],trim,dup,k==='sfx'?['swapSfx','⇄','Ganti Suara']:swap,...end];
  if(k==='video')return[split,['speed','⏱','Kecepatan'],vol,anim,trim,dup,swap,opa,['freeze','❄','Bekukan'],['extract','🎵','Ekstrak Audio'],look,tx,xf,...end];
  return[split,anim,trim,opa,dup,swap,look,tx,xf,...end]}
@@ -5857,7 +6172,7 @@ const BAR_ACT={
  addOverlay:pickOverlay,toFront(){moveLayer(1)},toBack(){moveLayer(-1)},
  back(){closeSheet();if(getSel()){ui.open=false;showTabs();select(null)}else{barUi.sub='';updateBar()}},
  media(){showPanel('pMedia')},edit:selectForEdit,audio(){barUi.sub='audio';ui.open=false;showTabs();updateBar()},teks(){barUi.sub='teks';ui.open=false;showTabs();updateBar()},
- keterangan(){closeSheet();openTE()},efek(){showPanel('pMedia','#looks')},transisi(){showPanel('pTx')},overlay(){showPanel('pMedia','#stickers')},sfx(){libUi.replace=null;showPanel('pSfx')},ai(){showPanel('pAI')},setelan(){showPanel('pSet')},
+ keterangan(){closeSheet();openTE()},efek(){showPanel('pMedia','#looks')},transisi(){showPanel('pTx')},overlay(){showPanel('pStk')},font(){showPanel('pFont')},sfx(){libUi.replace=null;showPanel('pSfx')},ai(){showPanel('pAI')},setelan(){showPanel('pSet')},
  aImport(){$('#fMedia').click()},aMix(){$('#bMix').click()},aExtract:doExtractAudio,
  tAdd(){$('[data-text="sub"]').click()},tPreset(){showPanel('pMedia','[data-text="title"]')},tAuto(){openAutoTextFresh()},
  split:doSplit,dup:doDup,del:doDelete,lock(){$('#bLock').click()},speed(){openSheet('speed')},volume(){openSheet('volume')},fade(){openSheet('fade')},opacity(){openSheet('opacity')},anim(){openSheet('anim')},trim(){openSheet('trim')},
@@ -5934,7 +6249,7 @@ $$('[data-text]').forEach(b=>b.onclick=()=>{const c=textPreset(b.dataset.text);c
 on('#bChain',()=>{const lines=$('#chain').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return toast('Tulis minimal satu baris');const d=Math.max(.5,+$('#chainDur').value||2.5);let at=t>=duration()-.05?trackEnd('T1'):t;
  for(const l of lines){addText(Object.assign(textPreset('sub'),{text:l,start:at,dur:d}));at=getSel().start+d}commit();toast(lines.length+' subtitle dibuat')});
 $('#looks').innerHTML=Object.entries(LOOKS).map(([k,v])=>`<button data-k="${k}">${esc(v[0])}</button>`).join('');
-$$('#looks button').forEach(b=>b.onclick=()=>{const c=getSel();const list=c&&(c.track==='V1'||isOverlay(c.track))?[c]:P.clips.filter(x=>x.track==='V1');if(!list.length)return toast('Belum ada clip visual');list.forEach(x=>applyLook(x,b.dataset.k));commit();toast(`Filter ${LOOKS[b.dataset.k][0]} diterapkan ke ${list.length} clip`)});
+$$('#looks button').forEach(b=>b.onclick=()=>{const c=getSel();const list=c&&c.type!=='text'&&c.type!=='audio'?[c]:P.clips.filter(x=>x.track==='V1');if(!list.length)return toast('Belum ada clip visual');list.forEach(x=>applyLook(x,b.dataset.k));commit();toast(`Filter ${LOOKS[b.dataset.k][0]} diterapkan ke ${list.length} clip`)});
 function setRhythm(v){$('#aiCut').value=v;$('#aiCutOut').textContent=(+v).toFixed(1)+'s';$$('[data-rhythm]').forEach(b=>b.classList.toggle('on',(v<=2.5&&b.dataset.rhythm==='2')||(v>2.5&&v<6&&b.dataset.rhythm==='4')||(v>=6&&b.dataset.rhythm==='7')))}
 $$('[data-rhythm]').forEach(b=>b.onclick=()=>setRhythm(+b.dataset.rhythm));$('#aiCut').oninput=e=>setRhythm(+e.target.value);
 on('#bAI',runAI);on('#bUndoAI',()=>{if(busy())return;if(!aiBackup)return toast('Belum ada hasil AI Edit untuk dibatalkan');undoStack.push(snap);redoStack=[];restore(aiBackup);aiBackup=null;$('#bUndoAI').classList.add('dim');$('#aiLog').innerHTML='<li>Edit AI dibatalkan.</li>'});
@@ -6131,7 +6446,7 @@ function openAccount(){const ready=cloudReady();let h='<div id="accountModal"><h
 on('#bAccount',openAccount);
 
 /* ---------- sync (Firestore): project layout and file identities only ---------- */
-const cloudPack=p=>({...p,media:p.media.map(m=>({id:m.id,kind:m.kind,fileName:m.name,fileSize:m.size,lastModified:m.lastModified||0,duration:m.duration,mimeType:m.mime||'',...(m.synth?{synth:m.synth}:{}),...(m.sfx?{sfx:m.sfx}:{}),...(m.lib?{lib:m.lib}:{})}))});
+const cloudPack=p=>({...p,media:p.media.map(m=>({id:m.id,kind:m.kind,fileName:m.name,fileSize:m.size,lastModified:m.lastModified||0,duration:m.duration,mimeType:m.mime||'',...(m.synth?{synth:m.synth}:{}),...(m.sfx?{sfx:m.sfx}:{}),...(m.lib?{lib:m.lib}:{}),...(m.stk?{stk:m.stk}:{})}))});
 const cloudUnpack=p=>sanitize({...p,media:p.media.map(m=>({...m,name:m.fileName,size:m.fileSize,mime:m.mimeType}))});
 async function cloudSession(){const x=await firebase(),user=x.auth.currentUser;if(!user||!acct||user.uid!==acct.uid)throw new Error('Sesi berakhir. Silakan login ulang.');return x}
 const withTimeout=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Server tidak menjawab')),ms))]);
