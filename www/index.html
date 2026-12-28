@@ -4251,7 +4251,7 @@ txDef('flipV','spin','Flip Vertikal','Balik atas bawah','⇅',r=>{r.put(half(r),
 txDef('swing','spin','Ayun','Jatuh berayun dari sudut','◜',r=>{r.put(r.B);if(r.p<1){const g=r.g;g.save();g.rotate(r.e*r.e*Math.PI/2);r.put(r.A);g.restore()}});
 txDef('rgbSplit','glitch','RGB Split','Warna terpisah','▥',r=>{const g=r.g,d=bell(r.p)*r.W*.06,img=half(r);r.put(img);if(d<=0)return;g.globalCompositeOperation='screen';r.put(img,{a:.6,x:-d,filter:'sepia(1) saturate(8) hue-rotate(-50deg)'});r.put(img,{a:.6,x:d,filter:'sepia(1) saturate(8) hue-rotate(150deg)'})});
 txDef('scanline','glitch','Scanline','Garis TV lama','▤',r=>{const g=r.g,{W,H}=r,a=bell(r.p);r.put(half(r));g.fillStyle='#000';g.globalAlpha=a*.7;const step=Math.max(4,Math.round(H/90));for(let y=0;y<H;y+=step)g.fillRect(0,y,W,step/2);g.globalAlpha=a*.5;g.fillStyle='#fff';g.fillRect(0,(r.p*2.3%1)*H,W,H*.05)});
-txDef('pixelate','glitch','Pixelate','Pecah jadi piksel','▩',r=>{const img=half(r),size=Math.max(1,Math.round(1+bell(r.p)*r.W/20));if(size<=1)return r.put(img);pixCan=pixCan||document.createElement('canvas');const w=Math.ceil(r.W/size),h=Math.ceil(r.H/size);pixCan.width=w;pixCan.height=h;pixCan.getContext('2d').drawImage(img,0,0,w,h);r.g.imageSmoothingEnabled=false;r.g.drawImage(pixCan,0,0,w*size,h*size);r.g.imageSmoothingEnabled=true});
+txDef('pixelate','glitch','Pixelate','Pecah jadi piksel','▩',r=>{const img=half(r),size=Math.max(1,Math.round(1+bell(r.p)*r.W/20));if(size<=1)return r.put(img);pixCan=pixCan||document.createElement('canvas');const w=Math.ceil(r.W/size),h=Math.ceil(r.H/size);if(pixCan.width!==w||pixCan.height!==h){pixCan.width=w;pixCan.height=h}pixCan.getContext('2d').drawImage(img,0,0,w,h);r.g.imageSmoothingEnabled=false;r.g.drawImage(pixCan,0,0,w*size,h*size);r.g.imageSmoothingEnabled=true});
 txDef('slices','glitch','Irisan Geser','Potongan bergeser berlawanan','☰',r=>{const n=9,h=r.H/n,g=r.g;for(let i=0;i<n;i++){const d=i%2?1:-1;g.save();g.beginPath();g.rect(0,i*h,r.W,Math.ceil(h));g.clip();r.put(r.A,{x:d*r.e*r.W});r.put(r.B,{x:-d*(1-r.e)*r.W});g.restore()}});
 txDef('strobe','flash','Strobe','Kedip cepat','✶',r=>{const on=Math.floor(r.p*10)%2;r.put(half(r));if(r.p>.05&&r.p<.95&&on)fillA(r,'#fff',.85)});
 txDef('filmBurn','flash','Film Burn','Terbakar jingga','❂',r=>{const g=r.g,{W,H,p}=r,a=bell(p);r.put(half(r));g.globalCompositeOperation='screen';for(const [dx,dy,c] of [[.2,.3,'255,120,20'],[.8,.6,'255,60,10'],[.5,.9,'255,220,90']]){const x=W*(dx+(p-.5)*.5),y=H*dy,gr=g.createRadialGradient(x,y,0,x,y,W*(.15+a*.7));gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(0,0,W,H)}fillA(r,'#fff3d0',Math.pow(a,4)*.8)});
@@ -4531,7 +4531,9 @@ function drawTransition(j,time){const W=cv.width,H=cv.height,p=clamp((time-j.cut
  g.restore()}
 function drawVisual(c,time){const W=cv.width,H=cv.height,q=props(c,clamp(time,c.start,c.start+c.dur)),k=Math.min(W,H)/1080;let src=null,sw=0,sh=0;
  if(c.type==='image'){const r=RT[c.mediaId];if(r&&r.img){src=r.img;sw=src.naturalWidth;sh=src.naturalHeight}}
- if(c.type==='video'){const p=getPlayer(c);if(p&&p.el.readyState>=2){src=p.el;sw=src.videoWidth;sh=src.videoHeight}else if(p)return}
+ if(c.type==='video'){const ready=exporting&&exporting.src&&exporting.src.get(c.id);
+  if(ready){src=ready.img;sw=ready.w;sh=ready.h}
+  else{const p=getPlayer(c);if(p&&p.el.readyState>=2){src=p.el;sw=src.videoWidth;sh=src.videoHeight}else if(p)return}}
  cx.save();cx.globalAlpha=clamp(q.opacity/100,0,1)*transAlpha(c,time);cx.translate(W/2+q.x/100*W,H/2+q.y/100*H);cx.rotate(q.rot*Math.PI/180);cx.scale(q.scale/100,q.scale/100);
  const sep=c.look==='vintage'?' sepia(0.45)':c.look==='warm'?' sepia(0.18)':c.look==='cool'?' hue-rotate(8deg)':'';
  const f=`brightness(${c.bright}%) contrast(${c.contrast}%) saturate(${c.sat}%) blur(${c.blur*k*2}px)${sep}`;
@@ -5754,13 +5756,21 @@ async function wcDecode(r){const low=navigator.deviceMemory&&navigator.deviceMem
  if(blob.size>(low?200e6:600e6))throw new Error('file audio/video sumber terlalu besar untuk dibaca sekaligus');
  const data=await blob.arrayBuffer(),ac=new OfflineAudioContext(2,1,AUDIO_RATE);
  return new Promise((res,rej)=>{const p=ac.decodeAudioData(data,res,()=>rej(new Error('suara salah satu media tidak bisa dibaca')));if(p)p.catch(()=>{})})}
+/* true bila berkas punya trek suara; bila tidak bisa dipastikan, dianggap punya */
+async function hasAudioTrack(r){try{const blob=r.blob||await(await fetch(r.url)).blob(),read=blobReader(blob),h=await read(0,12),text=u=>Array.from(u,c=>String.fromCharCode(c)).join('');
+  if(h[0]===0x1A&&h[1]===0x45){const head=text(await read(0,Math.min(blob.size,65536)));return!/V_(VP8|VP9|AV1|MPEG)/.test(head)||/A_(OPUS|VORBIS|AAC|MPEG|PCM|FLAC|AC3)/.test(head)}
+  if(text(h.subarray(4,8))!=='ftyp')return true;
+  for(let p=0;p+8<=blob.size;){const b=await read(p,16);let size=beNum(b,0,4);if(size===1)size=beNum(b,8,8);else if(!size)size=blob.size-p;if(size<8)return true;
+   if(text(b.subarray(4,8))==='moov'){const moov=text(new Uint8Array(await blob.slice(p,p+size).arrayBuffer()));return!moov.includes('vide')||moov.includes('soun')}p+=size}}
+ catch(e){}return true}
 async function wcPrepareAudio(job){const items=[],groups=new Map();
  for(const c of P.clips){if(!wcAudible(c))continue;const r=RT[c.mediaId];
   if(r.sfx){items.push({c,buf:r.buf,from:c.start,to:c.start+c.dur,offset:c.offset,sfx:true});continue}
   if(!groups.has(c.mediaId))groups.set(c.mediaId,[]);groups.get(c.mediaId).push(c)}
  for(const [id,clips] of groups){const m=P.media.find(x=>x.id===id),low=navigator.deviceMemory&&navigator.deviceMemory<=4;
   if(m&&m.duration>(low?600:1500))throw new Error('media sumber terlalu panjang untuk dicampur di memori');
-  const full=await wcDecode(RT[id]);if(exporting!==job||job.cancel)return items;
+  let full;try{full=await wcDecode(RT[id])}catch(e){if(await hasAudioTrack(RT[id]))throw e;RT[id].hasAudio=false;continue}
+  if(exporting!==job||job.cancel)return items;
   const sr=full.sampleRate,end=Math.floor((m&&m.duration?m.duration:full.duration)*sr),data=[];for(let n=0;n<Math.min(2,full.numberOfChannels);n++)data.push(full.getChannelData(n));
   for(const c of clips){const [from,to]=clipWindow(c);if(to<=from)continue;const speed=c.speed||1,s0=(c.offset+(from-c.start)*speed)*sr,len=Math.max(1,Math.round((to-from)*speed*sr));
    let part=data.map(d=>{const out=new Float32Array(len);for(let i=0;i<len;i++){let s=Math.round(s0)+i;if(c.loop)s=((s%end)+end)%end;else if(s<0||s>=end)continue;out[i]=d[s]||0}return out});
@@ -5776,6 +5786,189 @@ async function wcMix(items,first,length){const ac=new OfflineAudioContext(2,leng
   src.connect(g);g.connect(ac.destination);src.start(x-a,it.offset+(x-it.from),y-x)}
  return ac.startRendering()}
 
+/* ----- decode berurutan: berkas sumber dibaca maju frame demi frame dengan VideoDecoder.
+   Format yang tidak dikenali, atau hasil yang tidak cocok dengan pemutar video, memakai cara "seek" di bawah. ----- */
+/* pembaca berkas per potongan 1 MB, supaya video besar tidak dimuat utuh ke memori */
+function blobReader(blob){let start=0,buf=new Uint8Array(0);
+ return async(pos,len)=>{len=Math.min(len,blob.size-pos);
+  if(pos<start||pos+len>start+buf.length){start=pos;buf=new Uint8Array(await blob.slice(pos,pos+Math.max(len,1<<20)).arrayBuffer())}
+  return buf.subarray(pos-start,pos-start+len)}}
+const beNum=(u,p,n)=>{let x=0;for(let i=0;i<n;i++)x=x*256+u[p+i];return x};
+const hexByte=n=>n.toString(16).padStart(2,'0');
+function av1Codec(b){const bits=b[2]&0x40?(b[2]&0x20?12:10):8;return`av01.${b[1]>>5}.${String(b[1]&31).padStart(2,'0')}${b[2]&0x80?'H':'M'}.${String(bits).padStart(2,'0')}`}
+function hevcCodec(b){let compat=beNum(b,2,4),rev=0;for(let i=0;i<32;i++){rev=rev*2+(compat&1);compat>>>=1}
+ const cons=[...b.subarray(6,12)];while(cons.length&&!cons[cons.length-1])cons.pop();
+ return`hvc1.${['','A','B','C'][b[1]>>6]}${b[1]&31}.${rev.toString(16).toUpperCase()}.${b[1]&32?'H':'L'}${b[12]}${cons.map(x=>'.'+x.toString(16).toUpperCase()).join('')}`}
+
+/* MP4 / MOV dengan tabel sampel biasa (bukan fragmented) */
+async function mp4Index(blob,read){let moov=null;
+ for(let p=0;p+8<=blob.size;){const h=await read(p,16);let size=beNum(h,0,4),head=8;const type=String.fromCharCode(...h.subarray(4,8));
+  if(size===1){size=beNum(h,8,8);head=16}else if(!size)size=blob.size-p;if(size<head)return null;
+  if(type==='moof')return null;
+  if(type==='moov'){if(size>64e6)return null;moov=new Uint8Array(await blob.slice(p+head,p+size).arrayBuffer())}
+  p+=size}
+ if(!moov)return null;const u=moov,u32=p=>beNum(u,p,4);
+ const boxes=(a,b)=>{const out=[];while(a+8<=b){let size=u32(a),head=8;if(size===1){size=beNum(u,a+8,8);head=16}else if(!size)size=b-a;if(size<head||a+size>b)break;
+   out.push({t:String.fromCharCode(u[a+4],u[a+5],u[a+6],u[a+7]),a:a+head,b:a+size});a+=size}return out};
+ const find=(box,path)=>{for(const name of path.split('/')){box=box&&boxes(box.a,box.b).find(x=>x.t===name)}return box};
+ const top={a:0,b:u.length};if(find(top,'mvex'))return null;
+ const mvhd=find(top,'mvhd');if(!mvhd)return null;const movieScale=u32(mvhd.a+(u[mvhd.a]===1?20:12));
+ const trak=boxes(0,u.length).filter(x=>x.t==='trak').find(x=>{const h=find(x,'mdia/hdlr');return h&&u32(h.a+8)===0x76696465});if(!trak)return null;
+ const tkhd=find(trak,'tkhd'),mdhd=find(trak,'mdia/mdhd'),stbl=find(trak,'mdia/minf/stbl');if(!tkhd||!mdhd||!stbl)return null;
+ const scale=u32(mdhd.a+(u[mdhd.a]===1?20:12));
+ /* rotasi dari matriks tkhd */
+ const m=tkhd.a+(u[tkhd.a]===1?52:40),sign=p=>Math.sign(u32(p)|0),matrix=[sign(m),sign(m+4),sign(m+12),sign(m+16)].join();
+ const rot={'1,0,0,1':0,'0,1,-1,0':90,'-1,0,0,-1':180,'0,-1,1,0':270}[matrix];if(rot===undefined)return null;
+ /* edit list: hanya bentuk paling umum (satu bagian, kecepatan normal) */
+ let shift=0;const elst=find(trak,'edts/elst');
+ if(elst){const v=u[elst.a],w=v===1?8:4;if(u32(elst.a+4)!==1||!movieScale)return null;
+  const media=v===1?beNum(u,elst.a+8+w,8):u32(elst.a+8+w)|0;if(media<0||media>9e15||u32(elst.a+8+w*2)!==0x00010000)return null;shift=media}
+ const stsd=find(stbl,'stsd');if(!stsd)return null;
+ const entry=boxes(stsd.a+8,stsd.b)[0];if(!entry)return null;
+ const width=beNum(u,entry.a+24,2),height=beNum(u,entry.a+26,2),kids=boxes(entry.a+78,entry.b),kid=t=>kids.find(x=>x.t===t),data=x=>u.slice(x.a,x.b);
+ const pasp=kid('pasp');if(pasp&&u32(pasp.a)!==u32(pasp.a+4))return null;
+ let codec,description;
+ if((entry.t==='avc1'||entry.t==='avc3')&&kid('avcC')){description=data(kid('avcC'));codec='avc1.'+hexByte(description[1])+hexByte(description[2])+hexByte(description[3])}
+ else if((entry.t==='hvc1'||entry.t==='hev1')&&kid('hvcC')){description=data(kid('hvcC'));codec=hevcCodec(description)}
+ else if(entry.t==='vp09'&&kid('vpcC')){const b=data(kid('vpcC'));codec=`vp09.${String(b[4]).padStart(2,'0')}.${String(b[5]||51).padStart(2,'0')}.${String(b[6]>>4).padStart(2,'0')}`}
+ else if(entry.t==='av01'&&kid('av1C'))codec=av1Codec(data(kid('av1C')));
+ else return null;
+ const stts=find(stbl,'stts'),ctts=find(stbl,'ctts'),stsc=find(stbl,'stsc'),stsz=find(stbl,'stsz'),stco=find(stbl,'stco'),co64=find(stbl,'co64'),stss=find(stbl,'stss');
+ if(!stts||!stsc||!stsz||!(stco||co64))return null;
+ const count=u32(stsz.a+8),fixed=u32(stsz.a+4);if(!count||count>2e6)return null;
+ const samples=Array.from({length:count},(_,i)=>({o:0,n:fixed||u32(stsz.a+12+i*4),t:0,key:!stss}));
+ for(let i=0,p=stts.a+8,s=0,dts=0;i<u32(stts.a+4);i++,p+=8)for(let k=u32(p),d=u32(p+4);k>0&&s<count;k--,s++){samples[s].t=dts;dts+=d}
+ if(ctts)for(let i=0,p=ctts.a+8,s=0;i<u32(ctts.a+4);i++,p+=8)for(let k=u32(p),d=u32(p+4)|0;k>0&&s<count;k--,s++)samples[s].t+=d;
+ if(stss)for(let i=0;i<u32(stss.a+4);i++){const s=samples[u32(stss.a+8+i*4)-1];if(s)s.key=true}
+ const table=stco||co64,wide=!stco,chunks=u32(table.a+4),runs=u32(stsc.a+4);
+ for(let c=0,s=0,run=0;c<chunks&&s<count;c++){while(run+1<runs&&c+1>=u32(stsc.a+8+(run+1)*12))run++;
+  let o=beNum(u,table.a+8+c*(wide?8:4),wide?8:4);for(let k=u32(stsc.a+8+run*12+4);k>0&&s<count;k--,s++){samples[s].o=o;o+=samples[s].n}}
+ let min=Infinity;for(const s of samples){s.t=(s.t-shift)/scale;if(s.t<min)min=s.t}
+ /* awal garis waktu yang tidak mulai dari nol ditafsirkan berbeda-beda oleh pemutar */
+ if(Math.abs(min)>.001)return null;
+ return{codec,description,width,height,rot,samples}}
+
+/* WebM / Matroska dengan VP8, VP9, atau AV1 */
+async function webmIndex(blob,read){const size=blob.size;let p=0,scale=1e6,track=null,codec=null,description,width=0,height=0,clusterTime=0;const samples=[];
+ const vint=(u,i,keep)=>{let len=1,mask=128;while(len<=8&&!(u[i]&mask)){mask>>=1;len++}let x=keep?u[i]:u[i]&(mask-1),all=(u[i]&(mask-1))===mask-1;for(let k=1;k<len;k++){x=x*256+u[i+k];if(u[i+k]!==255)all=false}return{x,len,unknown:!keep&&all}};
+ const element=async at=>{const h=await read(at,16);if(h.length<2)return null;const id=vint(h,0,true),n=vint(h,id.len,false);return{id:id.x,data:at+id.len+n.len,size:n.x,unknown:n.unknown}};
+ const block=async(at,len,keyFlag)=>{const h=await read(at,12),num=vint(h,0,false),i=num.len;if(num.x!==track)return true;
+  if(h[i+2]&0x06)return false;const rel=(h[i]<<24>>16)|h[i+1];
+  samples.push({o:at+i+3,n:len-i-3,t:(clusterTime+rel)*scale/1e9,key:keyFlag===null?!!(h[i+2]&0x80):keyFlag});return true};
+ const children=async(a,b,fn)=>{for(let q=a;q<b;){const e=await element(q);if(!e||e.unknown)break;await fn(e);q=e.data+e.size}};
+ while(p+2<size){const e=await element(p);if(!e)break;
+  if(e.id===0x18538067||e.id===0x1F43B675){p=e.data;continue}
+  if(e.unknown)return null;
+  if(e.id===0x1549A966)await children(e.data,e.data+e.size,async k=>{if(k.id===0x2AD7B1)scale=beNum(await read(k.data,k.size),0,k.size)});
+  else if(e.id===0x1654AE6B){let bad=false;await children(e.data,e.data+e.size,async entry=>{if(entry.id!==0xAE)return;const t={};
+     await children(entry.data,entry.data+entry.size,async k=>{
+      if(k.id===0xD7||k.id===0x83)t[k.id]=beNum(await read(k.data,k.size),0,k.size);
+      else if(k.id===0x86)t.codec=String.fromCharCode(...await read(k.data,k.size)).replace(/\0+$/,'');
+      else if(k.id===0x63A2)t.priv=new Uint8Array(await read(k.data,k.size));
+      else if(k.id===0x6D80)t.encoded=true;
+      else if(k.id===0xE0)await children(k.data,k.data+k.size,async v=>{if(v.id===0xB0||v.id===0xBA||v.id===0x53C0||v.id===0x54B0||v.id===0x54BA)t[v.id]=beNum(await read(v.data,v.size),0,v.size)})});
+     if(t[0x83]!==1||track!==null)return;track=t[0xD7];width=t[0xB0];height=t[0xBA];
+     if(t.encoded||(t[0x54B0]&&t[0x54B0]*height!==t[0x54BA]*width))bad=true;
+     if(t.codec==='V_VP8')codec='vp8';else if(t.codec==='V_VP9')codec='vp09.00.51.08';else if(t.codec==='V_AV1'&&t.priv){codec=av1Codec(t.priv)}else bad=true});
+   if(bad)return null}
+  else if(e.id===0xE7)clusterTime=beNum(await read(e.data,e.size),0,e.size);
+  else if(e.id===0xA3){if(!await block(e.data,e.size,null))return null}
+  else if(e.id===0xA0){let b=null,ref=false,alpha=false;await children(e.data,e.data+e.size,async k=>{if(k.id===0xA1)b=k;else if(k.id===0xFB)ref=true;else if(k.id===0x75A1)alpha=true});
+   /* video transparan menyimpan lapisan tembus pandang terpisah; itu tetap dibaca pemutar bawaan */
+   if(alpha)return null;
+   if(b&&!await block(b.data,b.size,!ref))return null}
+  p=e.data+e.size}
+ while(samples.length&&samples[samples.length-1].o+samples[samples.length-1].n>size)samples.pop();
+ if(!codec||!samples.length||Math.abs(samples[0].t)>.05)return null;
+ /* VP9 hanya profil 0 (8-bit 4:2:0) */
+ if(codec[2]==='0'){const first=(await read(samples[0].o,1))[0];if(first&0x30)return null}
+ return{codec,description,width,height,rot:0,samples}}
+
+async function videoIndex(blob){const read=blobReader(blob),h=await read(0,12);
+ const info=h[0]===0x1A&&h[1]===0x45?await webmIndex(blob,read):String.fromCharCode(...h.subarray(4,8))==='ftyp'?await mp4Index(blob,read):null;
+ if(!info||!info.samples[0].key)return null;
+ const config={codec:info.codec,codedWidth:info.width,codedHeight:info.height};if(info.description)config.description=info.description;
+ if(!(await VideoDecoder.isConfigSupported(config)).supported)return null;
+ info.config=config;info.keys=[];info.samples.forEach((s,i)=>{if(s.key)info.keys.push(i)});return info}
+
+/* satu "pemutar" berurutan: frameAt(detik) memberi frame yang sedang tampil pada waktu itu */
+class SeqSource{
+ constructor(info,blob){this.info=info;this.blob=blob;this.read=blobReader(blob);this.dec=null;this.cur=null;this.queue=[];this.want=0;this.rotated=null;this.shownRot=null;this.used=0}
+ keyFor(us){const {keys,samples}=this.info;let lo=0,hi=keys.length-1;while(lo<hi){const mid=lo+hi+1>>1;if(samples[keys[mid]].t*1e6<=us)lo=mid;else hi=mid-1}return keys[lo]}
+ restart(at){this.drop();this.next=at;this.fed=0;this.got=0;this.ended=false;this.error=null;
+  this.dec=new VideoDecoder({output:f=>{this.got++;
+     if(f.timestamp<=this.want){if(this.cur)this.cur.close();this.cur=f}else this.queue.push(f);this.wake&&this.wake()},
+   error:e=>{this.error=e;this.wake&&this.wake()}});
+  this.dec.ondequeue=()=>this.wake&&this.wake();this.dec.configure(this.info.config)}
+ pause(ms){return new Promise(res=>{const done=ok=>{clearTimeout(timer);this.wake=null;res(ok)},timer=setTimeout(done,ms,false);this.wake=()=>done(true)})}
+ async frameAt(seconds){const us=Math.floor(seconds*1e6)+1,{samples}=this.info,key=this.keyFor(us);
+  if(!this.dec||(this.cur&&this.cur.timestamp>us)||(!this.cur&&us<this.want)||key>this.next)this.restart(key);
+  this.want=us;let limit=16,waited=0;
+  for(;;){if(this.error)throw this.error;
+   while(this.queue.length&&this.queue[0].timestamp<=us){if(this.cur)this.cur.close();this.cur=this.queue.shift()}
+   /* frame berikutnya sudah ada (atau berkas habis): yang dipegang sekarang adalah frame yang tepat */
+   if(this.cur&&(this.queue.length||this.ended))return this.image();
+   if(this.ended){if(this.queue.length){this.cur=this.queue.shift();return this.image()}throw new Error('frame tidak ditemukan')}
+   if(this.next<samples.length){
+    if(this.dec.decodeQueueSize<8&&this.fed-this.got<limit){const s=samples[this.next],data=await this.read(s.o,s.n);
+     this.dec.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.t*1e6),data}));this.next++;this.fed++;continue}
+   }else if(!this.flushing){this.flushing=true;const dec=this.dec;
+    dec.flush().then(()=>{if(dec===this.dec){this.ended=true;this.wake&&this.wake()}},e=>{if(dec===this.dec){this.error=e;this.wake&&this.wake()}})}
+   if(await this.pause(250))waited=0;else{waited+=250;
+    /* sebagian decoder baru mengeluarkan gambar setelah menerima lebih banyak data */
+    if(limit<64)limit+=8;else if(waited>=8000)throw new Error('decoder tidak merespons')}}}
+ /* gambar siap pakai, sudah diputar sesuai metadata rekaman HP */
+ image(){const f=this.cur,rot=this.info.rot,w=f.displayWidth,h=f.displayHeight;if(!rot)return{img:f,w,h};
+  const side=rot%180!==0,c=this.rotated||(this.rotated=document.createElement('canvas')),cw=side?h:w,ch=side?w:h;
+  if(this.shownRot!==f){if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}const g=c.getContext('2d',{alpha:false});
+   g.setTransform(1,0,0,1,0,0);g.translate(cw/2,ch/2);g.rotate(rot*Math.PI/180);g.drawImage(f,-w/2,-h/2,w,h);this.shownRot=f}
+  return{img:c,w:cw,h:ch}}
+ drop(){if(this.dec&&this.dec.state!=='closed')try{this.dec.close()}catch(e){}this.dec=null;this.flushing=false;
+  if(this.cur)this.cur.close();this.queue.forEach(f=>f.close());this.cur=this.shownRot=null;this.queue=[]}
+ close(){this.drop();if(this.rotated)this.rotated.width=this.rotated.height=1}
+}
+/* selisih rata-rata dua frame contoh terhadap pemutar video bawaan (ukuran, arah, warna, posisi waktu) */
+async function seqDifference(source,url,times){const el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';
+ const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=b.width=64;a.height=b.height=36;
+ const ga=a.getContext('2d',{willReadFrequently:true}),gb=b.getContext('2d',{willReadFrequently:true});
+ let worst=0;
+ try{const loaded=mediaEvent(el,'loadedmetadata',10000);el.src=url;await loaded;
+  for(const time of times){const at=Math.max(0,Math.min(time,(isFinite(el.duration)?el.duration:time+1)-.001));
+   const shown=framePresented(el),seeked=mediaEvent(el,'seeked',10000);el.currentTime=at;await seeked;await shown();
+   if(el.readyState<2)await mediaEvent(el,'loadeddata',10000);
+   const s=await source.frameAt(at);if(s.w!==el.videoWidth||s.h!==el.videoHeight)return Infinity;
+   ga.drawImage(el,0,0,64,36);gb.drawImage(s.img,0,0,64,36);
+   const x=ga.getImageData(0,0,64,36).data,y=gb.getImageData(0,0,64,36).data;let diff=0;for(let i=0;i<x.length;i+=4)diff+=Math.abs(x[i]-y[i])+Math.abs(x[i+1]-y[i+1])+Math.abs(x[i+2]-y[i+2]);
+   worst=Math.max(worst,diff/(64*36*3))}
+  return worst}
+ finally{el.removeAttribute('src');el.load()}}
+/* siapkan sumber video sebelum loop; media yang tidak lolos tetap memakai seek */
+async function wcPrepareVideo(job){job.index=new Map();job.seq=new Map();job.src=new Map();job.seekOnly=new Set();
+ if(!window.VideoDecoder||!window.EncodedVideoChunk)return;
+ const clips=P.clips.filter(c=>c.type==='video'&&!P.tracks[c.track].hide);
+ for(const id of new Set(clips.map(c=>c.mediaId))){if(exporting!==job||job.cancel)return;const r=RT[id];if(!r||!r.url)continue;
+  let source=null;
+  try{const blob=r.blob||await(await fetch(r.url)).blob(),info=await videoIndex(blob);if(!info)continue;
+   const c=clips.find(x=>x.mediaId===id),times=[srcTime(c,c.start+Math.min(.21,c.dur/4)),srcTime(c,c.start+c.dur*.6)],base=info.config;
+   /* video tanpa label warna bisa ditafsirkan berbeda; pilih yang hasilnya sama dengan pemutar */
+   let best=Infinity,config=base;
+   for(const [space,fullRange] of[[null],['smpte170m',false],['bt709',false],['bt709',true],['smpte170m',true]]){info.config=space?{...base,colorSpace:{primaries:space,transfer:space,matrix:space,fullRange}}:base;
+    source=new SeqSource(info,blob);const diff=await seqDifference(source,r.url,times);source.close();
+    if(diff<best){best=diff;config=info.config}
+    if(best<.6||exporting!==job||job.cancel)break}
+   info.config=config;
+   if(best<2)job.index.set(id,{info,blob});else console.warn('decode berurutan tidak cocok, memakai seek')}
+  catch(e){console.warn(e)}
+  finally{if(source)source.close()}}}
+/* frame untuk satu klip; null berarti pakai cara seek */
+async function seqFrame(job,c,want,time,taken){const found=job.index.get(c.mediaId);if(!found||job.seekOnly.has(c.mediaId))return null;
+ let key=c.track+'|'+c.mediaId+'|'+slotOf(c);if(taken.has(key))key+='|'+c.id;taken.add(key);
+ let source=job.seq.get(key);if(!source)job.seq.set(key,source=new SeqSource(found.info,found.blob));
+ source.used=time;
+ try{return await source.frameAt(want)}
+ catch(e){console.warn(e);job.seekOnly.add(c.mediaId);for(const [k,s] of job.seq)if(s.blob===found.blob){s.close();job.seq.delete(k)}job.src.clear();return null}}
+function seqClose(job){if(job.seq){job.seq.forEach(s=>s.close());job.seq.clear();job.src.clear()}}
+
 /* ----- video: put every visible video clip on the exact frame before drawing ----- */
 function mediaEvent(el,name,ms){return new Promise((res,rej)=>{const done=ok=>{clearTimeout(timer);el.removeEventListener(name,good);el.removeEventListener('error',bad);ok?res():rej(new Error('video sumber tidak merespons saat mencari frame'))},good=()=>done(true),bad=()=>done(false),timer=setTimeout(bad,ms);el.addEventListener(name,good);el.addEventListener('error',bad)})}
 /* "seeked" can arrive a moment before the new picture does; wait for it where the browser reports it.
@@ -5784,19 +5977,33 @@ const noFrameReport=new WeakMap();
 function framePresented(el){if(!el.requestVideoFrameCallback||noFrameReport.get(el)>=3)return()=>Promise.resolve();
  let id=0;const seen=new Promise(r=>id=el.requestVideoFrameCallback(()=>r(true)));
  return()=>Promise.race([seen,wait(100).then(()=>false)]).then(ok=>{if(ok)noFrameReport.delete(el);else{el.cancelVideoFrameCallback(id);noFrameReport.set(el,(noFrameReport.get(el)||0)+1)}})}
-async function wcFrameReady(time,fps){const at=Math.min(time,Math.max(0,duration()-.001));
- for(const c of P.clips){if(c.type!=='video'||P.tracks[c.track].hide||!inWindow(c,at))continue;const p=getPlayer(c);if(!p)continue;const el=p.el;
-  if(!el.paused)el.pause();if(p.gain)p.gain.gain.value=0;else el.muted=true;
-  if(el.readyState<1)await mediaEvent(el,'loadedmetadata',10000);
+async function wcFrameReady(time,fps){const at=Math.min(time,Math.max(0,duration()-.001)),job=exporting&&exporting.index?exporting:null,taken=new Set();
+ for(const c of P.clips){if(c.type!=='video'||P.tracks[c.track].hide||!inWindow(c,at))continue;
   /* aim at the middle of the output frame so rounding never lands on the previous source frame */
   let want=srcTime(c,at);if(!isHeld(c,at))want+=Math.min(.5/fps*c.speed,.02);
+  if(job){const found=await seqFrame(job,c,want,at,taken);if(found){job.src.set(c.id,found);continue}job.src.delete(c.id)}
+  const p=getPlayer(c);if(!p)continue;const el=p.el;
+  if(!el.paused)el.pause();if(p.gain)p.gain.gain.value=0;else el.muted=true;
+  if(el.readyState<1)await mediaEvent(el,'loadedmetadata',10000);
   if(isFinite(el.duration))want=Math.max(0,Math.min(want,el.duration-.001));
   if(el.seeking||Math.abs(el.currentTime-want)>.0005){const shown=framePresented(el),seeked=mediaEvent(el,'seeked',10000);el.currentTime=want;await seeked;await shown()}
-  if(el.readyState<2)await mediaEvent(el,'loadeddata',10000)}}
+  if(el.readyState<2)await mediaEvent(el,'loadeddata',10000)}
+ /* decoder yang tidak terpakai lagi dilepas supaya memori tidak menumpuk */
+ if(job)for(const [key,source] of job.seq)if(at-source.used>2){source.close();job.seq.delete(key)}}
 /* a pause between tasks that background tabs do not slow down the way timers are */
-const breathe=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});
+const breatheQueue=[],breatheChannel=new MessageChannel();breatheChannel.port1.onmessage=()=>{const r=breatheQueue.shift();r&&r()};
+const breathe=()=>new Promise(r=>{breatheQueue.push(r);breatheChannel.port2.postMessage(0)});
+/* tunggu antrean encoder berkurang: bangun tepat saat ada ruang, bukan menebak dengan timer */
+const encoderRoom=enc=>new Promise(res=>{const done=()=>{clearTimeout(timer);enc.removeEventListener('dequeue',done);res()},timer=setTimeout(done,50);enc.addEventListener('dequeue',done)});
+/* aset yang dipakai disiapkan sekali sebelum loop frame */
+async function wcPrepareAssets(job){for(const m of P.media)if(!RT[m.id]){if(m.sfx)await sfxMedia(m.sfx);else if(m.synth)await synthMedia(m.synth)}
+ await assetsReady;await ensureAssets();
+ const images=new Set(P.clips.filter(c=>c.type==='image').map(c=>RT[c.mediaId]&&RT[c.mediaId].img).filter(Boolean));
+ for(const img of images)if(img.decode)try{await img.decode()}catch(e){}
+ if(document.fonts)await document.fonts.ready}
+const xPhase=(n,text)=>{const e=$('#xphase');if(e)e.textContent=`Tahap ${n}/3 · ${text}`};
 
-function exportModal(job,detail){modal(`<h3>Mengekspor video</h3><progress id="xp" max="1" value="0"></progress><p id="xt">00:00 / ${clock(job.total)} (0%)</p><p id="xeta">Menyiapkan…</p><p class="note">${detail}</p><button id="xc" class="dng">Batal Ekspor</button>`)}
+function exportModal(job,detail){modal(`<h3>Mengekspor video</h3><progress id="xp" max="1" value="0"></progress><p id="xphase">Tahap 1/3 · Menyiapkan aset</p><p id="xt">00:00 / ${clock(job.total)} (0%)</p><p id="xeta">Menyiapkan…</p><p class="note" id="xdiag"></p><p class="note">${detail}</p><button id="xc" class="dng">Batal Ekspor</button>`)}
 async function runWebCodecs(plan,total){const {video,audio,box}=plan,fps=video.framerate,frames=Math.max(1,Math.ceil(total*fps-1e-6));
  const job=exporting={wc:true,mime:plan.mime,total,fps,res:S.xres,rec:null,chunks:[],cancel:false,done:false,paused:0,drawn:0,size:[video.width,video.height]};
  exportModal(job,`${video.width}×${video.height} · ${fps} fps · ${codecName(plan.mime)} · frame-by-frame${video.hardwareAcceleration==='prefer-hardware'?' (encoder perangkat keras)':''}. Setiap frame dirender utuh. Biarkan aplikasi tetap terbuka dan layar menyala.`);
@@ -5805,8 +6012,10 @@ async function runWebCodecs(plan,total){const {video,audio,box}=plan,fps=video.f
  const check=()=>{if(error)throw error};
  try{
   try{const lock=await navigator.wakeLock.request('screen');if(exporting!==job)return lock.release().catch(()=>{});job.lock=lock}catch(e){}
-  for(const m of P.media)if(!RT[m.id]){if(m.sfx)await sfxMedia(m.sfx);else if(m.synth)await synthMedia(m.synth)}
+  const startedAt=performance.now();await wcPrepareAssets(job);
   if(exporting!==job)return;t=0;setCanvas(job.res);job.joins=joins();
+  if(P.clips.some(c=>c.type==='video'))$('#xeta').textContent='Menyiapkan video sumber…';
+  await wcPrepareVideo(job);if(!alive())return wcStop(job);
   const target=new(box==='mp4'?Mp4Muxer:WebMMuxer).ArrayBufferTarget();
   const options={target,video:{codec:box==='mp4'?'avc':video.codec==='vp8'?'V_VP8':'V_VP9',width:video.width,height:video.height},firstTimestampBehavior:'offset'};
   if(box==='mp4')options.fastStart='in-memory';
@@ -5814,37 +6023,42 @@ async function runWebCodecs(plan,total){const {video,audio,box}=plan,fps=video.f
   const muxer=new(box==='mp4'?Mp4Muxer:WebMMuxer).Muxer(options);
   let items=[];if(audio&&wcNeedsAudio()){$('#xeta').textContent='Menyiapkan audio…';items=await wcPrepareAudio(job)}
   if(!alive())return wcStop(job);
-  venc=new VideoEncoder({output:(chunk,meta)=>{try{muxer.addVideoChunk(chunk,meta)}catch(e){error=e}},error:e=>error=e});venc.configure(video);
+  let encoded=0;const stamp=i=>Math.round(i*1e6/fps),px=video.width*video.height,depth=px>=3600000?3:px>2100000?5:8;
+  venc=new VideoEncoder({output:(chunk,meta)=>{try{muxer.addVideoChunk(chunk,meta);encoded++}catch(e){error=e}},error:e=>error=e});venc.configure(video);
   if(audio){aenc=new AudioEncoder({output:(chunk,meta)=>{try{muxer.addAudioChunk(chunk,meta)}catch(e){error=e}},error:e=>error=e});aenc.configure(audio)}
   const totalSamples=Math.round(total*AUDIO_RATE);let mixed=0;
   const audioUpTo=async sec=>{while(aenc&&mixed<totalSamples&&mixed/AUDIO_RATE<sec){const length=Math.min(AUDIO_RATE,totalSamples-mixed),buf=await wcMix(items,mixed,length),data=new Float32Array(length*2);
     data.set(buf.getChannelData(0),0);data.set(buf.getChannelData(1),length);
     const chunk=new AudioData({format:'f32-planar',sampleRate:AUDIO_RATE,numberOfFrames:length,numberOfChannels:2,timestamp:Math.round(mixed*1e6/AUDIO_RATE),data});aenc.encode(chunk);chunk.close();mixed+=length}};
-  const marks=[[performance.now(),0]];let shown=0;playLabel();
+  let shown=0;playLabel();xPhase(2,'Render & encode frame');const loopStart=performance.now();
   for(let i=0;i<frames;i++){if(!alive())return wcStop(job);check();
    const time=i/fps;await wcFrameReady(time,fps);if(!alive())return wcStop(job);
    t=time;draw();
-   const frame=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+   /* durasi = selisih ke timestamp berikutnya, jadi tidak ada celah atau tumpang tindih */
+   const frame=new VideoFrame(cv,{timestamp:stamp(i),duration:stamp(i+1)-stamp(i)});
    try{venc.encode(frame,{keyFrame:i%(fps*2)===0})}finally{frame.close()}
    job.drawn++;
    if(i%fps===0)await audioUpTo(time+1);
-   while(venc.encodeQueueSize>4&&alive()){check();await wait(4)}
+   while(venc.encodeQueueSize>depth&&alive()){check();await encoderRoom(venc)}
    const now=performance.now();
-   if(now-shown>=500||i===frames-1){shown=now;const done=i+1;marks.push([now,done]);while(marks.length>12)marks.shift();
-    const [t0,f0]=marks[0],speed=(done-f0)/Math.max(.001,(now-t0)/1000);
+   if(now-shown>=500||i===frames-1){shown=now;const done=i+1,spent=(now-loopStart)/1000,per=spent/done;
     $('#xp').value=done/frames*.98;$('#xt').textContent=`Frame ${done} / ${frames} (${Math.floor(done/frames*100)}%)`;
-    $('#xeta').textContent=`Sisa waktu: ${etaText((frames-done)/Math.max(.1,speed))} · ${speed<10?speed.toFixed(1):Math.round(speed)} frame/detik`}
+    $('#xeta').textContent=done<Math.min(frames,15)?'Menghitung sisa waktu…':`Sisa waktu: ${etaText((frames-done)*per)} · ${per>.1?(1/per).toFixed(1):Math.round(1/per)} frame/detik`;
+    const fast=job.index.size-job.seekOnly.size,videos=new Set(P.clips.filter(c=>c.type==='video'&&!P.tracks[c.track].hide).map(c=>c.mediaId)).size;
+    $('#xdiag').textContent=`Berjalan ${clock(spent)} · ${Math.round(per*1000)} ms/frame · antrean encoder ${venc.encodeQueueSize}${videos?` · baca video: ${fast===videos?'berurutan':fast?'campuran':'seek (lebih lambat)'}`:''}`}
    await breathe()}
-  await audioUpTo(total);$('#xeta').textContent='Menyusun file video…';
+  xPhase(3,'Finalisasi file');await audioUpTo(total);$('#xeta').textContent='Menyusun file video…';
   await venc.flush();if(aenc)await aenc.flush();check();
   if(!alive())return wcStop(job);
+  if(encoded!==frames)throw new Error(`encoder hanya menghasilkan ${encoded} dari ${frames} frame`);
   muxer.finalize();job.blob=new Blob([target.buffer],{type:'video/'+box});job.done=true;
+  job.stats=`Dirender dalam ${clock((performance.now()-startedAt)/1000)} · ${frames} frame`;
   await showResult(job)}
  catch(e){if(exporting!==job)return;if(job.cancel)return wcStop(job);console.warn(e);
   job.done=true;cleanupExport(job);closeModal();
   const why=e&&e.message||String(e);
   if(window.MediaRecorder&&cv.captureStream){toast('Mode frame-by-frame gagal, beralih ke rekam realtime');await startRealtime(total,why)}else noRec('Ekspor frame-by-frame gagal: '+why)}
- finally{for(const enc of[venc,aenc])if(enc&&enc.state!=='closed')try{enc.close()}catch(e){}}}
+ finally{seqClose(job);for(const enc of[venc,aenc])if(enc&&enc.state!=='closed')try{enc.close()}catch(e){}}}
 /* cancelled, or already torn down by another failure */
 function wcStop(job){if(exporting!==job)return;job.done=true;cleanupExport(job);closeModal();toast('Ekspor dibatalkan')}
 
@@ -5991,7 +6205,7 @@ function exportTick(){const job=exporting;if(!job||job.done||!job.t0||job.rec.st
 function exportProgress(job,elapsed){const el=job.els||(job.els={bar:$('#xp'),txt:$('#xt'),eta:$('#xeta')});if(!el.bar)return;const active=performance.now()-job.paused;job.marks.push([active,elapsed]);while(job.marks.length>12)job.marks.shift();
  const [a0,e0]=job.marks[0],rate=active-a0>900?(elapsed-e0)/((active-a0)/1000):1,pr=elapsed/job.total;
  el.bar.value=pr;el.txt.textContent=`${clock(elapsed)} / ${clock(job.total)} (${Math.floor(pr*100)}%)`;el.eta.textContent='Sisa waktu: '+etaText((job.total-elapsed)/clamp(rate,.05,1.5))}
-function cleanupExport(job){clearInterval(job.timer);if(exporting===job)exporting=null;
+function cleanupExport(job){seqClose(job);clearInterval(job.timer);if(exporting===job)exporting=null;
  if(recDest){try{master.disconnect(recDest)}catch(e){}recDest.stream.getTracks().forEach(x=>x.stop());recDest=null}
  if(job.osc){try{job.osc.stop()}catch(e){}job.osc.disconnect();job.oscGain.disconnect();job.osc=null}
  if(job.stream){job.stream.getTracks().forEach(x=>x.stop());job.stream=job.track=null}
@@ -6014,7 +6228,7 @@ async function showResult(job){cleanupExport(job);if(job.cancel){job.chunks=[];c
  if(!job.wc)devLearn(job.res,job.fps,smooth);
  const lighter=smooth<85&&(job.fps>30?{res:job.res,fps:30}:job.res>=1440?{res:job.res>=2160?1440:1080,fps:30}:null);
  const name=`cutpro-${P.ratio.replace(':','x')}-${Date.now().toString(36)}.${type.includes('mp4')?'mp4':'webm'}`,url=URL.createObjectURL(blob);
- modal(`<h3>Video siap · ${clock(job.total)}</h3><video src="${url}" controls playsinline></video><p class="note">${esc(name)} · ${(blob.size/1e6).toFixed(1)} MB · <span id="xdim">${job.size[0]}×${job.size[1]}</span> · ${codecName(job.mime)} · rata-rata ${(blob.size*8/job.total/1e6).toFixed(1)} Mbps</p><p class="note" id="xmis" hidden></p><p class="note" id="xcheck" role="status">${verdict.ok?esc(verdict.msg):'⚠ '+esc(verdict.msg)+' File mungkin bermasalah: coba ekspor ulang dengan format lain.'}</p>${smooth<85?`<p class="note">⚠ Perangkat hanya sempat menggambar ${smooth}% frame, jadi gerakannya bisa patah-patah. Coba resolusi atau fps lebih rendah.</p>`:''}${lighter?`<div class="row"><button id="xlite">Setel ${resName(lighter.res)} ${lighter.fps} fps untuk ekspor berikutnya</button></div>`:''}<div class="row">${isNative?'<button class="pri" id="xd">'+(verdict.ok?'Simpan ke HP':'Simpan apa adanya')+'</button>'+(plugin('Share')?'<button id="xs">Bagikan</button>':''):'<button class="pri" id="xd">'+(verdict.ok?'Unduh video':'Unduh apa adanya')+'</button>'}<button id="mNo">Tutup</button></div>`);
+ modal(`<h3>Video siap · ${clock(job.total)}</h3><video src="${url}" controls playsinline></video><p class="note">${esc(name)} · ${(blob.size/1e6).toFixed(1)} MB · <span id="xdim">${job.size[0]}×${job.size[1]}</span> · ${codecName(job.mime)} · rata-rata ${(blob.size*8/job.total/1e6).toFixed(1)} Mbps</p>${job.stats?`<p class="note" id="xstats">${job.stats}</p>`:''}<p class="note" id="xmis" hidden></p><p class="note" id="xcheck" role="status">${verdict.ok?esc(verdict.msg):'⚠ '+esc(verdict.msg)+' File mungkin bermasalah: coba ekspor ulang dengan format lain.'}</p>${smooth<85?`<p class="note">⚠ Perangkat hanya sempat menggambar ${smooth}% frame, jadi gerakannya bisa patah-patah. Coba resolusi atau fps lebih rendah.</p>`:''}${lighter?`<div class="row"><button id="xlite">Setel ${resName(lighter.res)} ${lighter.fps} fps untuk ekspor berikutnya</button></div>`:''}<div class="row">${isNative?'<button class="pri" id="xd">'+(verdict.ok?'Simpan ke HP':'Simpan apa adanya')+'</button>'+(plugin('Share')?'<button id="xs">Bagikan</button>':''):'<button class="pri" id="xd">'+(verdict.ok?'Unduh video':'Unduh apa adanya')+'</button>'}<button id="mNo">Tutup</button></div>`);
  /* report the size the file really has */
  const video=$('#modalBox video');video.onloadedmetadata=()=>{const e=$('#xdim');if(e&&video.videoWidth){e.textContent=`${video.videoWidth}×${video.videoHeight}`;
   if(video.videoWidth!==job.size[0]||video.videoHeight!==job.size[1]){$('#xmis').textContent=`⚠ Encoder perangkat menghasilkan ${video.videoWidth}×${video.videoHeight}, bukan ${job.size[0]}×${job.size[1]} yang diminta.`;$('#xmis').hidden=false}}};
