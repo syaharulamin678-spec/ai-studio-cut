@@ -427,7 +427,11 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 <div id="sfxList"></div><div id="sfxStore"></div></section>
  <section class="pane" id="pAI">
   <h3>Gaya editing</h3>
-  <select id="aiStyle"><option value="dynamic">Dynamic / Fast Cut</option><option value="cinema">Smooth &amp; Cinematic</option><option value="story">Storytelling / Tutorial</option><option value="highlight">Clean Highlight</option></select>
+  <select id="aiStyle"><option value="dynamic">Fast Pace / Highlight</option><option value="cinema">Smooth / Cinematic</option><option value="story">Story / Vlog</option><option value="highlight">Clean Cut</option></select>
+  <div class="f"><label for="aiTarget">Target durasi</label><select id="aiTarget"><option value="0">Otomatis (ikuti bahan)</option><option value="15">± 15 detik</option><option value="30">± 30 detik</option><option value="60">± 1 menit</option><option value="90">± 90 detik</option><option value="180">± 3 menit</option><option value="600">± 10 menit</option></select></div>
+  <label class="check"><input type="checkbox" id="aiSilence" checked> Buang bagian sunyi</label>
+  <label class="check"><input type="checkbox" id="aiSfxOn" checked> Tambahkan SFX</label>
+  <label class="check"><input type="checkbox" id="aiTextOn" checked> Tambahkan judul &amp; ajakan subscribe</label>
   <h3>Mood backsound</h3>
   <select id="aiMood"><option value="energetic">Energetic / Upbeat</option><option value="chill">Chill / Lo-Fi</option><option value="epic">Epic / Dramatic</option><option value="voice">Clean Voice Focus</option></select>
   <div class="f"><label for="aiSrc">Sumber backsound</label><select id="aiSrc"></select></div>
@@ -443,6 +447,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
   <button class="pri" id="bAI" style="width:100%;min-height:42px">✨ Generate AI Auto-Edit</button>
   <button id="bUndoAI" class="dim" style="width:100%;margin-top:6px">Undo AI Edit</button>
   <h3>AI Edit Decision</h3>
+  <p class="note" id="aiSummary" hidden></p>
   <ol id="aiLog"></ol>
  </section>
 </div>
@@ -4018,7 +4023,7 @@ function baseClip(o){return Object.assign({id:uid(),track:'V1',type:'scene',medi
  bright:100,contrast:100,sat:100,blur:0,look:'normal',trans:'none',tdur:0.5,
  text:'',size:72,color:'#ffffff',bgOn:false,bgColor:'#000000',bgAlpha:60,stroke:'#000000',strokeW:6,
  anim:'none',hl:'#ffe14d',auto:'',mark:false,
- locked:false,font:'',tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
+ locked:false,font:'',aiRef:'',tx:'none',txDur:0.6,volume:100,fadeIn:0,fadeOut:0,loop:false,duck:100,scene:0,ai:false},o)}
 function textPreset(k){return {title:{name:'Judul',text:'JUDUL VIDEO',size:110,y:-6,trans:'both'},
  sub:{name:'Subtitle',text:'Tulis subtitle di sini',size:56,y:30,bgOn:true,strokeW:0},
  lower:{name:'Lower third',text:'Pencinta Game Amin',size:52,x:-12,y:26,bgOn:true,bgColor:'#0f766e',bgAlpha:90,strokeW:0,trans:'in'},
@@ -5488,61 +5493,235 @@ async function smartPlan(info){const prompt='Kamu sutradara editing video YouTub
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:400,messages:[{role:'user',content:prompt}]})});
  if(!r.ok)throw new Error('API menolak ('+r.status+')');const j=await r.json();const txt=j.content.map(x=>x.text||'').join('');return JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1))}
 let aiBusy=false;
+/* setiap gaya punya aturan sendiri; minSeg = potongan terpendek yang boleh dibuat */
+const AI_STYLES={
+ dynamic:{name:'Fast Pace / Highlight',avg:2,minSeg:1.2,silence:.55,pad:.12,look:{bright:104,contrast:112,sat:115},tx:['slideL','zoomIn','flash'],txCats:['zoom','slide','glitch','flash'],txDur:.3},
+ cinema:{name:'Smooth / Cinematic',avg:7,minSeg:3,silence:1.4,pad:.4,look:{bright:98,contrast:110,sat:92},tx:['dissolve','dipBlack'],txCats:['fade','blur'],txDur:.9},
+ story:{name:'Story / Vlog',avg:4,minSeg:2.5,silence:.9,pad:.3,look:{bright:104,contrast:104,sat:102},tx:['dissolve','slideL'],txCats:['fade','wipe','slide'],txDur:.5},
+ highlight:{name:'Clean Cut',avg:5,minSeg:2,silence:.7,pad:.2,look:null,tx:['dissolve'],txCats:[],txDur:.3}};
+const r3=v=>Math.round(v*1000)/1000;
+function aiStyleDefaults(){const st=AI_STYLES[$('#aiStyle').value];setRhythm(st.avg);$('#aiSilence').checked=$('#aiStyle').value!=='cinema';$('#aiSfxOn').checked=$('#aiStyle').value!=='cinema'&&$('#aiStyle').value!=='highlight'}
+
+/* ----- analisis materi ----- */
+/* kekerasan suara per 50 ms; null bila tidak ada suara yang bisa dibaca */
+async function aiEnvelope(r){try{const low=navigator.deviceMemory&&navigator.deviceMemory<=4,blob=r.blob||await(await fetch(r.url)).blob();
+  if(blob.size>(low?150e6:450e6))return null;
+  const Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new Ctx(1,1,8000),data=await blob.arrayBuffer();
+  const buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(data,res,rej);if(p)p.catch(()=>{})});
+  const d=buf.getChannelData(0),hop=Math.round(buf.sampleRate*.05),out=new Float32Array(Math.ceil(d.length/hop));
+  for(let i=0;i<out.length;i++){let sum=0,n=0;for(let j=i*hop;j<(i+1)*hop&&j<d.length;j++){sum+=d[j]*d[j];n++}out[i]=Math.sqrt(sum/(n||1))}
+  return{step:.05,values:out}}catch(e){return null}}
+/* cuplikan gambar kecil: besar gerakan dan pergantian adegan di rentang yang dipakai */
+async function aiMotion(r,from,to){const el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';
+ const c=document.createElement('canvas');c.width=32;c.height=18;const g=c.getContext('2d',{willReadFrequently:true}),samples=[],step=Math.max(.5,(to-from)/80),started=performance.now();let prev=null;
+ try{const loaded=mediaEvent(el,'loadedmetadata',8000);el.src=r.url;await loaded;
+  for(let at=from+.05;at<to&&performance.now()-started<15000;at+=step){const seeked=mediaEvent(el,'seeked',4000);el.currentTime=at;await seeked;if(el.readyState<2)await mediaEvent(el,'loadeddata',4000);
+   g.drawImage(el,0,0,32,18);const px=g.getImageData(0,0,32,18).data;let diff=0;if(prev)for(let i=0;i<px.length;i+=4)diff+=Math.abs(px[i]-prev[i])+Math.abs(px[i+1]-prev[i+1])+Math.abs(px[i+2]-prev[i+2]);
+   samples.push({at,move:diff/(32*18*3)});prev=px}}
+ catch(e){console.info('Analisis gambar sebagian:',e.message||e)}
+ finally{el.removeAttribute('src');el.load()}
+ const sorted=samples.map(s=>s.move).sort((a,b)=>a-b),median=sorted[sorted.length>>1]||0;
+ return{samples,scenes:samples.filter(s=>s.move>28&&s.move>median*2.5).map(s=>s.at-step/2),max:sorted[sorted.length-1]||0}}
+/* rentang sunyi (detik di dalam berkas sumber) */
+function aiSilences(env,from,to,minLen){if(!env)return[];const a=Math.floor(from/env.step),b=Math.min(env.values.length,Math.ceil(to/env.step)),part=Array.from(env.values.subarray(a,b));if(!part.length)return[];
+ const sorted=[...part].sort((x,y)=>x-y),at=q=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*q))],floor=at(.1),loud=at(.95);
+ if(loud<.01||loud<floor*2.5)return[];/* suara rata (musik/derau) atau hampir bisu: jangan memotong */
+ const limit=Math.max(floor*2,loud*.08),out=[];let start=-1;
+ for(let i=0;i<=part.length;i++){const quiet=i<part.length&&part[i]<limit;
+  if(quiet){if(start<0)start=i}else if(start>=0){if((i-start)*env.step>=minLen)out.push([(a+start)*env.step,(a+i)*env.step]);start=-1}}
+ return out}
+const aiMean=(env,from,to)=>{if(!env)return 0;const a=Math.max(0,Math.floor(from/env.step)),b=Math.min(env.values.length,Math.ceil(to/env.step));let s=0;for(let i=a;i<b;i++)s+=env.values[i];return b>a?s/(b-a):0};
+
+/* ----- pulihkan hasil AI sebelumnya supaya tidak memotong potongan ----- */
+const aiRefOf=c=>{try{return c.aiRef?JSON.parse(c.aiRef):null}catch(e){return null}};
+/* pieces: [{a,b,to}] waktu lama a..b pindah ke waktu baru mulai "to" */
+function aiMapTime(pieces,time){if(!pieces.length)return time;const p=pieces.find(x=>time<x.b-1e-6);
+ if(!p){const last=pieces[pieces.length-1];return last.to+(last.len!=null?last.len:last.b-last.a)+(time-last.b)}
+ return p.to+clamp(time-p.a,0,p.len!=null?p.len:p.b-p.a)}
+/* geser elemen di jalur lain mengikuti klip utama */
+function aiRemap(clips,pieces){if(pieces.every(p=>Math.abs(p.to-p.a)<.005&&(p.len==null||Math.abs(p.len-(p.b-p.a))<.005)))return 0;let moved=0;
+ for(const c of clips){if(c.track==='V1'||c.track==='A2'||c.ai)continue;
+  const s=aiMapTime(pieces,c.start),e=aiMapTime(pieces,c.start+c.dur-1e-4)+1e-4;if(Math.abs(s-c.start)>.005)moved++;
+  if(c.type!=='audio'&&c.type!=='video')c.dur=r3(Math.max(.3,e-s));c.start=r3(Math.max(0,s))}
+ return moved}
+/* sidik isi klip: bila berbeda berarti sudah Anda ubah sendiri */
+function aiPrint(c){const text=Object.keys(c).filter(k=>!['id','start','aiRef'].includes(k)).sort().map(k=>k+':'+JSON.stringify(typeof c[k]==='number'?r3(c[k]):c[k])).join();let h=0;for(let i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))|0;return h}
+function aiRestore(clips){const v=clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start),head=v.find(c=>{const r=aiRefOf(c);return r&&r.base});
+ if(!head)return{clips,restored:false,edited:false};
+ const info=aiRefOf(head),first=v.indexOf(head),list=v.slice(first,first+info.n).map(c=>({c,ref:aiRefOf(c)}));
+ /* hanya dipulihkan bila semua potongan masih utuh, berurutan, dan belum diubah manual */
+ if(list.length!==info.n||!list.every((x,i)=>x.ref&&x.ref.g===info.g&&x.ref.i===i&&x.ref.f===aiPrint(x.c)&&(!i||Math.abs(x.c.start-list[i-1].c.start-list[i-1].c.dur)<.05)))return{clips,restored:false,edited:true};
+ const out=[],pieces=[],origStart=[];let cursor=0;
+ const keep=c=>{pieces.push({a:c.start,b:c.start+c.dur,to:cursor,len:c.dur});out.push(Object.assign({},c,{start:r3(cursor),aiRef:''}));cursor+=c.dur};
+ v.slice(0,first).forEach(keep);
+ for(const clip of info.base){const orig=Object.assign(baseClip({}),clip,{start:r3(cursor),aiRef:''});out.push(orig);origStart.push(cursor);cursor+=orig.dur}
+ for(const x of list){const orig=info.base[x.ref.k];if(!orig)continue;const timed=orig.type==='video',u=timed?(x.ref.off-orig.offset)/(orig.speed||1):0;
+  pieces.push({a:x.c.start,b:x.c.start+x.c.dur,to:origStart[x.ref.k]+u,len:x.c.dur})}
+ v.slice(first+info.n).forEach(keep);
+ const rest=clips.filter(c=>c.track!=='V1').map(c=>Object.assign({},c));aiRemap(rest,pieces);
+ return{clips:[...out,...rest],restored:true,edited:false}}
+/* tanda pada hasil: dipasang setelah semua efek selesai */
+function aiStamp(chunks,originals,g){chunks.forEach((k,i)=>{const s=k.clip,ref={g,n:chunks.length,i,k:k.index,off:s.offset,dur:s.dur,f:aiPrint(s)};if(!i)ref.base=originals.map(c=>Object.assign({},c,{aiRef:''}));s.aiRef=JSON.stringify(ref)})}
+
+/* ----- rencana potongan ----- */
+const aiCross=(list,a,b)=>list.some(p=>p[0]<b-.01&&p[1]>a+.01);
+/* buang "cuts" dari "keep" tanpa menyisakan serpihan lebih pendek dari minSeg */
+function aiSubtract(dur,cuts,minSeg){const done=[];for(const cut of cuts.slice().sort((a,b)=>a[0]-b[0])){let [a,b]=cut;const prev=done.length?done[done.length-1][1]:0;
+  if(a<minSeg&&prev===0&&a<prev+minSeg)a=0;else if(a-prev<minSeg)a=prev+minSeg;
+  if(dur-b<minSeg)b=dur-b<.35?dur:dur-minSeg;
+  if(b-a>=.35)done.push([a,b])}
+ const keep=[];let at=0;for(const [a,b] of done){if(a-at>.05)keep.push([at,a]);at=b}if(dur-at>.05)keep.push([at,dur]);return keep}
+/* potong satu rentang panjang di titik paling wajar: pergantian adegan atau jeda suara */
+function aiChunk(a,b,avg,minSeg,quality){const out=[];let pos=a;
+ while(isFinite(avg)&&b-pos>Math.max(avg*1.4,minSeg*2)){const lo=pos+Math.max(minSeg,avg*.7),hi=Math.min(b-minSeg,pos+Math.max(minSeg,avg*1.3));if(hi<lo)break;
+  let best=lo,score=Infinity;for(let x=lo;x<=hi+1e-9;x+=.05){const s=quality(x)+Math.abs(x-pos-avg)/avg*.15;if(s<score){score=s;best=x}}
+  best=r3(best);out.push([pos,best]);pos=best}
+ out.push([pos,b]);return out}
+/* sources: [{clip, info:{env,motion}|null, protect:[[a,b]] dalam waktu klip}] */
+function aiPlan(sources,o){const st=o.style,stats={silence:0,trimmed:0,clamped:0,minSeg:st.minSeg};let chunks=[];
+ sources.forEach((src,index)=>{const c=src.clip,timed=c.type==='video',speed=c.speed||1,info=src.info;let dur=c.dur;
+  const m=o.media(c);
+  if(timed&&!c.loop&&speed>0&&m&&m.duration){const max=(m.duration-c.offset)/speed;if(max>.2&&dur>max+.1){dur=max;stats.clamped++}}
+  const splittable=timed&&!c.loop&&speed>0,toLocal=s=>(s-c.offset)/speed,toSource=u=>c.offset+u*speed;
+  let keep=[[0,dur]];
+  if(o.silence&&splittable&&info&&info.env){const quiet=aiSilences(info.env,c.offset,c.offset+dur*speed,st.silence*speed).map(([a,b])=>[toLocal(a)+st.pad,toLocal(b)-st.pad]).filter(([a,b])=>b-a>=.35&&!aiCross(src.protect,a,b));
+   const trimmed=aiSubtract(dur,quiet,st.minSeg),left=trimmed.reduce((s,k)=>s+k[1]-k[0],0);
+   if(left>=dur*.3){stats.silence+=dur-left;keep=trimmed}}
+  const loud=u=>info&&info.env?aiMean(info.env,toSource(u)-.1,toSource(u)+.1):0,peak=info&&info.env?aiMean(info.env,c.offset,c.offset+dur*speed)*2+1e-4:1;
+  const scenes=info&&info.motion?info.motion.scenes.map(toLocal):[];
+  const quality=u=>loud(u)/peak-(scenes.some(s=>Math.abs(s-u)<.3)?.6:0)+(aiCross(src.protect,u-.01,u+.01)?.8:0);
+  for(const [a,b] of keep){for(const [x,y] of splittable?aiChunk(a,b,o.chunk,st.minSeg,quality):[[a,b]]){
+    const energy=info&&info.env?Math.min(1,aiMean(info.env,toSource(x),toSource(y))/peak*1.6):0;
+    const move=info&&info.motion&&info.motion.max?(()=>{const s=info.motion.samples.filter(q=>q.at>=toSource(x)&&q.at<toSource(y));return s.length?s.reduce((t,q)=>t+q.move,0)/s.length/info.motion.max:0})():0;
+    chunks.push({src,index,a:x,b:y,score:energy+move+(scenes.some(s=>s>=x&&s<y)?.2:0),must:aiCross(src.protect,x,y),splittable})}}});
+ /* target durasi: pilih bagian terbaik, urutan cerita tetap */
+ let total=chunks.reduce((s,k)=>s+k.b-k.a,0);
+ if(o.target&&total>o.target*1.05){
+  for(const k of chunks)if(!k.splittable&&!k.must)k.b=k.a+Math.min(k.b-k.a,Math.max(st.minSeg,Math.min(st.avg,4)));
+  const chosen=new Set(chunks.filter((k,i)=>k.must||i===0));let used=[...chosen].reduce((s,k)=>s+k.b-k.a,0);
+  if(chunks[0]&&!chunks[0].must&&used>o.target){chunks[0].b=chunks[0].a+Math.max(st.minSeg,o.target);used=chunks[0].b-chunks[0].a}
+  for(const k of chunks.filter(k=>!chosen.has(k)).sort((x,y)=>y.score-x.score||x.index-y.index||x.a-y.a)){const len=k.b-k.a;
+   if(used+len<=o.target*1.05){chosen.add(k);used+=len}
+   else if(k.splittable&&o.target-used>=st.minSeg){k.b=k.a+(o.target-used);chosen.add(k);used=o.target}}
+  chunks=chunks.filter(k=>chosen.has(k));const now=chunks.reduce((s,k)=>s+k.b-k.a,0);stats.trimmed=total-now;total=now}
+ /* gaya bersih / light: potongan yang bersambung disatukan lagi */
+ if(o.merge)chunks=chunks.reduce((list,k)=>{const last=list[list.length-1];if(last&&last.src===k.src&&Math.abs(last.b-k.a)<.002){last.b=k.b;last.score=Math.max(last.score,k.score)}else list.push(Object.assign({},k));return list},[]);
+ return{chunks,stats,total}}
+/* susun klip V1 baru dari rencana, beserta peta waktu untuk jalur lain */
+function aiBuild(plan){const clips=[],pieces=[],seen=new Set();let cursor=0;
+ for(const k of plan.chunks){const c=k.src.clip,again=seen.has(k.src),timed=c.type==='video',s=JSON.parse(JSON.stringify(c));
+  s.id=uid();s.start=r3(cursor);s.dur=r3(k.b-k.a);if(timed)s.offset=r3(c.offset+k.a*(c.speed||1));s.aiRef='';
+  if(again){s.tx='none';s.trans='none'}seen.add(k.src);
+  clips.push(s);if(k.src.placed)pieces.push({a:c.start+k.a,b:c.start+k.b,to:s.start,len:s.dur});
+  k.clip=s;k.first=!again;k.jump=again&&Math.abs(k.a-plan.chunks[clips.length-2].b)>.05;cursor=r3(s.start+s.dur)}
+ pieces.sort((a,b)=>a.a-b.a);return{clips,pieces,total:cursor}}
+
+/* ----- efek ----- */
+function aiTxPool(st){const got=CAT_LIST.tx.filter(it=>TXR[it.key]&&st.txCats.includes(it.cat)&&txReady(it.key)).map(it=>it.key);return got.length?got.slice(0,4):st.tx}
+function aiEffects(chunks,style,level){const st=AI_STYLES[style],k=level==='light'?.5:level==='full'?1.3:1,pool=aiTxPool(st),result={tx:[],zoom:0,color:0};let used=0,forward=true;
+ chunks.forEach((ch,i)=>{const s=ch.clip,prev=i?chunks[i-1].clip:null,newSource=!!prev&&ch.src!==chunks[i-1].src&&!(s.type==='video'&&prev.mediaId===s.mediaId&&s.offset>=prev.offset);
+  const neutral=s.bright===100&&s.contrast===100&&s.sat===100;if(st.look&&level!=='light'&&neutral){Object.assign(s,st.look);result.color++}
+  /* gerakan hanya untuk klip yang belum diatur sendiri posisinya */
+  const untouched=!s.kf&&s.scale===100&&!s.x&&!s.y,move=(from,to)=>{s.scale=Math.round(from);if(Math.round(from)!==Math.round(to)){s.kf=true;s.end={x:0,y:0,scale:Math.round(to),rot:s.rot,opacity:s.opacity}}if(from!==100||to!==100)result.zoom++};
+  if(untouched){
+   if(style==='cinema'){const z=8*k;move(100+(forward?0:z),100+(forward?z:0));forward=!forward}
+   else if(style==='dynamic'){if(ch.first)move(100,100+10*k);else if(i%2)move(100+12*k,100+12*k)}
+   else if(style==='story'){if(i%2===0)move(100,100+6*k)}
+   else if(level!=='light'&&ch.jump){forward=!forward;if(!forward)move(100+6*k,100+6*k)}}
+  /* transisi hanya saat bahan berganti (mode Full juga di sebagian lompatan) */
+  if(prev&&s.tx==='none'&&(level!=='light'&&newSource||level==='full'&&style!=='highlight'&&ch.jump&&i%3===0)){
+   const d=r3(Math.min(st.txDur,prev.dur*.4,s.dur*.4));if(d>=.15){s.tx=pool[used++%pool.length];s.txDur=d;result.tx.push({cut:s.start,type:s.tx})}}
+  else if(prev&&s.tx!=='none')s.txDur=r3(Math.min(s.txDur,prev.dur*.5,s.dur*.5))});
+ const first=chunks[0]&&chunks[0].clip,last=chunks.length&&chunks[chunks.length-1].clip;
+ if(first&&first.trans==='none')first.trans='in';
+ if(last){last.trans=last.trans==='in'||last.trans==='both'?'both':'out';if(!last.tdur)last.tdur=.4}
+ return result}
+
+/* ----- eksekusi ----- */
 async function runAI(){if(busy())return;if(aiBusy)return toast('AI Auto-Edit sedang bekerja');if(P.clips.some(c=>c.locked))return toast('Buka kunci semua klip dulu sebelum AI Auto-Edit');aiBusy=true;const btn=$('#bAI');btn.disabled=true;btn.textContent='Menganalisis clip…';pause();
- const mine=P,still=()=>{if(P!==mine||!$('#home').hidden)throw new Error('proyek sudah ditutup atau diubah saat AI bekerja')};
+ const mine=P,key=JSON.stringify(P.clips),still=()=>{if(P!==mine||!$('#home').hidden||JSON.stringify(P.clips)!==key)throw new Error('proyek sudah ditutup atau diubah saat AI bekerja')};
  try{
-  const style=$('#aiStyle').value,mood=$('#aiMood').value,level=$('#aiLevel').value,avg=Number($('#aiCut').value),src=$('#aiSrc').value,log=[];
+  const style=$('#aiStyle').value,st=AI_STYLES[style],mood=$('#aiMood').value,level=$('#aiLevel').value,avg=Number($('#aiCut').value),src=$('#aiSrc').value,target=Number($('#aiTarget').value),log=[];
+  const useSilence=$('#aiSilence').checked,useSfx=$('#aiSfxOn').checked&&level!=='light',useText=$('#aiTextOn').checked;
   const title=($('#aiTitle').value.trim()||'MOMEN SERU HARI INI').slice(0,60);
-  let plan={};
-  if($('#aiSmart').checked){try{plan=await smartPlan({judul:title,gaya:style,mood,clip:P.clips.map(c=>({jalur:c.track,nama:c.name,durasi:+c.dur.toFixed(1),teks:c.text||undefined})).slice(0,30)})||{};log.push('Smart plan diterima untuk teks.')}catch(e){log.push('Smart plan gagal ('+String(e.message||e.code||e).slice(0,80)+'), memakai mesin lokal.')}}
+  let ai={};
+  if($('#aiSmart').checked){try{ai=await smartPlan({judul:title,gaya:st.name,mood,clip:P.clips.map(c=>({jalur:c.track,nama:c.name,durasi:+c.dur.toFixed(1),teks:c.text||undefined})).slice(0,30)})||{};log.push('Smart plan diterima untuk teks.')}catch(e){log.push('Smart plan gagal ('+String(e.message||e.code||e).slice(0,80)+'), memakai mesin lokal.')}}
   const word=(v,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,60):d;
   still();let synth=null;if(src==='synth')synth=await synthMedia(mood);still();
-  const before=JSON.stringify(P);
-  P.clips=P.clips.filter(c=>!c.ai);
-  let vis=P.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start);
+
+  /* 1. mulai dari bahan asli */
+  const undone=aiRestore(P.clips.filter(c=>!c.ai).map(c=>Object.assign({},c)));
+  if(undone.restored)log.push('Hasil AI Edit sebelumnya dipulihkan dulu, supaya tidak memotong potongan.');
+  if(undone.edited)log.push('Segmen hasil AI sebelumnya sudah Anda ubah, jadi dipakai apa adanya.');
+  const others=undone.clips.filter(c=>c.track!=='V1');
+  let vis=undone.clips.filter(c=>c.track==='V1').sort((a,b)=>a.start-b.start),placed=vis.length;
   const unused=P.media.filter(m=>visualKind(m.kind)&&RT[m.id]&&!vis.some(c=>c.mediaId===m.id));
-  if(!vis.length||level==='full')for(const m of unused){vis.push(baseClip({type:m.kind,mediaId:m.id,name:m.name,dur:m.duration||4}));log.push('Menambahkan media "'+m.name+'" ke urutan.')}
-  if(!vis.length){vis=[0,1,2].map(i=>baseClip({name:'Scene '+(i+1),scene:i,dur:avg*2}));log.push('Belum ada visual, memakai 3 scene bawaan.')}
-  P.clips=P.clips.filter(c=>c.track!=='V1');
-  const lo=avg<=2.5?1.5:avg<=5.5?avg-1:avg-.5, hi=avg<=2.5?2.5:avg+1;
-  const skipRate=level==='full'?{dynamic:.2,cinema:.08,story:.08,highlight:.4}[style]:level==='balanced'&&style==='highlight'?.2:0;
-  const lens=[.5,.85,.2,.65,.35];let n=0,cursor=0;const out=[];
-  for(const c of vis){const timed=c.type==='video';let remain=c.dur,off=c.offset,part=0;
-   do{let len=remain;if(level!=='light'){len=lo+(hi-lo)*lens[n%5];if(remain-len<lo*.7)len=remain>hi*1.3?remain/2:remain}
-    const s=JSON.parse(JSON.stringify(c));s.id=uid();s.start=cursor;s.dur=len;s.offset=off;s.src=c.id;s.part=part;if(part)s.tx='none';out.push(s);
-    cursor+=len;off+=len*(timed?c.speed:1);remain-=len;n++;part++;
-    if(timed&&remain>0&&skipRate){const skip=Math.min(remain,len*skipRate/(1-skipRate));off+=skip*c.speed;remain-=skip;if(remain<lo*.5)remain=0}}while(remain>.05)}
-  log.push(`${vis.length} clip sumber → ${out.length} segmen (${level==='light'?'tanpa potong tambahan':`target ${lo.toFixed(1)}–${hi.toFixed(1)}s`}).`);
-  if(skipRate)log.push(`Jump cut membuang sekitar ${Math.round(skipRate*100)}% jeda dari clip video.`);
-  const look={dynamic:{bright:104,contrast:112,sat:115},cinema:{bright:98,contrast:110,sat:92},story:{bright:104,contrast:104,sat:102},highlight:{bright:105,contrast:108,sat:108}}[style];
-  const zoom={dynamic:16,cinema:12,story:7,highlight:10}[style]*(level==='light'?.4:level==='full'?1.3:1);
-  out.forEach((s,i)=>{const newScene=i===0||out[i-1].src!==s.src,end=i===out.length-1;delete s.src;
-   Object.assign(s,look);const zin=i%2===0,base=style==='dynamic'&&level!=='light'&&i%3===2?110:100;
-   s.kf=true;s.x=0;s.y=0;s.scale=Math.round(zin?base:base+zoom);s.end={x:0,y:0,scale:Math.round(zin?base+zoom:base),rot:s.rot,opacity:s.opacity};
-   let tr='none',d=.4;
-   if(style==='cinema'){tr=level==='light'?(newScene?'in':'none'):'both';d=.6}else if(style==='story'){tr=newScene?'in':'none'}else if(style==='highlight'){tr=newScene?'in':'none';d=.25}else{tr=i&&i%4===0?'in':'none';d=.15}
-   if(i===0)tr=tr==='both'?'both':'in';if(end)tr=tr==='in'||tr==='both'?'both':'out';s.trans=tr;s.tdur=d;if(level!=='light'&&newScene&&i){s.tx={dynamic:'slideL',cinema:'dissolve',story:'dissolve',highlight:'flash'}[style];s.txDur=style==='cinema'?.9:.5}
-   log.push(`Segmen ${i+1}: ${fmt(s.start)}, ${s.dur.toFixed(1)}s, zoom ${zin?'masuk':'keluar'}, transisi ${tr}. ${i===0?'Pembuka.':newScene?'Cut karena pergantian clip.':'Cut mengikuti ritme.'}`);delete s.part;P.clips.push(s)});
-  const total=cursor;
-  log.push(`Warna diseragamkan: brightness ${look.bright}%, contrast ${look.contrast}%, saturation ${look.sat}%.`);
-  const hl=Math.min(3,total*.25);
-  aiText('title',0,Math.min(3,total*.3),word(plan.hook,title.toUpperCase()),log);
-  if(level!=='light'){if(style==='story'){const steps=Math.min(4,Math.floor(total/6));for(let i=0;i<steps;i++)aiText('lower',total*(i+.6)/(steps+1),2.2,'Langkah '+(i+1),log)}
-    else aiText('sub',total*.45,hl,word(plan.highlight,style==='dynamic'?'Lihat bagian ini!':style==='cinema'?'Momen terbaik':'Highlight'),log)}
-  const ol=Math.min(3,total*.25);aiText('cta',Math.max(0,total-ol),ol,word(plan.outro,'SUBSCRIBE untuk video berikutnya'),log);
+  if(!vis.length||level==='full')for(const m of unused){vis.push(baseClip({type:m.kind,mediaId:m.id,name:m.name,dur:m.kind==='image'?Math.max(st.minSeg,Math.min(st.avg,5)):m.duration||4,start:vis.reduce((a,c)=>Math.max(a,c.start+c.dur),0)}));log.push('Menambahkan media "'+m.name+'" ke urutan.')}
+  if(!vis.length){if(P.media.some(m=>visualKind(m.kind)))throw new Error('media video/gambar belum tersedia di perangkat ini, hubungkan ulang dulu');vis=[0,1,2].map(i=>baseClip({name:'Scene '+(i+1),scene:i,dur:st.avg*2,start:i*st.avg*2}));log.push('Belum ada visual, memakai 3 scene bawaan.')}
+
+  /* 2. analisis suara dan gambar */
+  const videos=[...new Set(vis.filter(c=>c.type==='video'&&RT[c.mediaId]&&RT[c.mediaId].url).map(c=>c.mediaId))],info={};
+  for(let i=0;i<videos.length;i++){const id=videos[i],uses=vis.filter(c=>c.mediaId===id);btn.textContent=`Mendengarkan klip ${i+1}/${videos.length}…`;
+   const env=await aiEnvelope(RT[id]);still();btn.textContent=`Melihat klip ${i+1}/${videos.length}…`;
+   const motion=await aiMotion(RT[id],Math.min(...uses.map(c=>c.offset)),Math.max(...uses.map(c=>c.offset+c.dur*(c.speed||1))));still();info[id]={env,motion}}
+  if(videos.length){const heard=videos.filter(id=>info[id].env).length,scenes=videos.reduce((a,id)=>a+info[id].motion.scenes.length,0);log.push(`Analisis: ${videos.length} video, suara terbaca ${heard}, ${scenes} pergantian adegan terdeteksi.`);
+   if(heard<videos.length&&useSilence)log.push('Video tanpa suara yang terbaca tidak dipotong bagian sunyinya.')}
+  btn.textContent='Menyusun potongan…';
+
+  /* 3. bagian yang ditempati elemen buatan Anda tidak dibuang */
+  const sources=vis.map((c,i)=>({clip:c,info:info[c.mediaId]||null,placed:i<placed,
+   protect:i<placed?others.filter(o=>o.track!=='A2'&&o.start<c.start+c.dur&&o.start+o.dur>c.start).map(o=>[Math.max(0,o.start-c.start),Math.min(c.dur,o.start+o.dur-c.start)]):[]}));
+  const clean=style==='highlight'||level==='light';
+  const plan=aiPlan(sources,{style:st,silence:useSilence,target,merge:clean,chunk:level==='light'&&!target?Infinity:avg,media:mediaOf});
+  if(!plan.chunks.length)throw new Error('tidak ada bagian yang bisa dipakai');
+  const built=aiBuild(plan),total=built.total;
+  const moved=aiRemap(others,built.pieces);
+  const fx=aiEffects(plan.chunks,style,level);aiStamp(plan.chunks,vis,uid());
+  log.push(`${vis.length} klip → ${built.clips.length} segmen, ${fmt(total)} (rata-rata ${(total/built.clips.length).toFixed(1)} s, minimal ${st.minSeg} s).`);
+  if(plan.stats.silence>.05)log.push(`Bagian sunyi dibuang: ${plan.stats.silence.toFixed(1)} s.`);
+  if(plan.stats.trimmed>.05)log.push(`Dipangkas ${plan.stats.trimmed.toFixed(1)} s untuk mendekati target ${target} s (dipilih bagian paling ramai).`);
+  if(target&&total>target*1.1)log.push('Target durasi tidak tercapai karena banyak bagian yang dipakai teks/suara/stiker Anda.');
+  if(target&&total<target*.9)log.push(`Bahan lebih pendek dari target ${target} s; tidak diperpanjang.`);
+  if(plan.stats.clamped)log.push(`${plan.stats.clamped} klip dipendekkan agar tidak melewati akhir video sumber.`);
+  if(moved)log.push(`${moved} elemen di jalur lain ikut digeser agar tetap pas.`);
+
+  /* 4. susun timeline baru sekaligus */
+  P.clips=[...built.clips,...others];
+  const busyT1=others.some(c=>c.track==='T1');let texts=P.clips.length;
+  if(useText){const near=at=>{const b=plan.chunks.map(c=>c.clip.start).filter(x=>x>=at-.01);return b.length?b[0]:at};
+   const hook=Math.min(3,total*.3);aiText('title',0,hook,word(ai.hook,title.toUpperCase()),log);
+   if(level!=='light'&&total>8){
+    if(style==='story'){const steps=Math.min(4,Math.floor(total/8)),spots=[...new Set(Array.from({length:steps},(_,i)=>near(Math.max(hook+.5,total*(i+1)/(steps+2)))))].filter(x=>x<total-4).sort((a,b)=>a-b);let part=0;
+     for(const at of spots){const before=P.clips.length;aiText('lower',at,2.2,'Bagian '+(part+1),log);if(P.clips.length>before)part++}}
+    else if(style!=='highlight'){const best=plan.chunks.filter(c=>c.clip.start>hook&&c.clip.start<total-4).sort((a,b)=>b.score-a.score)[0];
+     aiText('sub',best?best.clip.start:near(total*.45),Math.min(2.5,total*.2),word(ai.highlight,style==='dynamic'?'Lihat bagian ini!':'Momen terbaik'),log)}}
+   const end=Math.min(3,total*.25);if(total>4)aiText('cta',r3(Math.max(hook,total-end)),r3(Math.min(end,total-hook)),word(ai.outro,'SUBSCRIBE untuk video berikutnya'),log)}
+  texts=P.clips.length-texts;
   const vol={energetic:55,chill:40,epic:60,voice:22}[mood],duck=mood==='voice'?25:40;
   const own=P.clips.filter(c=>c.track==='A2');
   const music=src==='synth'?synth:P.media.find(m=>m.id===src);
-  if(own.length){own.forEach(c=>{c.volume=vol;c.duck=duck});log.push(`Memakai ${own.length} clip backsound milik Anda di A2, volume ${vol}%, duck ke ${duck}%.`)}
-  else if(music&&RT[music.id]){const moved=P.clips.filter(c=>c.track==='A1'&&c.mediaId===music.id);moved.forEach(c=>P.clips.splice(P.clips.indexOf(c),1));
+  if(own.length){own.forEach(c=>{c.volume=vol;c.duck=duck;if(c.loop)c.dur=r3(Math.max(.3,total-c.start))});log.push(`Memakai ${own.length} clip backsound milik Anda di A2, volume ${vol}%, duck ke ${duck}%.`)}
+  else if(music&&RT[music.id]){const same=P.clips.filter(c=>c.track==='A1'&&c.mediaId===music.id);same.forEach(c=>P.clips.splice(P.clips.indexOf(c),1));
    P.clips.push(baseClip({track:'A2',type:'audio',mediaId:music.id,name:music.name,dur:total,loop:true,volume:vol,duck,fadeIn:1,fadeOut:2,ai:true}));
-   log.push(`Backsound "${music.name}" volume ${vol}%, auto-duck ke ${duck}% saat ada audio A1 atau suara video.`)}
+   log.push(`Backsound "${music.name}" volume ${vol}%, otomatis mengecil saat ada suara video atau voice over.`)}
   else log.push('Backsound tidak ditambahkan karena file audio tidak tersedia.');
+
+  /* 5. SFX bawaan di titik transisi, tanpa menimpa SFX Anda */
+  let sounds=0;
+  if(useSfx){const wanted=[];if(useText&&style==='dynamic')wanted.push(['boom',0]);
+   let last=-9;for(const x of fx.tx){const name=/glitch|rgb|scan/i.test(x.type)?'glitch':'whoosh';if(x.cut-last>=4){wanted.push([name,x.cut-SFX[name][2]/2]);last=x.cut}}
+   for(const c of P.clips.filter(c=>c.ai&&c.track==='T1'&&c.start>.5))wanted.push(['pop',c.start]);
+   for(const [name,at] of wanted.slice(0,40)){const m=await sfxMedia(name);if(P!==mine)throw new Error('proyek berganti');const start=r3(Math.max(0,at)),dur=r3(Math.min(m.duration,total-start));
+    if(dur>.05&&freeSlot('FX',start,dur)){P.clips.push(baseClip({track:'FX',type:'audio',mediaId:m.id,name:m.name,start,dur,volume:45,ai:true}));sounds++}}}
   if(P.tracks.A2.mute)log.push('Perhatian: track A2 sedang di-mute.');
-  if(plan.catatan)log.push('Catatan sutradara: '+String(plan.catatan).slice(0,160));
-  aiBackup=before;$('#bUndoAI').classList.remove('dim');sel=null;t=0;commit();seek(.5);
-  $('#aiLog').innerHTML=log.map(l=>`<li>${esc(l)}</li>`).join('');toast('AI Auto-Edit selesai. Tekan Play untuk meninjau.')
- }catch(e){console.error(e);toast('AI Auto-Edit gagal: '+(e.message||e))}
+  if(busyT1)log.push('Teks/subtitle Anda di T1 dipertahankan; teks AI hanya mengisi slot kosong.');
+  if(ai.catatan)log.push('Catatan sutradara: '+String(ai.catatan).slice(0,160));
+  const downloaded=fx.tx.filter(x=>TXR[x.type]).length;
+  const summary=`Gaya ${st.name}: ${built.clips.length} segmen · ${fx.tx.length} transisi${downloaded?` (${downloaded} dari unduhan Anda)`:''} · ${fx.zoom} gerakan zoom · ${sounds} SFX · ${texts} teks · durasi ${fmt(total)}`;
+  aiBackup=snap;$('#bUndoAI').classList.remove('dim');sel=null;t=0;commit();seek(Math.min(.5,total));
+  $('#aiSummary').textContent=summary;$('#aiSummary').hidden=false;
+  $('#aiLog').innerHTML=log.map(l=>`<li>${esc(l)}</li>`).join('');toast('AI Auto-Edit selesai: '+built.clips.length+' segmen. Tekan Play untuk meninjau.')
+ }catch(e){console.error(e);if(P===mine&&JSON.stringify(P.clips)!==key){P.clips=JSON.parse(key);renderAll();draw()}toast('AI Auto-Edit gagal: '+(e.message||e))}
  aiBusy=false;btn.disabled=false;btn.textContent='✨ Generate AI Auto-Edit'}
 
 /* ---------- save / load / export ---------- */
@@ -6518,7 +6697,7 @@ $('#looks').innerHTML=Object.entries(LOOKS).map(([k,v])=>`<button data-k="${k}">
 $$('#looks button').forEach(b=>b.onclick=()=>{const c=getSel();const list=c&&c.type!=='text'&&c.type!=='audio'?[c]:P.clips.filter(x=>x.track==='V1');if(!list.length)return toast('Belum ada clip visual');list.forEach(x=>applyLook(x,b.dataset.k));commit();toast(`Filter ${LOOKS[b.dataset.k][0]} diterapkan ke ${list.length} clip`)});
 function setRhythm(v){$('#aiCut').value=v;$('#aiCutOut').textContent=(+v).toFixed(1)+'s';$$('[data-rhythm]').forEach(b=>b.classList.toggle('on',(v<=2.5&&b.dataset.rhythm==='2')||(v>2.5&&v<6&&b.dataset.rhythm==='4')||(v>=6&&b.dataset.rhythm==='7')))}
 $$('[data-rhythm]').forEach(b=>b.onclick=()=>setRhythm(+b.dataset.rhythm));$('#aiCut').oninput=e=>setRhythm(+e.target.value);
-on('#bAI',runAI);on('#bUndoAI',()=>{if(busy())return;if(!aiBackup)return toast('Belum ada hasil AI Edit untuk dibatalkan');undoStack.push(snap);redoStack=[];restore(aiBackup);aiBackup=null;$('#bUndoAI').classList.add('dim');$('#aiLog').innerHTML='<li>Edit AI dibatalkan.</li>'});
+$('#aiStyle').onchange=aiStyleDefaults;aiStyleDefaults();on('#bAI',runAI);on('#bUndoAI',()=>{if(busy())return;if(!aiBackup)return toast('Belum ada hasil AI Edit untuk dibatalkan');undoStack.push(snap);redoStack=[];restore(aiBackup);aiBackup=null;$('#bUndoAI').classList.add('dim');$('#aiSummary').hidden=true;$('#aiLog').innerHTML='<li>Edit AI dibatalkan.</li>'});
 on('#bExport',openExport);on('#bExport2',openExport);
 on('#bSaveP',()=>saveFile('proyek-cutpro.json',new Blob([JSON.stringify({project:P},null,1)],{type:'application/json'}),plugin('Share')?'share':'save'));
 on('#bLoadP',()=>$('#fProj').click());$('#fProj').onchange=e=>{if(e.target.files[0])loadProject(e.target.files[0]);e.target.value=''};
