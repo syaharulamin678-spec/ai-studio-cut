@@ -232,6 +232,42 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .miss{background:var(--panel2);border-radius:8px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
 .miss small{display:block;color:var(--mut);margin-bottom:4px}
 .brandRow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.brandRow .brand{margin:0}
+/* ---------- live chat ---------- */
+.brandBtns{display:flex;gap:8px;align-items:center}
+.chatBtn{position:relative;flex:none;width:44px;height:44px;border-radius:50%;padding:0;display:inline-grid;place-items:center}
+.chatBtn svg{width:22px;height:22px}
+#top .chatBtn{width:36px;height:36px;min-width:36px;min-height:36px;margin-left:auto}
+#top .chatBtn svg{width:19px;height:19px}
+.chatBadge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:700 10px/17px system-ui,sans-serif;text-align:center}
+#chatPanel{position:fixed;top:0;right:0;bottom:0;width:min(370px,100%);z-index:28;display:flex;flex-direction:column;background:var(--panel);color:var(--fg);border-left:1px solid var(--line);box-shadow:-12px 0 32px #000a;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}
+#chatPanel[hidden],#chatLock[hidden],#chatRoom[hidden],#chatErr[hidden],#chatNameForm[hidden],#chatMe[hidden]{display:none}
+.chatHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.chatHead b{display:block}
+#chatStatus{font-size:11px;opacity:.7}
+#chatLock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+#chatRoom{flex:1;min-height:0;display:flex;flex-direction:column}
+#chatErr{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12px;background:#4a1f24;color:#ffd9d9}
+#chatErr span{flex:1}
+#chatListWrap{flex:1;min-height:0;position:relative}
+#chatList{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+#chatDown{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);border-radius:20px;border-color:var(--acc);background:var(--panel2);font-size:12px}
+.chatEmpty{margin:auto;text-align:center;opacity:.6;font-size:13px}
+.msg{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+.msg .av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.msg .bub{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:5px 10px}
+.msg .who{font-size:11px;opacity:.75;display:flex;gap:8px}
+.msg .who b{overflow-wrap:anywhere}
+.msg .txt{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me .bub{border-color:var(--acc)}
+#chatMe{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;font-size:12px;border-top:1px solid var(--line)}
+#chatMe span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatRename{font-size:11px;flex:none}
+#chatForm,#chatNameForm{display:flex;gap:8px;padding:6px 12px}
+#chatForm input,#chatNameForm input{flex:1;min-width:0;font-size:16px}
+#chatNote{margin:0;padding:2px 12px;font-size:11px;color:#ffc36b}
+#chatCount{font-size:10px;opacity:.6;text-align:right;padding:0 12px 6px}
+@media (max-width:600px){#chatPanel{width:100%;border-left:0}}
 #bAccount{width:44px;height:44px;border-radius:50%;padding:0;overflow:hidden;flex:none}
 #bAccount.in{border:2px solid var(--acc)}
 #bAccount img,#bAccount svg{width:100%;height:100%;object-fit:cover}
@@ -340,6 +376,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 <div id="app">
 <header id="top">
  <button id="bHome" aria-label="Kembali ke beranda">‹</button><input type="text" id="pname" maxlength="40" aria-label="Nama proyek"><span id="saveState">Draf siap</span>
+ <button id="bChatTop" class="chatBtn" aria-label="Live Chat" title="Live Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span class="chatBadge" hidden></span></button>
  <button id="bMenu" aria-label="Menu proyek">⋯ Proyek</button>
  <span id="projBtns"><button id="bSaveP">Simpan .json</button><button id="bLoadP">Muat .json</button><button id="bReset" class="dng">Kosongkan proyek</button></span>
 </header>
@@ -494,7 +531,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 <input type="file" id="fProj" accept=".json,application/json,text/plain,application/octet-stream" hidden>
 <div id="home">
  <div id="homeBody"><div class="wrap">
-  <div class="brandRow"><div class="brand">CutPro <span>Studio</span></div><button id="bAccount" aria-label="Akun"></button></div>
+  <div class="brandRow"><div class="brand">CutPro <span>Studio</span></div><span class="brandBtns"><button id="bChat" class="chatBtn" aria-label="Live Chat" title="Live Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span class="chatBadge" hidden></span></button><button id="bAccount" aria-label="Akun"></button></span></div>
   <div data-view="beranda"><button class="pri" id="bNew"><i>＋</i>Video baru</button></div>
   <div data-view="beranda alat"><div class="tools">
    <button data-tool="ai"><i>✨</i>AI Auto-Edit</button><button data-tool="short"><i>📱</i>Video 9:16</button><button data-tool="text"><i>🔤</i>Teks &amp; Stiker</button>
@@ -528,6 +565,19 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 <div id="xSug" class="row" role="group" aria-label="Opsi ekspor yang kompatibel" hidden></div>
  <div class="row xFoot"><button id="xCancel">Batal</button><button class="pri" id="xStart">⤓ Mulai Ekspor</button></div>
 </div></div>
+<aside id="chatPanel" hidden role="dialog" aria-label="Live Chat Global">
+ <div class="chatHead"><div><b>Live Chat Global</b><span id="chatStatus"></span></div><button id="chatClose" aria-label="Tutup chat">✕</button></div>
+ <div id="chatLock" hidden><p id="chatLockText">Login terlebih dahulu untuk bergabung di Live Chat Global</p><button class="pri" id="chatLogin">Login Sekarang</button></div>
+ <div id="chatRoom" hidden>
+  <div id="chatErr" hidden><span id="chatErrText"></span><button id="chatRetry">Coba lagi</button></div>
+  <div id="chatListWrap"><div id="chatList" role="log" aria-live="polite"></div><button id="chatDown" hidden>↓ Pesan baru</button></div>
+  <div id="chatMe"><span>Tampil sebagai <b id="chatName"></b></span><button id="chatRename">Ubah nama</button></div>
+  <form id="chatNameForm" hidden><input type="text" id="chatNameInput" maxlength="24" placeholder="Nama di chat" autocomplete="off" aria-label="Nama di chat"><button class="pri">Simpan</button></form>
+  <p id="chatNote" hidden></p>
+  <form id="chatForm"><input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan…" autocomplete="off" enterkeyhint="send" aria-label="Pesan"><button class="pri" id="chatSend">Kirim</button></form>
+  <div id="chatCount">0/300</div>
+ </div>
+</aside>
 <div id="modal" hidden><div id="modalBox"></div></div>
 <div id="toast" hidden></div>
 
@@ -6488,7 +6538,7 @@ addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))toa
 addEventListener('unhandledrejection',e=>toast('Terjadi kendala: '+(e.reason&&e.reason.message||e.reason)));
 const App=plugin('App');
 if(App)App.addListener('backButton',()=>{if(exporting)return toast('Tekan Batalkan untuk menghentikan ekspor');
- if(!$('#xDlg').hidden)closeExport();else if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if(TE.open)closeTE();else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
+ if(!$('#xDlg').hidden)closeExport();else if(!$('#modal').hidden){const no=$('#mNo');no?no.click():closeModal()}else if(!$('#chatPanel').hidden)closeChat();else if(TE.open)closeTE();else if($('#projBtns').classList.contains('open'))$('#projBtns').classList.remove('open')
  else if(!$('#home').hidden){save();App.exitApp()}else if(ui.open){ui.open=false;showTabs()}else goHome()});
 
 /* ---------- home, projects & trash (login required) ---------- */
@@ -6614,7 +6664,7 @@ function firebase(){if(fb)return Promise.resolve(fb);
 const accountFrom=u=>({mode:'email',uid:u.uid,email:u.email||'',name:u.displayName||u.email||'Akun CutPro',photo:u.photoURL||''});
 function setAccount(a){if(curId)return;const same=(!acct&&!a)||(acct&&a&&acct.uid===a.uid&&acct.email===a.email);if(same)return;
  acct=a;syncState='';if(a)store.set('cutpro.session',a);else store.del('cutpro.session');
- renderAccount();setView(homeView);if(!$('#modal').hidden&&$('#accountModal'))openAccount()}
+ renderAccount();setView(homeView);if(!$('#modal').hidden&&$('#accountModal'))openAccount();chatAccountChanged()}
 const authErrorText=e=>{const code=e&&e.code||'';
  if(code==='auth/invalid-email')return 'Format email tidak valid.';
  if(code==='auth/user-not-found'||code==='auth/invalid-credential'||code==='auth/wrong-password')return 'Email atau kata sandi salah.';
@@ -6698,6 +6748,112 @@ async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkron
  finally{syncing=false}}
 function syncSoon(){clearTimeout(syncTimer);if(acct&&cloudReady())syncTimer=setTimeout(()=>syncNow(),1500)}
 addEventListener('online',syncSoon);
+
+/* ---------- live chat global (Firestore real-time, koleksi global_chat) ---------- */
+const CHAT_PATH='global_chat',CHAT_LIMIT=50,CHAT_MAX=300,CHAT_COOLDOWN=2000;
+const chat={open:false,wantFull:false,unsub:null,key:'',gen:0,uid:'',msgs:[],unseen:new Set(),lastSent:0,sending:false,offline:false,returnAfterLogin:false};
+/* SDK Firestore lengkap (mendukung real-time) baru dimuat saat chat dibutuhkan; sinkron proyek tetap memakai versi lite */
+let chatSdkLoading=null;
+function chatSdk(){return chatSdkLoading||(chatSdkLoading=(async()=>{try{const x=await firebase(),fs=await import(FIREBASE_SDK+'firebase-firestore.js');return{fs,db:fs.getFirestore(x.auth.app),auth:x.auth}}catch(e){chatSdkLoading=null;throw e}})())}
+/* buang karakter kontrol dan pembalik arah teks, rapikan spasi */
+const chatClean=(text,max)=>[...String(text||'').replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()].slice(0,max).join('').slice(0,max);
+/* nama publik tidak pernah memakai alamat email */
+function chatName(){const saved=acct&&chatClean(store.get('cutpro.chatname.'+acct.uid),24);if(saved)return saved;
+ const own=acct&&acct.name&&!acct.name.includes('@')&&acct.name!=='Akun CutPro'?chatClean(acct.name,24):'';return own||'Kreator-'+String(acct&&acct.uid||'').slice(0,4).toUpperCase()}
+const chatInitials=name=>(name.split(/[\s_-]+/).filter(Boolean).slice(0,2).map(w=>[...w][0]).join('')||'?').toUpperCase();
+const chatColor=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%360;return`hsl(${h} 55% 40%)`};
+function chatClock(ms){const d=new Date(ms),time=d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?time:d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' '+time}
+function chatErrorText(e){const code=e&&e.code||'';
+ if(code==='permission-denied')return'Server menolak akses. Firestore Rules untuk global_chat belum dipublikasikan atau tidak mengizinkan akun ini.';
+ if(code==='unavailable'||!navigator.onLine)return'Tidak bisa menghubungi server. Periksa koneksi internet.';
+ if(code==='resource-exhausted')return'Kuota harian Firebase sudah habis. Coba lagi besok.';
+ if(code==='not-found'||code==='failed-precondition')return'Database Firestore belum siap. Periksa Firebase Console.';
+ return'Chat belum bisa dimuat: '+(e&&e.message||e)}
+function chatShowError(text){$('#chatErrText').textContent=text;$('#chatErr').hidden=!text}
+const chatNote=text=>{$('#chatNote').textContent=text;$('#chatNote').hidden=!text};
+function chatStatus(){$('#chatStatus').textContent=!acct?'Perlu login':!navigator.onLine?'Offline':!chat.unsub?'Menyambungkan…':chat.offline?'Menunggu koneksi…':'Tersambung'}
+function chatBadge(){const n=chat.unseen.size;$$('.chatBadge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n});$$('.chatBtn').forEach(b=>b.setAttribute('aria-label',n?`Live Chat, ${n} pesan baru`:'Live Chat'))}
+const chatSeenKey=()=>'cutpro.chatseen.'+chat.uid;
+function chatMarkSeen(){if(!chat.uid)return;const last=chat.msgs.reduce((a,m)=>Math.max(a,m.ts),+store.get(chatSeenKey())||0);store.set(chatSeenKey(),last);chat.unseen.clear();chatBadge()}
+function chatStop(){chat.gen++;if(chat.unsub)chat.unsub();chat.unsub=null;chat.key=''}
+/* sebelum chat pernah dibuka hanya 1 pesan terbaru yang dipantau (untuk badge), sesudahnya 50 */
+async function chatConnect(){if(!acct||!cloudReady()){chatStop();return chatStatus()}
+ const limit=chat.wantFull?CHAT_LIMIT:1,key=acct.uid+'|'+limit;if(chat.key===key)return chatStatus();
+ if(!navigator.onLine){chatStatus();if(chat.open&&!chat.unsub)chatShowError('Kamu sedang offline. Chat tersambung otomatis saat internet kembali.');return}
+ chatStop();const gen=chat.gen,me=acct.uid;chat.key=key;chatStatus();chatShowError('');
+ try{const {fs,db,auth}=await chatSdk();if(gen!==chat.gen)return;
+  if(!auth.currentUser||auth.currentUser.uid!==me){chat.key='';chatLocked('Sesi login berakhir. Login ulang untuk memakai Live Chat.');return}
+  const q=fs.query(fs.collection(db,CHAT_PATH),fs.orderBy('ts','desc'),fs.limit(limit));
+  chat.unsub=fs.onSnapshot(q,{includeMetadataChanges:true},snap=>{if(gen!==chat.gen)return;
+    chat.offline=snap.metadata.fromCache;
+    const list=[];snap.forEach(d=>{const f=d.data({serverTimestamps:'estimate'});
+     list.push({id:d.id,uid:String(f.uid||''),name:chatClean(f.name,24)||'Anonim',text:chatClean(f.text,CHAT_MAX),ts:f.ts&&f.ts.toMillis?f.ts.toMillis():Date.now(),pending:d.metadata.hasPendingWrites})});
+    chat.msgs=list.reverse();
+    if(store.get(chatSeenKey())==null&&!snap.metadata.fromCache)store.set(chatSeenKey(),chat.msgs.reduce((a,m)=>Math.max(a,m.ts),0));
+    const seen=store.get(chatSeenKey());
+    if(chat.open){chatRender();chatMarkSeen()}
+    else{if(seen!=null)for(const m of chat.msgs)if(m.uid!==me&&m.ts>seen)chat.unseen.add(m.id);chatBadge()}
+    chatStatus()},
+   e=>{if(gen!==chat.gen)return;console.warn(e);chat.unsub=null;chat.key='';chatShowError(chatErrorText(e));chatStatus()});
+  chatStatus()}
+ catch(e){if(gen!==chat.gen)return;console.warn(e);chat.key='';chatShowError(chatErrorText(e));chatStatus()}}
+function chatRender(forceBottom){const box=$('#chatList'),atBottom=forceBottom||!box.childElementCount||box.scrollHeight-box.scrollTop-box.clientHeight<60,top=box.scrollTop,last=box.dataset.last||'';
+ const nodes=chat.msgs.map(m=>{const row=document.createElement('div'),mine=m.uid===chat.uid;row.className='msg'+(mine?' me':'');
+  const make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;return e};
+  const av=make('span','av',chatInitials(m.name));av.style.background=chatColor(m.uid);
+  const bub=make('div','bub'),who=make('div','who');who.append(make('b','',mine?m.name+' (kamu)':m.name),make('span','',m.pending?'mengirim…':chatClock(m.ts)));
+  bub.append(who,make('div','txt',m.text));row.append(av,bub);return row});
+ if(!nodes.length){const e=document.createElement('p');e.className='chatEmpty';e.textContent=chat.offline?'Memuat pesan…':'Belum ada pesan. Jadilah yang pertama menyapa.';nodes.push(e)}
+ box.replaceChildren(...nodes);
+ const newest=chat.msgs.length?chat.msgs[chat.msgs.length-1]:null;box.dataset.last=newest?newest.id:'';
+ if(atBottom||(newest&&newest.uid===chat.uid&&newest.id!==last)){box.scrollTop=box.scrollHeight;$('#chatDown').hidden=true}
+ else{box.scrollTop=top;if(newest&&newest.id!==last)$('#chatDown').hidden=false}}
+function chatLocked(text){$('#chatLockText').textContent=text||'Login terlebih dahulu untuk bergabung di Live Chat Global';$('#chatLock').hidden=false;$('#chatRoom').hidden=true}
+function chatView(){if(!acct){chatLocked();return chatStatus()}
+ $('#chatLock').hidden=true;$('#chatRoom').hidden=false;$('#chatName').textContent=chatName();chatStatus()}
+function chatAccountChanged(){const uidNow=acct?acct.uid:'';
+ if(uidNow!==chat.uid){chatStop();chat.uid=uidNow;chat.msgs=[];chat.unseen.clear();chat.wantFull=chat.open;chat.lastSent=0;$('#chatList').replaceChildren();$('#chatList').dataset.last='';$('#chatInput').value='';$('#chatCount').textContent='0/'+CHAT_MAX;chatNote('');chatShowError('');$('#chatNameForm').hidden=true;$('#chatMe').hidden=false;chatBadge()}
+ if(chat.open)chatView();
+ if(acct&&chat.returnAfterLogin){chat.returnAfterLogin=false;
+  /* proyek tamu disimpan terpisah: biarkan dialog akun terbuka supaya tombol pindahkan terlihat */
+  if(guestList().length){chatConnect();setTimeout(()=>toast('Berhasil login. Proyek tamu belum hilang: tekan "Pindahkan proyek tamu", lalu buka Live Chat.'),50)}
+  else{if(!$('#modal').hidden&&$('#accountModal'))closeModal();openChat()}}
+ else chatConnect()}
+function openChat(){chat.open=true;chat.wantFull=true;chat.returnAfterLogin=false;$('#projBtns').classList.remove('open');$('#chatPanel').hidden=false;
+ if((acct?acct.uid:'')!==chat.uid)return chatAccountChanged();
+ chatView();if(acct){chatRender(true);chatMarkSeen();chatConnect()}}
+function closeChat(){chat.open=false;$('#chatPanel').hidden=true}
+async function chatSubmit(){const input=$('#chatInput'),text=chatClean(input.value,CHAT_MAX);if(!text||chat.sending)return;
+ if(!acct)return chatLocked();
+ if(!navigator.onLine)return chatNote('Kamu sedang offline. Pesan belum dikirim.');
+ const wait=chat.lastSent+CHAT_COOLDOWN-Date.now();if(wait>0){const note=`Tunggu ${Math.ceil(wait/1000)} detik sebelum mengirim lagi.`;setTimeout(()=>{if($('#chatNote').textContent===note)chatNote('')},wait);return chatNote(note)}
+ chat.sending=true;const me=acct.uid;
+ const restore=()=>{if(acct&&acct.uid===me&&!input.value){input.value=text;$('#chatCount').textContent=text.length+'/'+CHAT_MAX}};
+ try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==me)return chatLocked('Sesi login berakhir. Login ulang untuk memakai Live Chat.');
+  chat.lastSent=Date.now();input.value='';$('#chatCount').textContent='0/'+CHAT_MAX;chatNote('');
+  const slow=setTimeout(()=>chatNote('Koneksi lambat. Pesan akan terkirim otomatis saat tersambung.'),10000);
+  fs.addDoc(fs.collection(db,CHAT_PATH),{uid:me,name:chatName(),text,ts:fs.serverTimestamp()})
+   .then(()=>{clearTimeout(slow);chatNote('')},e=>{clearTimeout(slow);console.warn(e);restore();chatNote('Pesan gagal dikirim. '+chatErrorText(e))})}
+ catch(e){console.warn(e);restore();chatNote('Pesan gagal dikirim. '+chatErrorText(e))}
+ finally{chat.sending=false}}
+/* login hanya bisa dilakukan dari beranda: dari editor, proyek disimpan dan ditutup dulu */
+function chatGoLogin(){if($('#home').hidden){goHome();if($('#home').hidden)return}
+ closeChat();chat.returnAfterLogin=true;
+ if(acct){acct=null;store.del('cutpro.session');renderAccount();setView(homeView);chatAccountChanged()}
+ openAccount()}
+on('#bChat',openChat);on('#bChatTop',openChat);on('#chatClose',closeChat);on('#chatLogin',chatGoLogin);
+on('#chatRetry',()=>{chatShowError('');chatStop();chatConnect()});
+on('#chatDown',()=>{const box=$('#chatList');box.scrollTop=box.scrollHeight;$('#chatDown').hidden=true});
+on('#chatRename',()=>{$('#chatNameInput').value=chatName();$('#chatNameForm').hidden=false;$('#chatMe').hidden=true;$('#chatNameInput').focus()});
+$('#chatNameForm').onsubmit=e=>{e.preventDefault();if(!acct)return;const name=chatClean($('#chatNameInput').value,24);if(name)store.set('cutpro.chatname.'+acct.uid,name);else store.del('cutpro.chatname.'+acct.uid);
+ $('#chatNameForm').hidden=true;$('#chatMe').hidden=false;$('#chatName').textContent=chatName()};
+$('#chatForm').onsubmit=e=>{e.preventDefault();chatSubmit()};
+$('#chatInput').oninput=e=>{$('#chatCount').textContent=e.target.value.length+'/'+CHAT_MAX};
+/* ketikan di chat tidak boleh memicu pintasan editor (spasi = play, S = split) */
+$('#chatPanel').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeChat()});
+addEventListener('online',()=>{chatShowError('');chatConnect()});
+addEventListener('offline',chatStatus);
+setTimeout(chatAccountChanged,0);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||exporting)return;
  if(!$('#home').hidden)return syncSoon();
  if(curId&&!restoring&&missingMedia().length){const n=await rescan();if(n){commit();seek(t);toast(n+' file tersambung kembali')}}});
