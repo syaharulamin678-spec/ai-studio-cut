@@ -244,6 +244,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .chatHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
 .chatHead b{display:block}
 #chatStatus{font-size:11px;opacity:.7}
+#chatTtl{margin:0;padding:5px 12px;font-size:11px;text-align:center;border-bottom:1px solid var(--line);opacity:.8}
 #chatLock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #chatRoom{flex:1;min-height:0;display:flex;flex-direction:column}
 #chatErr{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12px;background:#4a1f24;color:#ffd9d9}
@@ -567,6 +568,7 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 </div></div>
 <aside id="chatPanel" hidden role="dialog" aria-label="Live Chat Global">
  <div class="chatHead"><div><b>Live Chat Global</b><span id="chatStatus"></span></div><button id="chatClose" aria-label="Tutup chat">✕</button></div>
+ <p id="chatTtl">🕒 Pesan otomatis terhapus setelah <b>3 jam</b>.</p>
  <div id="chatLock" hidden><p id="chatLockText">Login terlebih dahulu untuk bergabung di Live Chat Global</p><button class="pri" id="chatLogin">Login Sekarang</button></div>
  <div id="chatRoom" hidden>
   <div id="chatErr" hidden><span id="chatErrText"></span><button id="chatRetry">Coba lagi</button></div>
@@ -6751,7 +6753,9 @@ addEventListener('online',syncSoon);
 
 /* ---------- live chat global (Firestore real-time, koleksi global_chat) ---------- */
 const CHAT_PATH='global_chat',CHAT_LIMIT=50,CHAT_MAX=300,CHAT_COOLDOWN=2000;
-const chat={open:false,wantFull:false,unsub:null,key:'',gen:0,uid:'',msgs:[],unseen:new Set(),lastSent:0,sending:false,offline:false,returnAfterLogin:false};
+const CHAT_TTL=3*60*60*1000; /* 10800000 ms */
+const CHAT_CLEAN_EVERY=2*60*1000,CHAT_CLEAN_MARGIN=60*1000,CHAT_CLEAN_BACKOFF=30*60*1000;
+const chat={raw:[],skew:0,newest:0,synced:false,cleaning:false,nextClean:0,open:false,wantFull:false,unsub:null,key:'',gen:0,uid:'',msgs:[],unseen:new Map(),lastSent:0,sending:false,offline:false,returnAfterLogin:false};
 /* SDK Firestore lengkap (mendukung real-time) baru dimuat saat chat dibutuhkan; sinkron proyek tetap memakai versi lite */
 let chatSdkLoading=null;
 function chatSdk(){return chatSdkLoading||(chatSdkLoading=(async()=>{try{const x=await firebase(),fs=await import(FIREBASE_SDK+'firebase-firestore.js');return{fs,db:fs.getFirestore(x.auth.app),auth:x.auth}}catch(e){chatSdkLoading=null;throw e}})())}
@@ -6776,11 +6780,41 @@ function chatBadge(){const n=chat.unseen.size;$$('.chatBadge').forEach(b=>{b.hid
 const chatSeenKey=()=>'cutpro.chatseen.'+chat.uid;
 function chatMarkSeen(){if(!chat.uid)return;const last=chat.msgs.reduce((a,m)=>Math.max(a,m.ts),+store.get(chatSeenKey())||0);store.set(chatSeenKey(),last);chat.unseen.clear();chatBadge()}
 function chatStop(){chat.gen++;if(chat.unsub)chat.unsub();chat.unsub=null;chat.key=''}
+/* ----- masa berlaku 3 jam ----- */
+/* perkiraan jam server: jam perangkat ditambah selisih yang terlihat dari pesan yang baru masuk */
+const chatNow=()=>Date.now()+chat.skew;
+const chatAlive=m=>m.pending||chatNow()-m.ts<CHAT_TTL;
+function chatLearnClock(list,fromCache){const newest=list.reduce((a,m)=>m.pending?a:Math.max(a,m.ts),0);
+ if(fromCache){chat.synced=false;return}
+ /* hanya pesan yang benar-benar baru tiba saat tersambung yang dipakai sebagai acuan */
+ if(chat.synced&&newest>chat.newest){const gap=newest-Date.now();chat.skew=Math.abs(gap)>120000?gap:0}
+ chat.synced=true;chat.newest=Math.max(chat.newest,newest)}
+/* buang pesan kedaluwarsa dari layar, memori, dan badge */
+function chatPrune(){const before=chat.msgs.length,unseen=chat.unseen.size;chat.msgs=chat.raw.filter(chatAlive).slice(-CHAT_LIMIT);
+ for(const [id,ts] of chat.unseen)if(chatNow()-ts>=CHAT_TTL)chat.unseen.delete(id);
+ if(chat.unseen.size!==unseen)chatBadge();
+ if(chat.open&&chat.msgs.length!==before)chatRender()}
+/* hapus pesan lama di server; gagal (offline / rules) cukup dicatat di console, tanpa notifikasi */
+async function chatCleanup(){if(chat.cleaning||!chat.open||!chat.unsub||!acct||chat.offline||!navigator.onLine||document.hidden||Date.now()<chat.nextClean)return;
+ chat.cleaning=true;chat.nextClean=Date.now()+CHAT_CLEAN_EVERY+Math.random()*15000;const me=acct.uid;
+ try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==me)return;
+  const cutoff=fs.Timestamp.fromMillis(chatNow()-CHAT_TTL-CHAT_CLEAN_MARGIN);
+  const old=await withTimeout(fs.getDocs(fs.query(fs.collection(db,CHAT_PATH),fs.where('ts','<',cutoff),fs.orderBy('ts','asc'),fs.limit(CHAT_LIMIT))));
+  const docs=[];old.forEach(d=>docs.push(d));if(!docs.length)return;
+  const batch=fs.writeBatch(db);docs.forEach(d=>batch.delete(d.ref));await withTimeout(batch.commit());
+  /* masih ada sisa: lanjutkan sebentar lagi */
+  if(docs.length===CHAT_LIMIT)chat.nextClean=Date.now()+5000}
+ catch(e){console.info('Pembersihan chat ditunda:',e&&(e.code||e.message)||e);
+  if(e&&e.code==='permission-denied')chat.nextClean=Date.now()+CHAT_CLEAN_BACKOFF}
+ finally{chat.cleaning=false}}
+function chatTick(){if(!acct)return;chatPrune();chatCleanup()}
+setInterval(chatTick,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick()});
 /* sebelum chat pernah dibuka hanya 1 pesan terbaru yang dipantau (untuk badge), sesudahnya 50 */
 async function chatConnect(){if(!acct||!cloudReady()){chatStop();return chatStatus()}
  const limit=chat.wantFull?CHAT_LIMIT:1,key=acct.uid+'|'+limit;if(chat.key===key)return chatStatus();
  if(!navigator.onLine){chatStatus();if(chat.open&&!chat.unsub)chatShowError('Kamu sedang offline. Chat tersambung otomatis saat internet kembali.');return}
- chatStop();const gen=chat.gen,me=acct.uid;chat.key=key;chatStatus();chatShowError('');
+ chatStop();const gen=chat.gen,me=acct.uid;chat.key=key;chat.synced=false;chatStatus();chatShowError('');
  try{const {fs,db,auth}=await chatSdk();if(gen!==chat.gen)return;
   if(!auth.currentUser||auth.currentUser.uid!==me){chat.key='';chatLocked('Sesi login berakhir. Login ulang untuk memakai Live Chat.');return}
   const q=fs.query(fs.collection(db,CHAT_PATH),fs.orderBy('ts','desc'),fs.limit(limit));
@@ -6788,12 +6822,12 @@ async function chatConnect(){if(!acct||!cloudReady()){chatStop();return chatStat
     chat.offline=snap.metadata.fromCache;
     const list=[];snap.forEach(d=>{const f=d.data({serverTimestamps:'estimate'});
      list.push({id:d.id,uid:String(f.uid||''),name:chatClean(f.name,24)||'Anonim',text:chatClean(f.text,CHAT_MAX),ts:f.ts&&f.ts.toMillis?f.ts.toMillis():Date.now(),pending:d.metadata.hasPendingWrites})});
-    chat.msgs=list.reverse();
+    chat.raw=list.reverse();chatLearnClock(chat.raw,snap.metadata.fromCache);chat.msgs=chat.raw.filter(chatAlive).slice(-CHAT_LIMIT);
     if(store.get(chatSeenKey())==null&&!snap.metadata.fromCache)store.set(chatSeenKey(),chat.msgs.reduce((a,m)=>Math.max(a,m.ts),0));
     const seen=store.get(chatSeenKey());
     if(chat.open){chatRender();chatMarkSeen()}
-    else{if(seen!=null)for(const m of chat.msgs)if(m.uid!==me&&m.ts>seen)chat.unseen.add(m.id);chatBadge()}
-    chatStatus()},
+    else{if(seen!=null)for(const m of chat.msgs)if(m.uid!==me&&m.ts>seen)chat.unseen.set(m.id,m.ts);chatBadge()}
+    chatStatus();if(chat.open&&!snap.metadata.fromCache)chatCleanup()},
    e=>{if(gen!==chat.gen)return;console.warn(e);chat.unsub=null;chat.key='';chatShowError(chatErrorText(e));chatStatus()});
   chatStatus()}
  catch(e){if(gen!==chat.gen)return;console.warn(e);chat.key='';chatShowError(chatErrorText(e));chatStatus()}}
@@ -6803,7 +6837,7 @@ function chatRender(forceBottom){const box=$('#chatList'),atBottom=forceBottom||
   const av=make('span','av',chatInitials(m.name));av.style.background=chatColor(m.uid);
   const bub=make('div','bub'),who=make('div','who');who.append(make('b','',mine?m.name+' (kamu)':m.name),make('span','',m.pending?'mengirim…':chatClock(m.ts)));
   bub.append(who,make('div','txt',m.text));row.append(av,bub);return row});
- if(!nodes.length){const e=document.createElement('p');e.className='chatEmpty';e.textContent=chat.offline?'Memuat pesan…':'Belum ada pesan. Jadilah yang pertama menyapa.';nodes.push(e)}
+ if(!nodes.length){const e=document.createElement('p');e.className='chatEmpty';e.textContent=chat.offline?'Memuat pesan…':'Belum ada pesan dalam 3 jam terakhir. Jadilah yang pertama menyapa.';nodes.push(e)}
  box.replaceChildren(...nodes);
  const newest=chat.msgs.length?chat.msgs[chat.msgs.length-1]:null;box.dataset.last=newest?newest.id:'';
  if(atBottom||(newest&&newest.uid===chat.uid&&newest.id!==last)){box.scrollTop=box.scrollHeight;$('#chatDown').hidden=true}
@@ -6812,7 +6846,7 @@ function chatLocked(text){$('#chatLockText').textContent=text||'Login terlebih d
 function chatView(){if(!acct){chatLocked();return chatStatus()}
  $('#chatLock').hidden=true;$('#chatRoom').hidden=false;$('#chatName').textContent=chatName();chatStatus()}
 function chatAccountChanged(){const uidNow=acct?acct.uid:'';
- if(uidNow!==chat.uid){chatStop();chat.uid=uidNow;chat.msgs=[];chat.unseen.clear();chat.wantFull=chat.open;chat.lastSent=0;$('#chatList').replaceChildren();$('#chatList').dataset.last='';$('#chatInput').value='';$('#chatCount').textContent='0/'+CHAT_MAX;chatNote('');chatShowError('');$('#chatNameForm').hidden=true;$('#chatMe').hidden=false;chatBadge()}
+ if(uidNow!==chat.uid){chatStop();chat.uid=uidNow;chat.raw=[];chat.msgs=[];chat.newest=0;chat.nextClean=0;chat.unseen.clear();chat.wantFull=chat.open;chat.lastSent=0;$('#chatList').replaceChildren();$('#chatList').dataset.last='';$('#chatInput').value='';$('#chatCount').textContent='0/'+CHAT_MAX;chatNote('');chatShowError('');$('#chatNameForm').hidden=true;$('#chatMe').hidden=false;chatBadge()}
  if(chat.open)chatView();
  if(acct&&chat.returnAfterLogin){chat.returnAfterLogin=false;
   /* proyek tamu disimpan terpisah: biarkan dialog akun terbuka supaya tombol pindahkan terlihat */
@@ -6821,7 +6855,7 @@ function chatAccountChanged(){const uidNow=acct?acct.uid:'';
  else chatConnect()}
 function openChat(){chat.open=true;chat.wantFull=true;chat.returnAfterLogin=false;$('#projBtns').classList.remove('open');$('#chatPanel').hidden=false;
  if((acct?acct.uid:'')!==chat.uid)return chatAccountChanged();
- chatView();if(acct){chatRender(true);chatMarkSeen();chatConnect()}}
+ chatView();if(acct){chatPrune();chatRender(true);chatMarkSeen();chatConnect();chatCleanup()}}
 function closeChat(){chat.open=false;$('#chatPanel').hidden=true}
 async function chatSubmit(){const input=$('#chatInput'),text=chatClean(input.value,CHAT_MAX);if(!text||chat.sending)return;
  if(!acct)return chatLocked();
