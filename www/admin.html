@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>CutPro Admin Console</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1014;--panel:#171a21;--panel2:#1f232c;--line:#2c313c;--fg:#e9ecf2;--mut:#98a1b2;--acc:#2fd3c6;--accfg:#06201e;--red:#ff4d5a;--gold:#f2b84b;--vio:#a785ff;--ok:#45d483}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{margin:0;line-height:1.2}
+h2{font-size:17px}h3{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:38px;cursor:pointer}
+button:hover{border-color:#465065}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
+button.dng{color:var(--red);border-color:#5b2a32}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px;width:100%;min-width:0}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc);padding:0;flex:none}
+textarea{min-height:110px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{color:var(--mut);font-size:12.5px;margin:0}
+.err{color:var(--red);margin:0;min-height:1.4em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stack{display:grid;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+label.f{display:grid;gap:5px;font-size:12.5px;color:var(--mut)}
+label.ck{display:flex;gap:8px;align-items:center}
+
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+#gate>div{width:min(430px,100%)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--acc);color:var(--accfg);display:grid;place-items:center;font-style:normal;flex:none}
+details summary{cursor:pointer;color:var(--mut);padding:6px 0}
+
+header{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top,0px) 16px 0}
+.top{display:flex;align-items:center;gap:10px;min-height:54px;max-width:1180px;margin:0 auto}
+.top .who{margin-left:auto;min-width:0;text-align:right;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{display:flex;gap:2px;max-width:1180px;margin:0 auto;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);white-space:nowrap;padding:10px 14px}
+nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--acc);font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.banner{border:1px solid #5d4a1d;background:#2a2212;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat b{display:block;font-size:34px;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{color:var(--mut);font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bar{display:grid;grid-template-columns:52px 1fr 44px;gap:10px;align-items:center;margin-top:10px;font-variant-numeric:tabular-nums}
+.bar div{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar b{text-align:right}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;white-space:nowrap}
+.tag.free{color:var(--mut)}.tag.pro{color:var(--acc)}.tag.vip{color:var(--gold)}.tag.ban{color:var(--red)}.tag.exp{color:var(--vio)}
+.dot{width:9px;height:9px;border-radius:50%;background:#4a5161;display:inline-block;flex:none}
+.dot.on{background:var(--ok)}
+.line{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-width:0}
+.line>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.user{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.user.head{border-top:0;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding-block:10px}
+.user>div{min-width:0}
+.user .nm{font-weight:700;overflow-wrap:anywhere;display:flex;gap:8px;align-items:center}
+.user .em{color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
+.uid{background:none;border:0;padding:0;min-height:0;color:var(--mut);text-align:left}
+.acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.acts select{width:auto}
+.empty{padding:28px 16px;text-align:center;color:var(--mut)}
+
+.feat{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,64px);gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.feat.head{border-top:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);position:sticky;top:calc(96px + env(safe-area-inset-top,0px));background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
+.feat>:not(:first-child){justify-self:center}
+.feat .k{color:var(--mut);font:11.5px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.sw{appearance:none;-webkit-appearance:none;width:44px!important;height:26px!important;border-radius:99px;background:var(--panel2);border:1px solid var(--line);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s}
+.sw:checked{background:var(--acc);border-color:var(--acc)}
+.sw:checked::after{transform:translateX(18px);background:var(--accfg)}
+.savebar{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;border-radius:0 0 14px 14px;z-index:3}
+.addf{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+
+#dlg{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:30;padding:16px}
+#dlg>div{width:min(440px,100%);max-height:90vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:9px;z-index:40;width:max-content;max-width:calc(100% - 32px)}
+
+@media (max-width:760px){
+ .stats{grid-template-columns:1fr 1fr}
+ .two{grid-template-columns:1fr}
+ .filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}
+ .user{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .user.head{display:none}
+ .user>.c1,.user>.acts{grid-column:1/-1}
+ .acts{justify-content:flex-start}
+ .acts select,.acts button{flex:1}
+ .feat{grid-template-columns:minmax(0,1fr) repeat(3,50px);gap:4px;padding:10px 10px}
+ .addf{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="gate">
+ <div class="stack">
+  <div class="brand"><i>✂</i> CutPro Admin Console</div>
+  <p class="note" id="gateInfo">Masuk dengan akun admin proyek CutPro Studio.</p>
+  <form id="loginForm" class="card stack">
+   <label class="f">Email<input type="email" id="email" autocomplete="username" required></label>
+   <label class="f">Kata sandi<input type="password" id="pass" autocomplete="current-password" required></label>
+   <button class="pri" id="loginBtn">Masuk</button>
+   <p class="err" id="loginMsg" role="alert"></p>
+  </form>
+  <div class="card stack" id="denied" hidden>
+   <h2 id="deniedTitle">Akses ditolak</h2>
+   <p id="deniedText" style="margin:0"></p>
+   <p class="mono" id="deniedUid"></p>
+   <div class="row"><button id="copyUid">Salin UID</button><button id="retry">Periksa lagi</button><button class="dng" id="deniedOut">Keluar</button></div>
+  </div>
+  <details><summary>Konfigurasi Firebase (CUTPRO_CONFIG)</summary><div class="card" id="cfgGate"></div></details>
+ </div>
+</div>
+
+<div id="app" hidden>
+ <header>
+  <div class="top"><div class="brand"><i>✂</i> Admin</div><div class="who" id="who"></div><button id="logout">Keluar</button></div>
+  <nav role="tablist">
+   <button role="tab" data-tab="sum" aria-selected="true">Ringkasan</button>
+   <button role="tab" data-tab="users" aria-selected="false">Pengguna</button>
+   <button role="tab" data-tab="feat" aria-selected="false">Paket &amp; Fitur</button>
+   <button role="tab" data-tab="set" aria-selected="false">Pengaturan</button>
+  </nav>
+ </header>
+ <main>
+  <div class="banner" id="banner" role="alert" hidden></div>
+
+  <section id="t-sum" class="stack">
+   <div class="stats">
+    <div class="card stat"><b id="sTotal">–</b><span>Total Akun Terdaftar</span></div>
+    <div class="card stat"><b id="sOnline" style="color:var(--ok)">–</b><span>Sedang Login / Online</span></div>
+    <div class="card stat"><b id="sToday">–</b><span>Aktif Hari Ini</span></div>
+    <div class="card stat"><b id="sBan" style="color:var(--red)">–</b><span>Akun Diblokir</span></div>
+   </div>
+   <div class="two">
+    <div class="card"><h3>Pengguna per paket</h3><div id="plans"></div><p class="note" style="margin-top:12px">Paket yang masa aktifnya habis dihitung sebagai free.</p></div>
+    <div class="card"><h3>Online sekarang</h3><div id="onlineList" style="margin-top:8px"></div></div>
+   </div>
+   <p class="note">Akun muncul di sini setelah login di CutPro Studio versi terbaru. "Online" berarti aktif dalam 5 menit terakhir.</p>
+  </section>
+
+  <section id="t-users" class="stack" hidden>
+   <div class="filters">
+    <input type="search" id="q" placeholder="Cari nama, email, atau UID" aria-label="Cari">
+    <select id="fPlan" aria-label="Filter paket"><option value="">Semua paket</option><option value="free">Free</option><option value="pro">Pro</option><option value="vip">VIP</option></select>
+    <select id="fStat" aria-label="Filter status"><option value="">Semua status</option><option value="on">Online</option><option value="off">Offline</option><option value="ban">Diblokir</option><option value="exp">Kedaluwarsa</option></select>
+   </div>
+   <p class="note" id="count"></p>
+   <div class="card" style="padding:0">
+    <div class="user head"><div>Akun</div><div>Paket</div><div>Terakhir aktif</div><div style="text-align:right">Aksi cepat</div></div>
+    <div id="userList"></div>
+   </div>
+   <button id="more" hidden>Tampilkan lebih banyak</button>
+  </section>
+
+  <section id="t-feat" class="stack" hidden>
+   <p class="note" id="featInfo"></p>
+   <div class="card" style="padding:0">
+    <div class="feat head"><div>Fitur</div><div>Free</div><div>Pro</div><div>VIP</div></div>
+    <div id="featList"></div>
+    <div class="savebar row"><button class="pri" id="featSave" disabled>Simpan &amp; terapkan</button><button id="featUndo" disabled>Batalkan</button><span class="note" id="featState"></span></div>
+   </div>
+   <form class="card stack" id="addFeat">
+    <h3>Tambah feature key</h3>
+    <div class="addf">
+     <input id="nKey" placeholder="key, contoh: green_screen" aria-label="Feature key" autocomplete="off">
+     <input id="nLabel" placeholder="Nama fitur" aria-label="Nama fitur" autocomplete="off">
+     <button>Tambah</button>
+    </div>
+    <p class="note">Key baru baru berpengaruh setelah kode CutPro Studio memeriksanya dengan <span class="mono">need('nama_key','Nama Fitur')</span>.</p>
+   </form>
+  </section>
+
+  <section id="t-set" class="stack" hidden>
+   <div class="card stack">
+    <h3>Daftar admin (config/admins)</h3>
+    <div id="adminList"></div>
+    <form class="row" id="addAdmin"><input id="nAdmin" placeholder="UID admin baru" aria-label="UID admin baru" style="flex:1;width:auto" autocomplete="off"><button>Tambah admin</button></form>
+    <p class="note">UID bisa disalin dari tab Pengguna. Kamu tidak bisa menghapus dirimu sendiri.</p>
+   </div>
+   <div class="card stack"><h3>Konfigurasi Firebase</h3><div id="cfgApp"></div></div>
+   <div class="card stack">
+    <h3>Firestore Security Rules</h3>
+    <p class="note">Tempel seluruhnya di Firebase Console → Firestore Database → Rules → Publish.</p>
+    <div class="row"><button id="copyRules">Salin rules</button></div>
+    <details><summary>Lihat rules</summary><textarea id="rulesBox" readonly style="min-height:320px" aria-label="Firestore Security Rules"></textarea></details>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div id="dlg" role="dialog" aria-modal="true" hidden><div class="card stack" id="dlgBox"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script type="text/plain" id="rules">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function owner(userId) { return signedIn() && request.auth.uid == userId; }
+    function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    // ---------- admin ----------
+    function adminsPath() { return /databases/$(database)/documents/config/admins; }
+    function isAdmin() {
+      return signedIn() && exists(adminsPath()) && request.auth.uid in get(adminsPath()).data.uids;
+    }
+
+    // ---------- paket, blokir, dan fitur akun yang sedang meminta ----------
+    function myDir() { return /databases/$(database)/documents/user_directory/$(request.auth.uid); }
+    function featuresPath() { return /databases/$(database)/documents/app_config/features; }
+    function notBanned() { return !exists(myDir()) || get(myDir()).data.banned != true; }
+    function paid() {
+      return exists(myDir())
+        && get(myDir()).data.plan in ['pro', 'vip']
+        && (get(myDir()).data.expiresAt == null || get(myDir()).data.expiresAt > request.time);
+    }
+    function myPlan() { return paid() ? get(myDir()).data.plan : 'free'; }
+    function allowed(key) {
+      return !exists(featuresPath())
+        || get(featuresPath()).data.features.get(key, {}).get(myPlan(), true) != false;
+    }
+
+    // Daftar UID admin. Dokumen pertama HARUS dibuat manual di Firebase Console.
+    match /config/admins {
+      // Bukan admin tidak bisa melihat daftar. resource == null: supaya panel tahu dokumen belum dibuat.
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.uids);
+      // Admin tidak bisa menghapus dirinya sendiri, jadi daftar tidak pernah kosong.
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uids', 'updatedAt'])
+        && request.resource.data.uids is list
+        && request.auth.uid in request.resource.data.uids;
+    }
+
+    // Aturan fitur per paket. Boleh dibaca siapa saja (tamu juga memakai aturan paket free).
+    match /app_config/features {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['features', 'updatedAt', 'updatedBy'])
+        && request.resource.data.features is map;
+    }
+
+    // Direktori akun: pengguna hanya boleh mengubah nama, email, dan lastSeen miliknya.
+    match /user_directory/{uid} {
+      allow get: if owner(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if owner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'createdAt', 'lastSeen', 'plan', 'expiresAt', 'banned'])
+        && request.resource.data.uid == uid
+        && str(request.resource.data.name, 80)
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.plan == 'free'
+        && request.resource.data.expiresAt == null
+        && request.resource.data.banned == false;
+
+      allow update: if owner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'lastSeen'])
+        && str(request.resource.data.name, 80)
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.lastSeen == request.time;
+
+      // Admin: hanya paket, masa aktif, dan blokir.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'expiresAt', 'banned', 'updatedAt', 'updatedBy'])
+        && request.resource.data.plan in ['free', 'pro', 'vip']
+        && request.resource.data.banned is bool
+        && (request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp);
+
+      allow delete: if false;
+    }
+
+    // ---------- proyek pribadi (sinkronisasi) ----------
+    match /users/{userId}/projects/{projectId} {
+      allow read, write: if owner(userId) && notBanned();
+    }
+
+    // ---------- kontak pribadi ----------
+    match /users/{userId}/contacts/{contactId} {
+      allow read, delete: if owner(userId);
+      allow create, update: if owner(userId) && notBanned()
+        && contactId != userId
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'savedAt'])
+        && request.resource.data.uid == contactId
+        && str(request.resource.data.name, 24)
+        && request.resource.data.savedAt is int;
+    }
+
+    // ---------- live chat global ----------
+    match /global_chat/{messageId} {
+      function msg() { return request.resource.data; }
+      function baseOk() {
+        return msg().uid == request.auth.uid
+          && str(msg().name, 24)
+          && str(msg().text, 300)
+          && msg().ts == request.time;
+      }
+      function textOk() { return msg().keys().hasOnly(['uid', 'name', 'text', 'ts']); }
+      function projectOk() {
+        return msg().keys().hasOnly(['uid', 'name', 'text', 'ts', 'type', 'project', 'to', 'toName'])
+          && msg().type == 'project'
+          && msg().project is map
+          && msg().project.keys().hasOnly(['v', 'name', 'clips', 'tracks', 'media', 'bytes', 'enc', 'data'])
+          && msg().project.v == 1
+          && str(msg().project.name, 40)
+          && msg().project.clips is int
+          && msg().project.tracks is int
+          && msg().project.media is int
+          && msg().project.bytes is int
+          && msg().project.enc in ['gz', 'json']
+          && str(msg().project.data, 90000)
+          && (!('to' in msg()) || (str(msg().to, 128) && str(msg().toName, 24)));
+      }
+
+      allow get: if signedIn() && notBanned() && allowed('live_chat_global');
+      allow list: if signedIn() && request.query.limit <= 50 && notBanned() && allowed('live_chat_global');
+      allow create: if signedIn() && notBanned() && allowed('live_chat_global') && baseOk()
+        && (textOk() || (projectOk() && allowed('send_project_chat')));
+
+      // Pembersihan pesan berumur lebih dari 3 jam oleh pengguna mana pun yang login.
+      allow delete: if signedIn() && (resource == null || (resource.data.ts is timestamp
+        && request.time > resource.data.ts + duration.value(3, 'h')));
+      allow update: if false;
+    }
+  }
+}
+</script>
+<script>
+'use strict';
+const DEFAULT_CONFIG={apiKey:'AIzaSyBl3XajammSMwGhAwNSw7w5xQ9rL1Ne7ao',authDomain:'cutpro-studio.firebaseapp.com',projectId:'cutpro-studio',appId:'1:274783332217:web:3e1fa2e990d38464ebb1a8'};
+/* Jangan pernah menaruh client secret atau service account di file ini. */
+const CFG_KEY='cutproadmin.config',SDK='https://www.gstatic.com/firebasejs/12.19.0/';
+const ONLINE_MS=5*60*1000,PLANS=['free','pro','vip'],PAGE=100,MAX_USERS=5000;
+const BASE_FEATURES={
+ export_1440p_4k:'Ekspor 1440p/2K & 4K',export_60fps:'Ekspor 60fps',ai_auto_edit:'AI Auto-Edit',auto_text_whisper:'Auto Text Whisper lokal',
+ multi_overlay:'Multi-Overlay (tumpuk & geser layer)',live_chat_global:'Live Chat Global',send_project_chat:'Kirim Project di Live Chat',
+ custom_font_dafont:'Impor Font DaFont / URL',stickers_pack:'Katalog Stiker',transitions_pack:'Katalog Transisi'};
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+/* seluruh teks dari database dimasukkan lewat textContent: nama/email pengguna tidak pernah jadi HTML */
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}
+ for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
+let toastTimer;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3500)}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('Tersalin')}catch(e){const a=el('textarea');a.value=text;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Tersalin':'Tidak bisa menyalin otomatis')}}
+const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Server tidak menjawab')),ms))]);
+function errText(e){const c=e&&e.code||'';
+ if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(c))return 'Email atau kata sandi salah.';
+ if(c==='auth/invalid-email')return 'Format email tidak valid.';
+ if(c==='auth/too-many-requests')return 'Terlalu banyak percobaan. Coba lagi nanti.';
+ if(c==='auth/network-request-failed'||c==='unavailable'||!navigator.onLine)return 'Koneksi internet bermasalah.';
+ if(c==='auth/api-key-not-valid.-please-pass-a-valid-api-key.'||c==='auth/invalid-api-key')return 'API key tidak valid. Periksa konfigurasi Firebase.';
+ if(c==='permission-denied')return 'Ditolak server. Pastikan rules terbaru sudah dipublikasikan dan akunmu admin.';
+ if(c==='resource-exhausted')return 'Kuota harian Firebase habis.';
+ return e&&e.message||String(e)}
+
+/* ---------- konfigurasi ---------- */
+function readConfig(){try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c&&c.apiKey&&c.projectId)return c}catch(e){}return DEFAULT_CONFIG}
+/* menerima JSON, potongan "const firebaseConfig = {...}", maupun blok CUTPRO_CONFIG */
+function parseConfig(text){const out={};for(const k of['apiKey','authDomain','projectId','appId']){const m=text.match(new RegExp(k+'["\']?\\s*:\\s*["\']([^"\'\\s]+)["\']'));if(!m)throw new Error('Nilai '+k+' tidak ditemukan.');out[k]=m[1]}return out}
+function configForm(box){const c=readConfig(),area=el('textarea',{'aria-label':'CUTPRO_CONFIG',spellcheck:'false'}),msg=el('p',{class:'err',role:'alert'});area.value=JSON.stringify(c,null,2);
+ box.replaceChildren(el('div',{class:'stack'},
+  el('p',{class:'note'},'Proyek aktif: '+c.projectId+'. Disimpan hanya di browser ini (terpisah dari data editor).'),area,msg,
+  el('div',{class:'row'},
+   el('button',{type:'button',class:'pri',onclick(){try{localStorage.setItem(CFG_KEY,JSON.stringify(parseConfig(area.value)));location.reload()}catch(e){msg.textContent=e.message}}},'Simpan & muat ulang'),
+   el('button',{type:'button',onclick(){try{localStorage.removeItem(CFG_KEY)}catch(e){}location.reload()}},'Pakai bawaan'))))}
+
+/* ---------- Firebase & gerbang admin ---------- */
+let fb=null,me=null,isIn=false,unsubs=[],timer=0,checking=0;
+const users=new Map();let admins=[],features=null,draft=null,dirty=false,usersReady=false,limitShown=PAGE;
+
+function loadFirebase(){if(fb)return Promise.resolve(fb);return fbLoading||(fbLoading=(async()=>{try{
+  const [app,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SDK+f)));
+  /* nama app sendiri: sesi admin tidak bercampur dengan sesi login CutPro Studio */
+  const a=app.initializeApp(readConfig(),'cutpro-admin');
+  const auth=au.initializeAuth(a,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence]});
+  await auth.authStateReady();
+  fb={au,fs,auth,db:fs.getFirestore(a)};au.onAuthStateChanged(auth,onUser);return fb}
+ catch(e){fbLoading=null;throw e}})())}
+let fbLoading=null;
+
+function gate(mode,text){stopData();isIn=false;$('#app').hidden=true;$('#gate').hidden=false;$('#dlg').hidden=true;
+ $('#loginForm').hidden=mode!=='login';$('#denied').hidden=mode==='login';
+ if(mode==='login'){$('#loginMsg').textContent=text||'';return}
+ $('#deniedTitle').textContent=mode==='setup'?'Admin belum diatur':'Akses ditolak';$('#deniedText').textContent=text;$('#deniedUid').textContent='UID: '+me.uid}
+
+async function onUser(user){me=user;const run=++checking;
+ if(!user)return gate('login',$('#loginMsg').textContent);
+ $('#loginMsg').textContent='Memeriksa hak admin…';
+ try{const {fs,db}=fb,d=await withTimeout(fs.getDocFromServer(fs.doc(db,'config','admins')));if(run!==checking)return;
+  if(!d.exists())return gate('setup','Dokumen config/admins belum ada. Di Firebase Console → Firestore, buat koleksi "config", dokumen "admins", field "uids" bertipe array berisi UID di bawah ini. Lalu tekan "Periksa lagi".');
+  const list=d.data().uids;if(!Array.isArray(list)||!list.includes(user.uid))return deny();
+  admins=list.slice();enter()}
+ catch(e){if(run!==checking)return;console.warn(e);
+  if(e&&e.code==='permission-denied')return deny();
+  gate('denied','Hak admin belum bisa diperiksa: '+errText(e));$('#deniedTitle').textContent='Gagal memeriksa'}}
+function deny(){gate('denied','Akun '+(me.email||'ini')+' bukan admin. Panel admin tidak bisa dibuka dengan akun ini. Jika seharusnya admin, minta admin lain menambahkan UID berikut ke config/admins, atau periksa apakah rules sudah dipublikasikan.')}
+
+function enter(){isIn=true;$('#gate').hidden=true;$('#app').hidden=false;$('#loginMsg').textContent='';$('#pass').value='';$('#who').textContent=me.email||me.uid;
+ usersReady=false;users.clear();features=null;draft=null;dirty=false;renderAll();listen();timer=setInterval(()=>{renderStats();renderUsers()},30000)}
+function stopData(){for(const u of unsubs)u();unsubs=[];clearInterval(timer);users.clear();admins=[];features=null;draft=null;dirty=false;usersReady=false;$('#userList').replaceChildren();$('#onlineList').replaceChildren()}
+function banner(text){$('#banner').textContent=text;$('#banner').hidden=!text}
+
+function listen(){const {fs,db}=fb;banner('');
+ const fail=what=>e=>{console.warn(e);banner('Gagal memuat '+what+': '+errText(e))};
+ unsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'user_directory'),fs.limit(MAX_USERS)),snap=>{
+   users.clear();snap.forEach(d=>{const x=d.data({serverTimestamps:'estimate'}),ms=v=>v&&v.toMillis?v.toMillis():0;
+    users.set(d.id,{uid:d.id,name:String(x.name||'(tanpa nama)'),email:String(x.email||''),plan:PLANS.includes(x.plan)?x.plan:'free',expiresAt:ms(x.expiresAt),banned:!!x.banned,lastSeen:ms(x.lastSeen),createdAt:ms(x.createdAt)})});
+   usersReady=true;if(snap.size>=MAX_USERS)banner('Hanya '+MAX_USERS+' akun pertama yang dimuat.');renderStats();renderUsers();renderAdmins()},fail('daftar pengguna')));
+ unsubs.push(fs.onSnapshot(fs.doc(db,'app_config','features'),d=>{features=d.exists()?d.data().features||{}:null;
+   if(dirty){$('#featState').textContent='Data di server berubah. Menyimpan akan menimpanya; tekan Batalkan untuk memuat yang baru.';return}
+   draft=makeDraft();renderFeatures()},fail('aturan fitur')));
+ unsubs.push(fs.onSnapshot(fs.doc(db,'config','admins'),d=>{const list=d.exists()&&d.data().uids;
+   if(!Array.isArray(list)||!list.includes(me.uid)){if(!d.metadata.fromCache)deny();return}admins=list.slice();renderAdmins()},
+   e=>{if(e&&e.code==='permission-denied')deny();else fail('daftar admin')(e)}))}
+
+/* ---------- ringkasan ---------- */
+const effPlan=u=>u.plan!=='free'&&u.expiresAt&&u.expiresAt<=Date.now()?'free':u.plan;
+const expired=u=>u.plan!=='free'&&!!u.expiresAt&&u.expiresAt<=Date.now();
+const online=u=>!u.banned&&u.lastSeen&&Date.now()-u.lastSeen<ONLINE_MS;
+function ago(ms){if(!ms)return 'belum pernah';const s=Math.max(0,(Date.now()-ms)/1000);if(s<60)return 'baru saja';if(s<3600)return Math.floor(s/60)+' menit lalu';if(s<86400)return Math.floor(s/3600)+' jam lalu';return Math.floor(s/86400)+' hari lalu'}
+const dateText=ms=>new Date(ms).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+function renderStats(){const list=[...users.values()],today=new Date().setHours(0,0,0,0),on=list.filter(online);
+ const set=(id,v)=>$(id).textContent=usersReady?v:'–';
+ set('#sTotal',list.length);set('#sOnline',on.length);set('#sToday',list.filter(u=>u.lastSeen>=today).length);set('#sBan',list.filter(u=>u.banned).length);
+ const color={free:'var(--mut)',pro:'var(--acc)',vip:'var(--gold)'};
+ $('#plans').replaceChildren(...PLANS.map(p=>{const n=list.filter(u=>effPlan(u)===p).length,i=el('i');i.style.width=(list.length?n/list.length*100:0)+'%';i.style.background=color[p];
+  return el('div',{class:'bar'},el('span',{class:'tag '+p},p),el('div',{},i),el('b',{},usersReady?String(n):'–'))}));
+ const rows=on.sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,12).map(u=>el('div',{class:'line'},el('span',{class:'dot on'}),el('span',{},u.name+(u.email&&u.email!==u.name?' · '+u.email:'')),el('span',{class:'tag '+effPlan(u)},effPlan(u))));
+ $('#onlineList').replaceChildren(...(rows.length?rows:[el('p',{class:'note'},usersReady?'Belum ada pengguna online.':'Memuat…')]))}
+
+/* ---------- pengguna ---------- */
+function filtered(){const q=$('#q').value.trim().toLowerCase(),p=$('#fPlan').value,s=$('#fStat').value;
+ return [...users.values()].filter(u=>(!q||(u.name+' '+u.email+' '+u.uid).toLowerCase().includes(q))&&(!p||effPlan(u)===p)&&
+  (!s||(s==='on'&&online(u))||(s==='off'&&!online(u))||(s==='ban'&&u.banned)||(s==='exp'&&expired(u)))).sort((a,b)=>b.lastSeen-a.lastSeen)}
+function renderUsers(){const box=$('#userList');
+ /* jangan bangun ulang saat admin sedang memilih paket di salah satu baris */
+ if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+ const list=filtered();$('#count').textContent=usersReady?list.length+' dari '+users.size+' akun':'Memuat akun…';
+ const rows=list.slice(0,limitShown).map(u=>{
+  const sel=el('select',{'aria-label':'Paket '+u.name},PLANS.map(p=>el('option',{value:p},p.toUpperCase())));sel.value=u.plan;
+  sel.onchange=()=>{const p=sel.value;sel.blur();confirmBox('Ubah paket','Ubah paket '+u.name+' menjadi '+p.toUpperCase()+'?'+(p==='free'?'':' Masa aktif lama dipertahankan jika masih berlaku, selain itu permanen.'),
+    ()=>saveUser(u.uid,{plan:p,expiresAt:p==='free'||u.expiresAt<=Date.now()?0:u.expiresAt,banned:u.banned}),renderUsers)};
+  return el('div',{class:'user','data-uid':u.uid},
+   el('div',{class:'c1'},el('div',{class:'nm'},el('span',{class:'dot'+(online(u)?' on':''),title:online(u)?'Online':'Offline'}),el('span',{},u.name)),el('div',{class:'em'},u.email),el('button',{class:'uid mono',title:'Salin UID',onclick:()=>copy(u.uid)},u.uid)),
+   el('div',{},el('span',{class:'tag '+u.plan},u.plan),' ',u.banned?el('span',{class:'tag ban'},'banned'):null,expired(u)?el('span',{class:'tag exp'},'kedaluwarsa'):null,
+     el('div',{class:'note'},u.plan==='free'?'Tanpa masa aktif':u.expiresAt?'s.d. '+dateText(u.expiresAt):'Permanen')),
+   el('div',{},el('div',{},online(u)?'Online':ago(u.lastSeen)),el('div',{class:'note'},u.lastSeen?dateText(u.lastSeen):'')),
+   el('div',{class:'acts'},sel,el('button',{onclick:()=>editUser(u.uid)},'Atur'),
+     el('button',{class:u.banned?'':'dng',onclick:()=>confirmBox(u.banned?'Buka blokir':'Blokir akun',(u.banned?'Buka blokir ':'Blokir ')+u.name+'?',()=>saveUser(u.uid,{plan:u.plan,expiresAt:u.expiresAt,banned:!u.banned}))},u.banned?'Buka blokir':'Blokir')))});
+ box.replaceChildren(...(rows.length?rows:[el('div',{class:'empty'},usersReady?(users.size?'Tidak ada akun yang cocok dengan filter.':'Belum ada akun. Akun muncul setelah login di CutPro Studio versi terbaru.'):'Memuat…')]));
+ $('#more').hidden=list.length<=limitShown}
+async function saveUser(uid,v){const {fs,db}=fb;
+ try{const job=fs.updateDoc(fs.doc(db,'user_directory',uid),{plan:v.plan,expiresAt:v.expiresAt?fs.Timestamp.fromMillis(v.expiresAt):null,banned:!!v.banned,updatedAt:fs.serverTimestamp(),updatedBy:me.uid});
+  await withTimeout(job);toast('Perubahan tersimpan')}
+ catch(e){console.warn(e);toast('Gagal menyimpan: '+errText(e));renderUsers()}}
+
+function dialog(title,...kids){$('#dlgBox').replaceChildren(el('h2',{},title),...kids);$('#dlg').hidden=false}
+const closeDialog=()=>$('#dlg').hidden=true;
+function confirmBox(title,text,yes,no){const cancel=()=>{closeDialog();no&&no()};
+ dialog(title,el('p',{style:'margin:0;overflow-wrap:anywhere'},text),el('div',{class:'row'},el('button',{class:'pri',onclick(){closeDialog();yes()}},'Ya, lanjutkan'),el('button',{onclick:cancel},'Batal')))}
+const toLocalInput=ms=>{const d=new Date(ms-new Date(ms).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
+function editUser(uid){const u=users.get(uid);if(!u)return;
+ const plan=el('select',{id:'ePlan'},PLANS.map(p=>el('option',{value:p},p.toUpperCase())));plan.value=u.plan;
+ const perm=el('input',{type:'checkbox',id:'ePerm'});perm.checked=!u.expiresAt;
+ const until=el('input',{type:'datetime-local',id:'eUntil'});until.value=toLocalInput(u.expiresAt||Date.now()+30*86400000);
+ const ban=el('input',{type:'checkbox',id:'eBan'});ban.checked=u.banned;
+ const msg=el('p',{class:'err',role:'alert'});
+ const sync=()=>{const free=plan.value==='free';perm.disabled=free;until.disabled=free||perm.checked};plan.onchange=perm.onchange=sync;
+ const add=days=>el('button',{type:'button',onclick(){if(plan.value==='free')plan.value='pro';const cur=!perm.checked&&until.value?new Date(until.value).getTime():0;perm.checked=false;until.value=toLocalInput(Math.max(cur,Date.now())+days*86400000);sync()}},'+'+days+' hari');
+ dialog('Atur akun',
+  el('div',{},el('b',{},u.name),el('div',{class:'note'},u.email),el('div',{class:'note mono'},u.uid),el('div',{class:'note'},'Terdaftar: '+(u.createdAt?dateText(u.createdAt):'tidak diketahui'))),
+  el('label',{class:'f'},'Paket langganan',plan),el('label',{class:'ck'},perm,'Permanen (tanpa kedaluwarsa)'),el('label',{class:'f'},'Berlaku sampai',until),
+  el('div',{class:'row'},add(7),add(30),add(365)),el('label',{class:'ck'},ban,'Blokir akun (banned)'),msg,
+  el('div',{class:'row'},el('button',{class:'pri',id:'eSave',onclick(){let end=0;if(plan.value!=='free'&&!perm.checked){end=new Date(until.value).getTime();if(!end){msg.textContent='Isi tanggal kedaluwarsa.';return}if(end<=Date.now()){msg.textContent='Tanggal kedaluwarsa harus di masa depan.';return}}
+     closeDialog();saveUser(uid,{plan:plan.value,expiresAt:end,banned:ban.checked})}},'Simpan'),el('button',{onclick:closeDialog},'Batal')));
+ sync()}
+
+/* ---------- paket & fitur ---------- */
+/* key yang belum diatur dianggap aktif, sama seperti yang dilakukan CutPro Studio */
+function makeDraft(){const out={};for(const key of new Set([...Object.keys(BASE_FEATURES),...Object.keys(features||{})])){const f=(features||{})[key]||{};
+  out[key]={label:String(f.label||BASE_FEATURES[key]||key),free:f.free!==false,pro:f.pro!==false,vip:f.vip!==false}}return out}
+function setDirty(v){dirty=v;$('#featSave').disabled=$('#featUndo').disabled=!v;$('#featState').textContent=v?'Ada perubahan yang belum disimpan.':''}
+function renderFeatures(){
+ $('#featInfo').textContent=!draft?'Memuat aturan…':features===null?'Belum ada aturan tersimpan, jadi semua fitur aktif untuk semua paket. Atur lalu tekan Simpan.':'Perubahan yang disimpan langsung diterapkan ke CutPro Studio yang sedang online. Tamu (tanpa login) mengikuti kolom Free.';
+ $('#featList').replaceChildren(...Object.entries(draft||{}).map(([key,f])=>el('div',{class:'feat'},
+   el('div',{},el('div',{},f.label),el('div',{class:'k'},key),BASE_FEATURES[key]?null:el('button',{class:'dng',onclick(){confirmBox('Hapus key','Hapus feature key '+key+'? Berlaku setelah disimpan.',()=>{delete draft[key];setDirty(true);renderFeatures()})}},'Hapus')),
+   PLANS.map(p=>{const c=el('input',{type:'checkbox',class:'sw','data-key':key,'data-plan':p,'aria-label':f.label+' untuk '+p});c.checked=f[p];c.onchange=()=>{f[p]=c.checked;setDirty(true)};return c}))))}
+$('#featUndo').onclick=()=>{draft=makeDraft();setDirty(false);renderFeatures()};
+$('#featSave').onclick=async()=>{const {fs,db}=fb,sent=JSON.parse(JSON.stringify(draft));$('#featSave').disabled=true;$('#featState').textContent='Menyimpan…';
+ try{await withTimeout(fs.setDoc(fs.doc(db,'app_config','features'),{features:sent,updatedAt:fs.serverTimestamp(),updatedBy:me.uid}));features=sent;draft=makeDraft();setDirty(false);renderFeatures();toast('Aturan fitur tersimpan')}
+ catch(e){console.warn(e);setDirty(true);$('#featState').textContent='Gagal menyimpan: '+errText(e)}};
+$('#addFeat').onsubmit=e=>{e.preventDefault();if(!draft)return;const key=$('#nKey').value.trim().toLowerCase(),label=$('#nLabel').value.trim().slice(0,60);
+ if(!/^[a-z][a-z0-9_]{1,39}$/.test(key))return toast('Key: huruf kecil, angka, garis bawah (2–40 karakter, diawali huruf)');
+ if(Object.prototype.hasOwnProperty.call(draft,key))return toast('Key itu sudah ada');
+ draft[key]={label:label||key,free:false,pro:true,vip:true};$('#nKey').value='';$('#nLabel').value='';setDirty(true);renderFeatures();toast('Ditambahkan. Tekan Simpan.')};
+
+/* ---------- pengaturan ---------- */
+function renderAdmins(){$('#adminList').replaceChildren(...admins.map(uid=>{const u=users.get(uid),mine=uid===me.uid;
+ return el('div',{class:'line'},el('span',{class:'dot'+(u&&online(u)?' on':'')}),el('span',{class:'mono',title:uid},(u?u.email||u.name:uid)+(mine?' (kamu)':'')),
+  mine?null:el('button',{class:'dng',onclick:()=>confirmBox('Hapus admin','Cabut hak admin dari '+(u?u.email||u.name:uid)+'?',()=>saveAdmins(admins.filter(x=>x!==uid)))},'Hapus'))}))}
+async function saveAdmins(list){const {fs,db}=fb;try{await withTimeout(fs.setDoc(fs.doc(db,'config','admins'),{uids:list,updatedAt:fs.serverTimestamp()}));toast('Daftar admin diperbarui')}catch(e){console.warn(e);toast('Gagal: '+errText(e))}}
+$('#addAdmin').onsubmit=e=>{e.preventDefault();const uid=$('#nAdmin').value.trim();if(!/^[A-Za-z0-9_-]{6,128}$/.test(uid))return toast('UID tidak valid');if(admins.includes(uid))return toast('UID itu sudah admin');
+ const u=users.get(uid);confirmBox('Tambah admin','Beri hak admin penuh kepada '+(u?u.email||u.name:uid)+'?',()=>{$('#nAdmin').value='';saveAdmins([...admins,uid])})};
+
+/* ---------- antarmuka ---------- */
+function renderAll(){renderStats();renderUsers();renderFeatures();renderAdmins();setDirty(dirty)}
+for(const b of $$('nav [data-tab]'))b.onclick=()=>{for(const x of $$('nav [data-tab]')){x.setAttribute('aria-selected',x===b);$('#t-'+x.dataset.tab).hidden=x!==b}scrollTo(0,0)};
+for(const id of['#q','#fPlan','#fStat'])$(id).oninput=()=>{limitShown=PAGE;renderUsers()};
+$('#more').onclick=()=>{limitShown+=PAGE;renderUsers()};
+$('#dlg').onclick=e=>{if(e.target===$('#dlg')){closeDialog();renderUsers()}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden){closeDialog();renderUsers()}});
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const btn=$('#loginBtn');btn.disabled=true;$('#loginMsg').textContent='Masuk…';
+ try{const {au,auth}=await loadFirebase();await au.signInWithEmailAndPassword(auth,$('#email').value.trim(),$('#pass').value)}
+ catch(err){console.warn(err);$('#loginMsg').textContent=errText(err)}finally{btn.disabled=false}};
+const signOut=async()=>{$('#loginMsg').textContent='';try{await fb.au.signOut(fb.auth)}catch(e){toast(errText(e))}};
+$('#logout').onclick=signOut;$('#deniedOut').onclick=signOut;
+$('#retry').onclick=()=>{if(fb&&fb.auth.currentUser)onUser(fb.auth.currentUser)};
+$('#copyUid').onclick=()=>me&&copy(me.uid);
+$('#rulesBox').value=$('#rules').textContent.trim();
+$('#copyRules').onclick=()=>copy($('#rulesBox').value);
+configForm($('#cfgGate'));configForm($('#cfgApp'));
+loadFirebase().catch(e=>{console.warn(e);$('#loginMsg').textContent='Firebase belum bisa dimuat: '+errText(e)});
+</script>
+</body>
+</html>
