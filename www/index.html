@@ -4167,7 +4167,7 @@ const OVERLAY_SPOTS=[[0,0],[12,12],[-12,-12],[12,-12],[-12,12]];
 function addOverlayClip(m,at){const n=Object.keys(P.tracks).filter(isOverlay).length,[x,y]=OVERLAY_SPOTS[n%OVERLAY_SPOTS.length],track=addLayer();
  if(!track){toast('Layer overlay sudah maksimal');return null}
  const c=baseClip({track,type:m.kind,mediaId:m.id,name:m.name,start:at,dur:(m.kind==='image'?S.imgdur:m.duration)||4,scale:50,fit:'contain',x,y});P.clips.push(c);sel=c.id;return c}
-function pickOverlay(){if(busy())return;pause();const f=$('#fOverlay');f.value='';f.click()}
+function pickOverlay(){if(busy()||!need('multi_overlay','Multi-Overlay'))return;pause();const f=$('#fOverlay');f.value='';f.click()}
 async function relocate(id,f){const m=P.media.find(x=>x.id===id);if(!m||!f||busy())return;const kind=kindOf(f);
  if(kind!==m.kind)return toast('Jenis file harus sama ('+m.kind+')');
  const before={...m};
@@ -4457,10 +4457,10 @@ async function addFontData(buf,fileName){if(buf.byteLength>30e6)throw new Error(
  const id='font:u-'+(h>>>0).toString(36)+'-'+u.length.toString(36),name=fileName.replace(/\.(ttf|otf|woff2?)$/i,'').replace(/[_]+/g,' ').slice(0,40)||'Font';
  if(!DL.has(id)){try{await loadFace(id,buf.slice(0))}catch(e){throw new Error('font rusak atau tidak didukung perangkat ini')}await saveAsset({id,kind:'font',cat:'custom',name,size:buf.byteLength},new Blob([buf]))}
  customItem(DL.get(id));return id}
-async function addFontFiles(files){let n=0;for(const f of files){try{await addFontData(await f.arrayBuffer(),f.name);n++}catch(e){toast(f.name+': '+e.message)}}
+async function addFontFiles(files){if(!need('custom_font_dafont','Impor Font'))return;let n=0;for(const f of files){try{await addFontData(await f.arrayBuffer(),f.name);n++}catch(e){toast(f.name+': '+e.message)}}
  if(n){fontView.cat='custom';assetsChanged('');toast(n+' berkas font tersimpan. Tekan Pakai untuk menerapkan.')}}
 const DAFONT_HELP='Di DaFont: buka halaman font, tekan "Download", lalu unggah berkas ZIP-nya lewat tombol "Unggah berkas".';
-async function addFontUrl(raw,status){const say=m=>{status.textContent=m};let url;try{url=new URL(raw.trim())}catch(e){return say('Tautan tidak valid.')}
+async function addFontUrl(raw,status){const say=m=>{status.textContent=m};if(!need('custom_font_dafont','Impor Font'))return say('Impor font tidak tersedia di paketmu.');let url;try{url=new URL(raw.trim())}catch(e){return say('Tautan tidak valid.')}
  if(!/^https?:$/.test(url.protocol))return say('Gunakan tautan https://');
  if(/(^|\.)dafont\.com$/i.test(url.hostname)&&!/^dl\./i.test(url.hostname))return say('Itu tautan halaman web DaFont, bukan berkas font. '+DAFONT_HELP);
  say('Mengunduh…');
@@ -4470,7 +4470,7 @@ async function addFontUrl(raw,status){const say=m=>{status.textContent=m};let ur
   await addFontData(buf,name);fontView.cat='custom';assetsChanged('');say('Font tersimpan. Tekan Pakai untuk menerapkan.')}catch(e){say(e.message)}}
 
 /* ---------- menerapkan ke timeline ---------- */
-async function useSticker(id){if(busy())return;const item=CAT.get(id);if(!item||!DL.has(id))return toast('Unduh stiker ini dulu');
+async function useSticker(id){if(busy()||!need('stickers_pack','Katalog Stiker'))return;const item=CAT.get(id);if(!item||!DL.has(id))return toast('Unduh stiker ini dulu');
  const mine=P,mid='stk-'+id.slice(4);let m=mine.media.find(x=>x.id===mid);const fresh=!m;if(fresh)m={id:mid,name:item.name,kind:'image',size:DL.get(id).size,duration:S.imgdur,lastModified:0,mime:'image/png',stk:id};
  if(!RT[mid]&&!await loadAsset(id,m))return toast('Stiker tidak bisa dibaca. Hapus unduhannya lalu unduh lagi.');
  if(P!==mine)return;if(fresh&&!mine.media.some(x=>x.id===mid))mine.media.push(m);pause();
@@ -4483,7 +4483,7 @@ function useFont(id){if(busy())return;if(isLocked('v:font')&&!fontView.all)retur
  if(!list.length)return toast(all?'Belum ada klip teks atau keterangan':'Pilih klip teks dulu, atau centang "Semua teks & keterangan"');
  if(!all&&c.locked)return lockedMsg();pause();for(const x of list)x.font=id;
  (id&&!fontFaces.has(id)?loadAsset(id):Promise.resolve()).then(()=>{commit();seek(t);toast(list.length>1?'Font dipakai di '+list.length+' teks':'Font diterapkan')})}
-function useTransition(key){if(busy())return;if(isLocked('tx:list'))return toast('Jenis transisi terkunci');if(!txReady(key))return toast('Unduh transisi ini dulu');
+function useTransition(key){if(busy()||(TXR[key]&&!need('transitions_pack','Katalog Transisi')))return;if(isLocked('tx:list'))return toast('Jenis transisi terkunci');if(!txReady(key))return toast('Unduh transisi ini dulu');
  const list=joins().list,j=list.find(x=>x.b.id===selTx)||nearestJoin();if(!j)return toast('Butuh dua klip yang berdempetan di V1');
  j.b.tx=key;j.b.txDur=Number($('#txDur')?$('#txDur').value:txDur);commit();previewJoin(j.b.id)}
 
@@ -4520,12 +4520,12 @@ function renderCatalog(kind,force){const [view,cats,listSel,catSel]=VIEWS[kind],
 let catTimer=0;
 function catShow(){for(const [kind,pane] of [['stk','#pStk'],['font','#pFont'],['tx','#pTx']]){const e=$(pane);if(e&&e.offsetParent!==null)renderCatalog(kind)}}
 function catRefreshSoon(){clearTimeout(catTimer);catTimer=setTimeout(()=>{catShow();const s=$('#pFx [data-k="font"]');if(s&&getSel())renderInspector();updateAssetBar()},60)}
-async function bulkDownload(kind){const ids=catItems(kind).filter(it=>!it.builtin&&!DL.has(it.id)).map(it=>it.id);let next=0,fail=0;
+async function bulkDownload(kind){if((kind==='stk'&&!need('stickers_pack','Katalog Stiker'))||(kind==='tx'&&!need('transitions_pack','Katalog Transisi')))return;const ids=catItems(kind).filter(it=>!it.builtin&&!DL.has(it.id)).map(it=>it.id);let next=0,fail=0;
  const run=async()=>{while(next<ids.length&&fail<3){if(!await downloadAsset(ids[next++]))fail++}};await Promise.all([run(),run(),run()]);
  toast(fail?'Sebagian gagal diunduh. Periksa internet lalu coba lagi.':ids.length+' item terunduh')}
 for(const [kind,pane] of [['stk','#pStk'],['font','#pFont'],['tx','#pTx']]){const e=$(pane),[view,,,catSel]=VIEWS[kind];
  e.addEventListener('click',ev=>{const b=ev.target.closest('[data-get],[data-use],[data-del],[data-cat],[data-bulk],[data-type]');if(!b)return;const d=b.dataset;
-  if(d.get)downloadAsset(d.get);else if(d.type)useTransition(d.type);else if(d.use)kind==='stk'?useSticker(d.use):useFont(d.use);
+  if(d.get){if(kind==='stk'?need('stickers_pack','Katalog Stiker'):kind==='tx'?need('transitions_pack','Katalog Transisi'):true)downloadAsset(d.get)}else if(d.type)useTransition(d.type);else if(d.use)kind==='stk'?useSticker(d.use):useFont(d.use);
   else if(d.del){const it=CAT.get(d.del);askRemove([d.del],it?it.name:'Item')}
   else if(d.cat){view.cat=d.cat;renderCatalog(kind)}
   else if(d.bulk==='get')bulkDownload(kind);else if(d.bulk==='del')askRemove(catItems(kind).filter(it=>!it.builtin).map(it=>it.id),['all','dl'].includes(view.cat)?'Semua unduhan di daftar ini':'Unduhan kategori ini')});
@@ -4847,7 +4847,7 @@ function startClipDrag(e,c,el,touch,fresh){const x0=e.clientX,y0=e.clientY,box=$
   if(cancelled||(ev&&ev.type==='pointercancel')){Object.assign(c,o);later.forEach(([x,s])=>x.start=s);renderTimeline();return}
   if(!moved){scrubTo(timeAt(x0));return}
   if(S.ripple&&mode==='l'){const gap=c.start-o.start;c.start=o.start;later.forEach(([x,s])=>x.start=Math.max(0,s-gap))}
-  if(drop){if(drop.type==='lane')c.track=drop.id;else if(!placeLayer(c,drop.index))toast('Layer overlay sudah maksimal');
+  if(drop){if(drop.type==='lane')c.track=drop.id;else if(need('multi_overlay','Multi-Overlay')&&!placeLayer(c,drop.index))toast('Layer overlay sudah maksimal');
    if(S.ripple&&o.track==='V1'&&c.track!=='V1')later.forEach(([x,s])=>x.start=Math.max(0,s-o.dur))}
   resolve(c.track,c);commit();seek(t)});
  cancelGesture=()=>{cancelled=true;stop()};
@@ -4863,7 +4863,7 @@ $('#heads').addEventListener('pointerdown',e=>{const grip=e.target.closest('.gri
   ev=>{showDrop(null);head.classList.remove('lifting');if(!ev||ev.type==='pointercancel'||index===null)return;
    const order=layerOrder(),own=order.indexOf(id);if(own<0||index===own||index===own+1)return;order.splice(own,1);order.splice(index>own?index-1:index,0,id);P.order=order;commit();seek(t)})});
 /* tombol Ke depan / Ke belakang */
-function moveLayer(dir){if(busy())return;const c=getSel();if(!c||!isLayer(c.track))return;if(c.locked)return lockedMsg();pause();
+function moveLayer(dir){if(busy())return;const c=getSel();if(!c||!isLayer(c.track)||!need('multi_overlay','Multi-Overlay'))return;if(c.locked)return lockedMsg();pause();
  const order=layerOrder(),i=order.indexOf(c.track);
  if(!P.clips.some(x=>x!==c&&x.track===c.track)){const j=i+dir;if(j<0||j>=order.length)return toast(dir>0?'Sudah paling depan':'Sudah paling belakang');[order[i],order[j]]=[order[j],order[i]];P.order=order}
  else{const id=addLayer(dir>0?i+1:i);if(!id)return toast('Layer overlay sudah maksimal');c.track=id}
@@ -5100,7 +5100,7 @@ function atError(message){if(/memory|alloc|abort|bad_alloc|RangeError|create a s
  return message}
 /* unlocked Auto Text inside the stretches of timeline that were just transcribed */
 const atOld=covered=>autoClips().filter(c=>!c.locked&&covered.some(r=>c.start<r.end-.01&&c.start+c.dur>r.start+.01));
-async function transcribeAuto(){if(busy()||atJob)return;const source=atSources().find(s=>s[0]===AT.source);
+async function transcribeAuto(){if(busy()||atJob||!need('auto_text_whisper','Auto Text Whisper'))return;const source=atSources().find(s=>s[0]===AT.source);
  if(!source)return toast('Belum ada video di timeline. Unggah video dulu.');
  const ranges=atRanges(source[2]),lost=ranges.find(r=>!RT[r.mediaId]);if(lost)return toast('File "'+lost.name+'" hilang. Tekan Relink dulu.');
  if(atHeavy(AT.model)&&AT.bigOk!==AT.model)return toast('Centang dulu persetujuan untuk model besar.');
@@ -5697,7 +5697,7 @@ function aiEffects(chunks,style,level){const st=AI_STYLES[style],k=level==='ligh
  return result}
 
 /* ----- eksekusi ----- */
-async function runAI(){if(busy())return;if(aiBusy)return toast('AI Auto-Edit sedang bekerja');if(P.clips.some(c=>c.locked))return toast('Buka kunci semua klip dulu sebelum AI Auto-Edit');aiBusy=true;const btn=$('#bAI');btn.disabled=true;btn.textContent='Menganalisis clip…';pause();
+async function runAI(){if(busy()||!need('ai_auto_edit','AI Auto-Edit'))return;if(aiBusy)return toast('AI Auto-Edit sedang bekerja');if(P.clips.some(c=>c.locked))return toast('Buka kunci semua klip dulu sebelum AI Auto-Edit');aiBusy=true;const btn=$('#bAI');btn.disabled=true;btn.textContent='Menganalisis clip…';pause();
  const mine=P,key=JSON.stringify(P.clips),still=()=>{if(P!==mine||!$('#home').hidden||JSON.stringify(P.clips)!==key)throw new Error('proyek sudah ditutup atau diubah saat AI bekerja')};
  try{
   const style=$('#aiStyle').value,st=AI_STYLES[style],mood=$('#aiMood').value,level=$('#aiLevel').value,avg=Number($('#aiCut').value),src=$('#aiSrc').value,target=Number($('#aiTarget').value),log=[];
@@ -6432,6 +6432,8 @@ async function checkVideo(blob,seconds){if(!blob||blob.size<1024)return{ok:false
  finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}}
 
 async function startExport(skipCheck){if(busy()||preparing)return;
+ if(+S.xres>=1440&&!need('export_1440p_4k','Ekspor 1440p/2K & 4K'))return;
+ if(+S.xfps>=60&&!need('export_60fps','Ekspor 60 fps'))return;
  if(skipCheck!==true&&missingMedia().length)return ask('Ada Missing File',missingMedia().length+' file belum tersambung. Bagian itu akan kosong atau tanpa suara di hasil ekspor. Tetap ekspor?',()=>startExport(true));if(missingAssets().length)return ask('Aset belum diunduh',missingAssets().length+' stiker/font/transisi yang dipakai belum ada di perangkat ini. Unduh sekarang, lalu tekan Ekspor lagi.',downloadMissing);await ensureAssets();if(busy()||preparing)return;const total=exportDuration();if(!total)return toast('Timeline masih kosong. Impor media dulu.');
  if(!wcOn()&&(!window.MediaRecorder||!cv.captureStream))return noRec('Browser ini tidak menyediakan MediaRecorder atau canvas.captureStream.');
  pause();initAudio();if(!wcOn())return startRealtime(total);
@@ -6904,7 +6906,7 @@ function firebase(){if(fb)return Promise.resolve(fb);
 const accountFrom=u=>({mode:'email',uid:u.uid,email:u.email||'',name:u.displayName||u.email||'Akun CutPro',photo:u.photoURL||''});
 function setAccount(a){if(curId)return;const same=(!acct&&!a)||(acct&&a&&acct.uid===a.uid&&acct.email===a.email);if(same)return;
  acct=a;syncState='';if(a)store.set('cutpro.session',a);else store.del('cutpro.session');
- renderAccount();setView(homeView);if(!$('#modal').hidden&&$('#accountModal'))openAccount();chatAccountChanged()}
+ renderAccount();setView(homeView);if(!$('#modal').hidden&&$('#accountModal'))openAccount();entStart();chatAccountChanged()}
 const authErrorText=e=>{const code=e&&e.code||'';
  if(code==='auth/invalid-email')return 'Format email tidak valid.';
  if(code==='auth/user-not-found'||code==='auth/invalid-credential'||code==='auth/wrong-password')return 'Email atau kata sandi salah.';
@@ -6933,7 +6935,7 @@ function adoptGuest(){if(!acct)return;const guest=guestList();for(const g of gue
  store.set(K('projects'),[...guest.map(g=>({...g,synced:0})),...index().filter(x=>!guest.some(g=>g.id===x.id))]);
  for(const g of guest)store.del('cutpro.p.'+g.id);store.del('cutpro.projects');renderProjects();openAccount();toast(guest.length+' proyek dipindahkan ke akun ini');syncSoon()}
 function openAccount(){const ready=cloudReady();let h='<div id="accountModal"><h3>Akun CutPro</h3>';
- if(acct){h+=`<p><b>${esc(acct.name)}</b><br><span class="note">${esc(acct.email)}</span></p><p class="note" id="syncText">${esc(syncState||(navigator.onLine?'Belum disinkronkan':'Offline. Perubahan disimpan di HP dan dikirim saat online.'))}</p>
+ if(acct){h+=`<p><b>${esc(acct.name)}</b><br><span class="note">${esc(acct.email)}</span></p><p class="note" id="planText">${esc(entPlanLine())}</p><p class="note" id="syncText">${esc(syncState||(navigator.onLine?'Belum disinkronkan':'Offline. Perubahan disimpan di HP dan dikirim saat online.'))}</p>
    <div class="row"><button class="pri" id="aSync">Sinkronkan sekarang</button>${guestList().length?`<button id="aAdopt">Pindahkan ${guestList().length} proyek tamu</button>`:''}<button class="dng" id="aOut">Logout</button></div>`}
  else{h+='<p class="note">Kamu sedang dalam mode tamu. Semua fitur edit tetap jalan. Masuk atau daftar dengan email untuk menyinkronkan susunan edit ke HP lain; file video dan audio tidak diunggah.</p>';
    if(!ready)h+='<p class="note"><b>Firebase belum dikonfigurasi.</b> Isi CUTPRO_CONFIG di index.html.</p>';
@@ -6966,6 +6968,7 @@ function markSynced(id,v){store.set(K('projects'),index().map(x=>x.id===id?{...x
 function setSync(text){syncState=text;const e=$('#syncText');if(e)e.textContent=text}
 async function syncNow(manual){if(!acct||!cloudReady()){if(manual)toast('Sinkronisasi butuh login akun');return}
  if(!navigator.onLine){setSync('Offline. Akan disinkronkan saat online.');if(manual)toast('Sedang offline');return}
+ if(entBanned()){setSync('Akun diblokir admin. Sinkronisasi dimatikan.');return}
  if(syncing){if(manual)toast('Sinkronisasi masih berjalan');return}syncing=true;const me=acct,same=()=>{if(acct!==me)throw new Error('Akun berubah')};setSync('Menyinkronkan…');
  try{const remote=await pullAll();same();const dead=store.get(K('deleted'))||{};let up=0,down=0,clash=0,bad=0;
   const ids=new Set([...Object.keys(remote),...index().map(x=>x.id),...Object.keys(dead)]);
@@ -7049,7 +7052,7 @@ function chatTick(){if(!acct)return;chatPrune();chatCleanup()}
 setInterval(chatTick,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick()});
 /* sebelum chat pernah dibuka hanya 1 pesan terbaru yang dipantau (untuk badge), sesudahnya 50 */
-async function chatConnect(){if(!acct||!cloudReady()){chatStop();return chatStatus()}
+async function chatConnect(){if(!acct||!cloudReady()||!can('live_chat_global')){chatStop();return chatStatus()}
  const limit=chat.wantFull?CHAT_LIMIT:1,key=acct.uid+'|'+limit;if(chat.key===key)return chatStatus();
  if(!navigator.onLine){chatStatus();if(chat.open&&!chat.unsub)chatShowError('Kamu sedang offline. Chat tersambung otomatis saat internet kembali.');return}
  chatStop();const gen=chat.gen,me=acct.uid;chat.key=key;chat.synced=false;chatStatus();chatShowError('');
@@ -7096,7 +7099,7 @@ function chatAccountChanged(){const uidNow=acct?acct.uid:'';
   if(guestList().length){chatConnect();setTimeout(()=>toast('Berhasil login. Proyek tamu belum hilang: tekan "Pindahkan proyek tamu", lalu buka Live Chat.'),50)}
   else{if(!$('#modal').hidden&&$('#accountModal'))closeModal();openChat()}}
  else chatConnect()}
-function openChat(){chat.open=true;chat.wantFull=true;chat.returnAfterLogin=false;$('#projBtns').classList.remove('open');$('#chatPanel').hidden=false;
+function openChat(){if(acct&&!need('live_chat_global','Live Chat Global'))return;chat.open=true;chat.wantFull=true;chat.returnAfterLogin=false;$('#projBtns').classList.remove('open');$('#chatPanel').hidden=false;
  if((acct?acct.uid:'')!==chat.uid)return chatAccountChanged();
  chatView();if(acct){chatPrune();chatRender(true);chatMarkSeen();chatConnect();chatCleanup()}}
 function closeChat(){chat.open=false;$('#chatPanel').hidden=true}
@@ -7202,7 +7205,7 @@ function projRead(id){if(id==='current')return P;const [kind,pid]=id.split(':');
 function projChoices(){const out=[];if(curId&&$('#home').hidden&&P.clips.length)out.push({id:'current',name:curName+' (sedang dibuka)'});
  for(const x of index())if(x.id!==curId)out.push({id:'a:'+x.id,name:x.name});
  for(const x of guestList())out.push({id:'g:'+x.id,name:x.name+' (proyek tamu)'});return out}
-function projPick(to){if(!acct)return chatLocked();const me=acct.uid,list=projChoices();
+function projPick(to){if(!acct)return chatLocked();if(!need('send_project_chat','Kirim Project di Live Chat'))return;const me=acct.uid,list=projChoices();
  if(!list.length)return toast('Belum ada proyek berisi klip untuk dikirim');
  modal(`<div id="shareDlg"><h3>Kirim Project</h3><p class="note" id="shareTo"></p><div class="f"><label for="shareSel">Pilih proyek</label><select id="shareSel"></select></div><div id="shareInfo"></div><p class="note">Proyek terlihat dan bisa diimpor oleh <b>semua pengguna Live Chat</b> selama 3 jam. Teks di dalam proyek dan nama berkas media ikut terkirim.</p><div class="row" style="justify-content:flex-end"><button id="mNo">Batal</button><button class="pri" id="shareGo">Kirim</button></div></div>`);
  $('#shareTo').textContent=to?`Ditujukan untuk ${to.name}. Ini bukan pesan pribadi.`:'Ke Live Chat Global';
@@ -7217,7 +7220,7 @@ function projPick(to){if(!acct)return chatLocked();const me=acct.uid,list=projCh
   $('#shareGo').disabled=false};
  sel.onchange=show;show();$('#mNo').onclick=closeModal;
  $('#shareGo').onclick=()=>{if(!acct||acct.uid!==me)return closeModal();const p=projRead(sel.value),item=sel.options[sel.selectedIndex].textContent.replace(/ \((sedang dibuka|proyek tamu)\)$/,'');closeModal();projSend(p,item,to)}}
-async function projSend(project,name,to){if(!acct||!project||projSending)return;const me=acct.uid;
+async function projSend(project,name,to){if(!acct||!project||projSending||!need('send_project_chat','Kirim Project di Live Chat'))return;const me=acct.uid;
  if(!navigator.onLine)return chatNote('Kamu sedang offline. Proyek belum dikirim.');
  const wait=projSentAt+PROJ_COOLDOWN-Date.now();if(wait>0)return chatNote(`Tunggu ${Math.ceil(wait/1000)} detik sebelum mengirim proyek lagi.`);
  projSending=true;$('#chatShare').disabled=true;chatTab('chat');chatNote('Menyiapkan proyek…');
@@ -7289,6 +7292,61 @@ function migrateAccount(){if(!acct)return;
    for(const x of list){const d=store.get(K('p.'+x.id));if(d){store.set('cutpro.p.'+x.id,d);store.del(K('p.'+x.id))}}
    store.set('cutpro.projects',[...list,...guest.filter(g=>!list.some(x=>x.id===g.id))]);store.del(K('projects'));acct=null;store.del('cutpro.session')}
  else if(acct.refreshToken){delete acct.refreshToken;store.set('cutpro.session',acct)}}
+
+/* ---------- paket langganan & fitur (diatur lewat CutPro Admin Console) ---------- */
+/* Pengaturan yang belum ada dianggap "boleh", jadi tanpa data admin Studio berjalan seperti biasa.
+   Pembatasan di sisi aplikasi hanya pengatur tampilan/alur; yang dijaga server ada di firestore.rules. */
+const ENT_BEAT=2*60*1000,ENT_FKEY='cutpro.ent.features';
+const ent={uid:null,features:null,user:null,unsubF:null,unsubU:null,gen:0,lastBeat:0,guestAt:0,creating:false,warned:''};
+const entStore=(k,v)=>{try{store.set(k,v)}catch(e){console.info(e)}};
+function entUser(){return acct?(ent.uid===acct.uid&&ent.user)||store.get('cutpro.ent.u.'+acct.uid):null}
+function entPlan(){const u=entUser();if(!u||!['pro','vip'].includes(u.plan)||(u.expiresAt&&u.expiresAt<=Date.now()))return 'free';return u.plan}
+const entBanned=()=>!!(entUser()||{}).banned;
+function can(key){if(entBanned())return false;const f=ent.features||store.get(ENT_FKEY),r=f&&f[key];return !r||r[entPlan()]!==false}
+function need(key,label){if(can(key))return true;
+ toast(entBanned()?'Akun ini diblokir admin. Fitur "'+label+'" tidak tersedia.':'🔒 '+label+' tidak tersedia di paket '+entPlan().toUpperCase()+'. Hubungi admin untuk upgrade.');return false}
+function entPlanLine(){if(entBanned())return 'Akun ini diblokir oleh admin.';const p=entPlan(),u=entUser();
+ return 'Paket: '+p.toUpperCase()+(p!=='free'&&u.expiresAt?' · berlaku sampai '+new Date(u.expiresAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'')}
+/* dipanggil setiap data paket/fitur berubah: chat mengikuti izin tanpa perlu memuat ulang */
+function entApply(){const line=$('#planText');if(line)line.textContent=entPlanLine();
+ const state=(acct?acct.uid:'')+'|'+entBanned()+'|'+can('live_chat_global');if(state===ent.warned)return;const before=ent.warned.split('|');ent.warned=state;
+ if(!acct)return;
+ if(entBanned())toast('Akun ini diblokir oleh admin. Fitur online dan premium dinonaktifkan.');
+ if(!can('live_chat_global')){chatStop();if(chat.open)closeChat()}
+ else if(before[2]==='false')chatConnect()}
+function entSetFeatures(f){ent.features=f&&typeof f==='object'?f:{};entStore(ENT_FKEY,ent.features);entApply()}
+function entStop(){ent.gen++;for(const k of['unsubF','unsubU']){if(ent[k])ent[k]();ent[k]=null}ent.user=null;ent.creating=false;ent.lastBeat=0}
+async function entStart(){const uid=acct?acct.uid:'';if(!cloudReady())return;
+ if(uid!==ent.uid){entStop();ent.uid=uid;ent.guestAt=0;entApply()}
+ if(!navigator.onLine)return;
+ if(!uid){if(Date.now()-ent.guestAt<5*60*1000)return;ent.guestAt=Date.now();const gen=ent.gen;
+  try{const {fs,db}=await firebase(),d=await withTimeout(fs.getDoc(fs.doc(db,'app_config','features')));if(gen===ent.gen)entSetFeatures(d.exists()?d.data().features:null)}
+  catch(e){console.info('Fitur paket belum bisa dibaca:',e&&(e.code||e.message)||e)}return}
+ if(ent.unsubU)return;const gen=++ent.gen;
+ try{const {fs,db,auth}=await chatSdk();if(gen!==ent.gen||ent.unsubU)return;if(!auth.currentUser||auth.currentUser.uid!==uid)return;
+  const failed=(what,e)=>{if(gen!==ent.gen)return;console.info(what,e&&(e.code||e.message)||e);ent[what]=null};
+  ent.unsubF=fs.onSnapshot(fs.doc(db,'app_config','features'),d=>{if(gen!==ent.gen||(d.metadata.fromCache&&!d.exists()))return;entSetFeatures(d.exists()?d.data().features:null)},e=>failed('unsubF',e));
+  ent.unsubU=fs.onSnapshot(fs.doc(db,'user_directory',uid),d=>{if(gen!==ent.gen)return;
+    if(!d.exists()){if(!d.metadata.fromCache)entRegister();return}
+    const x=d.data(),end=x.expiresAt&&x.expiresAt.toMillis?x.expiresAt.toMillis():0;
+    ent.user={plan:String(x.plan||'free'),expiresAt:end,banned:!!x.banned};entStore('cutpro.ent.u.'+uid,ent.user);entApply();entBeat()},e=>failed('unsubU',e))}
+ catch(e){console.info('Data paket belum bisa dimuat:',e&&e.message||e)}}
+const entProfile=user=>({name:String(acct.name||'Akun CutPro').slice(0,80),email:user.email||''});
+async function entRegister(){if(!acct||ent.creating)return;ent.creating=true;const uid=acct.uid;
+ try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==uid)return;ent.lastBeat=Date.now();
+  await fs.setDoc(fs.doc(db,'user_directory',uid),{uid,...entProfile(auth.currentUser),createdAt:fs.serverTimestamp(),lastSeen:fs.serverTimestamp(),plan:'free',expiresAt:null,banned:false})}
+ catch(e){console.info('Pendaftaran direktori gagal:',e&&(e.code||e.message)||e)}
+ finally{ent.creating=false}}
+/* detak "sedang online": hanya saat login, tab terlihat, dan paling cepat tiap 2 menit */
+async function entBeat(){if(!acct||ent.uid!==acct.uid||!ent.unsubU||document.hidden||!navigator.onLine||Date.now()-ent.lastBeat<ENT_BEAT-5000)return;
+ ent.lastBeat=Date.now();const uid=acct.uid;
+ try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==uid)return;
+  await fs.updateDoc(fs.doc(db,'user_directory',uid),{lastSeen:fs.serverTimestamp(),...entProfile(auth.currentUser)})}
+ catch(e){console.info('Detak online gagal:',e&&(e.code||e.message)||e)}}
+function entTick(){if((acct?acct.uid:'')!==ent.uid||(acct&&!ent.unsubU)||!acct)entStart();entApply();entBeat()}
+setInterval(entTick,30000);setTimeout(entStart,900);
+addEventListener('online',()=>{ent.guestAt=0;entStart()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)entTick()});
 
 /* ---------- volume mixer ---------- */
 const MIX=[['V1','Volume video'],['A1','Audio / voiceover'],['A2','Backsound'],['FX','Sound effect']];
