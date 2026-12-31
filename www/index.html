@@ -244,6 +244,24 @@ progress{width:100%;accent-color:var(--acc);height:12px}
 .chatHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
 .chatHead b{display:block}
 #chatStatus{font-size:11px;opacity:.7}
+.chatHead{position:relative}
+.chatSub{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#chatOnline{display:inline-flex;align-items:center;gap:5px;min-height:24px;min-width:0;padding:1px 8px;border-radius:12px;font-size:11px;background:transparent;border:1px solid var(--line)}
+#chatOnline::before{content:"";width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 6px 1px #34d399}
+#chatOnlineList{position:absolute;top:calc(100% - 4px);left:12px;z-index:5;width:min(240px,calc(100% - 24px));max-height:240px;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px #0009;font-size:12px}
+#chatOnlineList ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+#chatOnlineList li{overflow-wrap:anywhere}
+#chatTyping{display:flex;align-items:flex-end;gap:8px;padding:2px 12px 8px;opacity:0;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease}
+#chatTyping.show{opacity:1;transform:none}
+#chatTyping .av{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:10px;color:#fff}
+.typeBub{display:flex;align-items:center;gap:4px;height:30px;padding:0 12px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px 16px 16px 5px}
+.typeBub i{width:6px;height:6px;border-radius:50%;background:var(--mut);animation:typeWave 1.25s ease-in-out infinite}
+.typeBub i:nth-child(2){animation-delay:.16s}
+.typeBub i:nth-child(3){animation-delay:.32s}
+@keyframes typeWave{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1;background:var(--acc)}}
+#chatTypingText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--mut);padding-bottom:7px}
+#chatOnline[hidden],#chatOnlineList[hidden],#chatTyping[hidden],#chatRoom.onContacts #chatTyping{display:none}
+@media (prefers-reduced-motion:reduce){#chatTyping{transition:none;transform:none}.typeBub i{animation:none;opacity:.8}}
 #chatTtl{margin:0;padding:5px 12px;font-size:11px;text-align:center;border-bottom:1px solid var(--line);opacity:.8}
 #chatLock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #chatRoom{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -622,7 +640,7 @@ input.lkOff,select.lkOff,textarea.lkOff,button.lkOff,.chips.lkOff,label.lkOff{op
  <div class="row xFoot"><button id="xCancel">Batal</button><button class="pri" id="xStart">⤓ Mulai Ekspor</button></div>
 </div></div>
 <aside id="chatPanel" hidden role="dialog" aria-label="Live Chat Global">
- <div class="chatHead"><div><b>Live Chat Global</b><span id="chatStatus"></span></div><button id="chatClose" aria-label="Tutup chat">✕</button></div>
+ <div class="chatHead"><div><b>Live Chat Global</b><div class="chatSub"><span id="chatStatus"></span><button type="button" id="chatOnline" aria-expanded="false" aria-controls="chatOnlineList" hidden></button></div></div><button id="chatClose" aria-label="Tutup chat">✕</button><div id="chatOnlineList" hidden><b>Sedang online</b><ul></ul></div></div>
  <p id="chatTtl">🕒 Pesan otomatis terhapus setelah <b>3 jam</b>.</p>
  <div id="chatLock" hidden><p id="chatLockText">Login terlebih dahulu untuk bergabung di Live Chat Global</p><button class="pri" id="chatLogin">Login Sekarang</button></div>
  <div id="chatRoom" hidden>
@@ -630,6 +648,7 @@ input.lkOff,select.lkOff,textarea.lkOff,button.lkOff,.chips.lkOff,label.lkOff{op
   <div class="chatTabs" role="tablist"><button type="button" role="tab" data-ctab="chat" class="on">Obrolan</button><button type="button" role="tab" data-ctab="contacts">Kontak<span id="ctCount"></span></button></div>
   <div id="ctList"></div>
   <div id="chatListWrap"><div id="chatList" role="log" aria-live="polite"></div><button id="chatDown" hidden>↓ Pesan baru</button></div>
+  <div id="chatTyping" role="status" hidden><span class="av"></span><span class="typeBub" aria-hidden="true"><i></i><i></i><i></i></span><span id="chatTypingText"></span></div>
   <div id="chatMe"><span>Tampil sebagai <b id="chatName"></b></span><button id="chatRename">Ubah nama</button></div>
   <form id="chatNameForm" hidden><input type="text" id="chatNameInput" maxlength="24" placeholder="Nama di chat" autocomplete="off" aria-label="Nama di chat"><button class="pri">Simpan</button></form>
   <p id="chatNote" hidden></p>
@@ -6928,7 +6947,7 @@ async function submitEmailAuth(mode){if(signingIn)return toast('Proses sedang be
   setAccount(accountFrom(cred.user));toast(mode==='register'?'Akun berhasil dibuat':'Berhasil masuk');syncNow()}
  catch(e){const txt=authErrorText(e);if(msgEl)msgEl.textContent='Gagal: '+txt;toast('Gagal: '+txt)}
  finally{signingIn=false}}
-async function logout(){store.set('cutpro.signedOut',1);try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
+async function logout(){store.set('cutpro.signedOut',1);await presLeave();try{if(cloudReady()&&navigator.onLine){const {au,auth}=await firebase();await au.signOut(auth)}else if(fb)await fb.au.signOut(fb.auth)}catch(e){console.warn(e)}
  setAccount(null);toast('Keluar. Mode tamu aktif.')}
 const guestList=()=>{const l=store.get('cutpro.projects');return Array.isArray(l)?l:[]};
 function adoptGuest(){if(!acct)return;const guest=guestList();for(const g of guest){const d=store.get('cutpro.p.'+g.id);if(d)store.set(K('p.'+g.id),d)}
@@ -7051,6 +7070,87 @@ async function chatCleanup(){if(chat.cleaning||!chat.open||!chat.unsub||!acct||c
 function chatTick(){if(!acct)return;chatPrune();chatCleanup()}
 setInterval(chatTick,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick()});
+/* ----- status online & "sedang mengetik" -----
+   Satu dokumen per akun di chat_presence/{uid}: {uid,name,lastSeen,typingAt}. Tanpa email. */
+const PRES_PATH='chat_presence',PRES_BEAT=60000,PRES_BEAT_IDLE=120000,PRES_WINDOW=180000,PRES_MAX=60;
+const TYPE_EVERY=2000,TYPE_IDLE=3000,TYPE_SHOW=3600,PRES_BACKOFF=5*60*1000;
+const pres={uid:'',written:false,beat:0,name:'',unsub:null,gen:0,starting:false,synced:false,skew:null,users:new Map(),typing:new Map(),isTyping:false,lastType:0,idle:0,timer:0,hide:0,blocked:0};
+const presAllowed=()=>!!acct&&cloudReady()&&can('live_chat_global');
+const presCan=()=>presAllowed()&&acct.uid===pres.uid&&navigator.onLine&&Date.now()>=pres.blocked;
+const presNow=()=>Date.now()+(pres.skew==null?chat.skew:pres.skew);
+function presStop(){pres.gen++;if(pres.unsub)pres.unsub();pres.unsub=null;pres.starting=false;pres.synced=false;pres.users.clear();pres.typing.clear()}
+function presReset(uid){presStop();clearTimeout(pres.idle);Object.assign(pres,{uid,written:false,beat:0,name:'',skew:null,isTyping:false,lastType:0,blocked:0})}
+/* ditolak server (rules belum dipublikasikan, sesi di-kick, diblokir): diam dulu, chat tetap berjalan */
+function presFail(e){console.info('Status online tertunda:',e&&(e.code||e.message)||e);
+ if(e&&e.code==='permission-denied'){pres.blocked=Date.now()+PRES_BACKOFF;pres.written=false;presStop();presRender()}}
+async function presWrite(typing){if(!presCan())return;const me=acct.uid,name=chatName();pres.beat=Date.now();pres.name=name;pres.written=true;
+ try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==me)return;
+  await fs.setDoc(fs.doc(db,PRES_PATH,me),{uid:me,name,lastSeen:fs.serverTimestamp(),typingAt:typing?fs.serverTimestamp():null})}
+ catch(e){if(pres.uid===me)presFail(e)}}
+async function presDelete(){const me=pres.uid;if(!me||!pres.written||!navigator.onLine)return;pres.written=false;pres.beat=0;pres.isTyping=false;clearTimeout(pres.idle);
+ try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==me)return;await fs.deleteDoc(fs.doc(db,PRES_PATH,me))}
+ catch(e){console.info('Status online belum terhapus:',e&&(e.code||e.message)||e)}}
+/* dipanggil sebelum logout, selagi token masih berlaku */
+async function presLeave(){pres.blocked=Infinity;presStop();presRender();await Promise.race([presDelete(),new Promise(r=>setTimeout(r,2500))])}
+function presStopTyping(){clearTimeout(pres.idle);if(!pres.isTyping)return;pres.isTyping=false;presWrite(false)}
+function presInput(){if(!$('#chatInput').value.trim())return presStopTyping();if(!presCan())return;
+ clearTimeout(pres.idle);pres.idle=setTimeout(presStopTyping,TYPE_IDLE);
+ if(!pres.isTyping||Date.now()-pres.lastType>=TYPE_EVERY){pres.isTyping=true;pres.lastType=Date.now();presWrite(true)}}
+async function presListen(){if(pres.unsub||pres.starting)return;pres.starting=true;const gen=pres.gen,me=pres.uid;
+ try{const {fs,db,auth}=await chatSdk();if(gen!==pres.gen)return;
+  if(!auth.currentUser||auth.currentUser.uid!==me){pres.starting=false;return}
+  const q=fs.query(fs.collection(db,PRES_PATH),fs.orderBy('lastSeen','desc'),fs.limit(PRES_MAX));
+  pres.unsub=fs.onSnapshot(q,{includeMetadataChanges:true},snap=>{if(gen!==pres.gen)return;
+    const cached=snap.metadata.fromCache,live=!cached&&pres.synced,users=new Map();
+    snap.forEach(d=>{const f=d.data({serverTimestamps:'estimate'}),ms=t=>t&&t.toMillis?t.toMillis():0,id=d.id,old=pres.users.get(id);
+     const u={name:chatClean(f.name,24)||'Anonim',last:ms(f.lastSeen),typ:ms(f.typingAt)};users.set(id,u);
+     /* jam server dipelajari hanya dari detak milik sendiri yang baru dikonfirmasi server */
+     if(id===me&&!cached&&!d.metadata.hasPendingWrites&&old&&old.last!==u.last)pres.skew=u.last-Date.now();
+     /* masa tampil "mengetik" dihitung dari saat perubahan diterima, tidak bergantung jam HP pengirim */
+     if(id===me)return;
+     if(!u.typ)pres.typing.delete(id);else if(live&&(!old||old.typ!==u.typ))pres.typing.set(id,Date.now()+TYPE_SHOW)});
+    for(const id of pres.typing.keys())if(!users.has(id))pres.typing.delete(id);
+    pres.users=users;pres.synced=!cached;presRender()},
+   e=>{if(gen!==pres.gen)return;pres.unsub=null;pres.starting=false;pres.blocked=Date.now()+PRES_BACKOFF;presFail(e)})}
+ catch(e){pres.starting=false;pres.blocked=Date.now()+30000;presFail(e)}}
+function presOnline(){const now=presNow();return[...pres.users].filter(([id,u])=>id===pres.uid||now-u.last<PRES_WINDOW)
+ .sort((a,b)=>(b[0]===pres.uid)-(a[0]===pres.uid)||a[1].name.localeCompare(b[1].name,'id'))}
+function presRenderOnline(list){const btnEl=$('#chatOnline'),pop=$('#chatOnlineList'),show=chat.open&&pres.synced&&list.length>0;
+ btnEl.hidden=!show;if(!show){pop.hidden=true;btnEl.setAttribute('aria-expanded','false');return}
+ const total=(list.length>=PRES_MAX?PRES_MAX+'+':list.length)+' online',names=list.map(([id,u])=>u.name+(id===pres.uid?' (kamu)':''));
+ if(btnEl.textContent!==total)btnEl.textContent=total;btnEl.title=names.join(', ');btnEl.setAttribute('aria-label',total+', lihat daftar nama');
+ const sig=names.join('\n');if(pop.dataset.sig===sig)return;pop.dataset.sig=sig;
+ pop.querySelector('ul').replaceChildren(...names.map(n=>{const li=document.createElement('li');li.textContent=n;return li}))}
+function presRenderTyping(){const box=$('#chatTyping'),list=$('#chatList'),now=Date.now();clearTimeout(pres.timer);
+ for(const [id,until] of pres.typing)if(until<=now)pres.typing.delete(id);
+ const ids=chat.open?[...pres.typing.keys()].filter(id=>pres.users.has(id)):[];
+ if(pres.typing.size)pres.timer=setTimeout(presRenderTyping,Math.min(...pres.typing.values())-now+20);
+ const bottom=()=>list.scrollHeight-list.scrollTop-list.clientHeight<60;
+ if(!ids.length){if(box.hidden||!box.classList.contains('show'))return;box.classList.remove('show');
+  pres.hide=setTimeout(()=>{const stick=bottom();box.hidden=true;if(stick)list.scrollTop=list.scrollHeight},220);return}
+ clearTimeout(pres.hide);
+ const name=pres.users.get(ids[0]).name,label=ids.length>1?ids.length+' orang sedang mengetik...':name+' sedang mengetik...';
+ const av=box.querySelector('.av'),initials=chatInitials(name);if(av.textContent!==initials)av.textContent=initials;av.style.background=chatColor(ids[0]);
+ if($('#chatTypingText').textContent!==label)$('#chatTypingText').textContent=label;
+ const stick=bottom();if(box.hidden){box.hidden=false;void box.offsetWidth;if(stick)list.scrollTop=list.scrollHeight}box.classList.add('show')}
+function presRender(){presRenderOnline(presOnline());presRenderTyping()}
+/* detak + langganan: daftar hanya dibaca saat panel chat terbuka */
+function presTick(){const uid=acct?acct.uid:'';if(uid!==pres.uid)presReset(uid);
+ if(uid&&pres.written&&!presAllowed())presDelete();
+ const ok=presCan()&&!document.hidden;
+ if(ok){if(Date.now()-pres.beat>=(chat.open?PRES_BEAT:PRES_BEAT_IDLE)-500||(pres.written&&pres.name!==chatName()))presWrite(pres.isTyping)}
+ if(ok&&chat.open)presListen();else if(pres.unsub||pres.starting||pres.users.size)presStop();
+ presRender()}
+setInterval(presTick,1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)presStopTyping();presTick()});
+addEventListener('pagehide',()=>{presDelete()});
+addEventListener('offline',()=>{presStop();presRender()});
+function presPopup(open){$('#chatOnlineList').hidden=!open;$('#chatOnline').setAttribute('aria-expanded',String(open))}
+on('#chatOnline',()=>presPopup($('#chatOnlineList').hidden));
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#chatOnline,#chatOnlineList'))presPopup(false)});
+$('#chatInput').addEventListener('input',presInput);
+$('#chatInput').addEventListener('blur',presStopTyping);
+
 /* sebelum chat pernah dibuka hanya 1 pesan terbaru yang dipantau (untuk badge), sesudahnya 50 */
 async function chatConnect(){if(!acct||!cloudReady()||!can('live_chat_global')){chatStop();return chatStatus()}
  const limit=chat.wantFull?CHAT_LIMIT:1,key=acct.uid+'|'+limit;if(chat.key===key)return chatStatus();
@@ -7098,11 +7198,12 @@ function chatAccountChanged(){const uidNow=acct?acct.uid:'';
   /* proyek tamu disimpan terpisah: biarkan dialog akun terbuka supaya tombol pindahkan terlihat */
   if(guestList().length){chatConnect();setTimeout(()=>toast('Berhasil login. Proyek tamu belum hilang: tekan "Pindahkan proyek tamu", lalu buka Live Chat.'),50)}
   else{if(!$('#modal').hidden&&$('#accountModal'))closeModal();openChat()}}
- else chatConnect()}
+ else chatConnect();
+ setTimeout(presTick,0)}
 function openChat(){if(acct&&!need('live_chat_global','Live Chat Global'))return;chat.open=true;chat.wantFull=true;chat.returnAfterLogin=false;$('#projBtns').classList.remove('open');$('#chatPanel').hidden=false;
  if((acct?acct.uid:'')!==chat.uid)return chatAccountChanged();
- chatView();if(acct){chatPrune();chatRender(true);chatMarkSeen();chatConnect();chatCleanup()}}
-function closeChat(){chat.open=false;$('#chatPanel').hidden=true}
+ chatView();if(acct){chatPrune();chatRender(true);chatMarkSeen();chatConnect();chatCleanup();presTick()}}
+function closeChat(){presStopTyping();chat.open=false;$('#chatPanel').hidden=true;presPopup(false);presTick()}
 async function chatSubmit(){const input=$('#chatInput'),text=chatClean(input.value,CHAT_MAX);if(!text||chat.sending)return;
  if(!acct)return chatLocked();
  if(!navigator.onLine)return chatNote('Kamu sedang offline. Pesan belum dikirim.');
@@ -7110,7 +7211,7 @@ async function chatSubmit(){const input=$('#chatInput'),text=chatClean(input.val
  chat.sending=true;const me=acct.uid;
  const restore=()=>{if(acct&&acct.uid===me&&!input.value){input.value=text;$('#chatCount').textContent=text.length+'/'+CHAT_MAX}};
  try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==me)return chatLocked('Sesi login berakhir. Login ulang untuk memakai Live Chat.');
-  chat.lastSent=Date.now();input.value='';$('#chatCount').textContent='0/'+CHAT_MAX;chatNote('');
+  chat.lastSent=Date.now();input.value='';presStopTyping();$('#chatCount').textContent='0/'+CHAT_MAX;chatNote('');
   const slow=setTimeout(()=>chatNote('Koneksi lambat. Pesan akan terkirim otomatis saat tersambung.'),10000);
   fs.addDoc(fs.collection(db,CHAT_PATH),{uid:me,name:chatName(),text,ts:fs.serverTimestamp()})
    .then(()=>{clearTimeout(slow);chatNote('')},e=>{clearTimeout(slow);console.warn(e);restore();chatNote('Pesan gagal dikirim. '+chatErrorText(e))})}
@@ -7126,7 +7227,7 @@ on('#chatRetry',()=>{chatShowError('');chatStop();chatConnect()});
 on('#chatDown',()=>{const box=$('#chatList');box.scrollTop=box.scrollHeight;$('#chatDown').hidden=true});
 on('#chatRename',()=>{$('#chatNameInput').value=chatName();$('#chatNameForm').hidden=false;$('#chatMe').hidden=true;$('#chatNameInput').focus()});
 $('#chatNameForm').onsubmit=e=>{e.preventDefault();if(!acct)return;const name=chatClean($('#chatNameInput').value,24);if(name)store.set('cutpro.chatname.'+acct.uid,name);else store.del('cutpro.chatname.'+acct.uid);
- $('#chatNameForm').hidden=true;$('#chatMe').hidden=false;$('#chatName').textContent=chatName()};
+ $('#chatNameForm').hidden=true;$('#chatMe').hidden=false;$('#chatName').textContent=chatName();presTick()};
 $('#chatForm').onsubmit=e=>{e.preventDefault();chatSubmit()};
 $('#chatInput').oninput=e=>{$('#chatCount').textContent=e.target.value.length+'/'+CHAT_MAX};
 /* ketikan di chat tidak boleh memicu pintasan editor (spasi = play, S = split) */
