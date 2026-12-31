@@ -326,6 +326,17 @@ service cloud.firestore {
         && request.resource.data.features is map;
     }
 
+    // Info rilis terbaru: boleh dibaca siapa saja (tamu juga harus bisa mengecek versi), hanya admin yang menulis.
+    match /app_config/release {
+      function rel() { return request.resource.data; }
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && rel().keys().hasOnly(['version', 'minVersion', 'forceUpdate', 'changelog', 'downloadUrl', 'updatedAt', 'updatedBy'])
+        && str(rel().version, 40)
+        && rel().version.matches('[0-9]+([.][0-9]+){0,3}')
+        && rel().get('forceUpdate', false) is bool;
+    }
+
     // Direktori akun: pengguna hanya boleh mengubah nama, email, dan lastSeen miliknya.
     match /user_directory/{uid} {
       allow get: if owner(uid) || isAdmin();
@@ -388,6 +399,25 @@ service cloud.firestore {
         && request.resource.data.uid == contactId
         && str(request.resource.data.name, 24)
         && request.resource.data.savedAt is int;
+    }
+
+    // ---------- status online & "sedang mengetik" di live chat ----------
+    // Hanya nama tampilan dan waktu. Email tidak pernah disimpan di sini.
+    match /chat_presence/{uid} {
+      function p() { return request.resource.data; }
+      function mayChat() { return signedIn() && notBanned() && sessionOk() && allowed('live_chat_global'); }
+
+      allow get: if mayChat();
+      allow list: if mayChat() && request.query.limit <= 60;
+      allow create, update: if owner(uid) && mayChat()
+        && p().keys().hasOnly(['uid', 'name', 'lastSeen', 'typingAt'])
+        && p().keys().hasAll(['uid', 'name', 'lastSeen', 'typingAt'])
+        && p().uid == uid
+        && str(p().name, 24)
+        && p().lastSeen == request.time
+        && (p().typingAt == null || p().typingAt == request.time);
+      // Pemilik (logout, diblokir) atau admin (saat blokir/kick) menghapus status.
+      allow delete: if owner(uid) || (isAdmin() && !isAbs(uid));
     }
 
     // ---------- live chat global ----------
@@ -544,6 +574,8 @@ const who=uid=>{const u=users.get(uid);return u?u.email||u.name:uid};
 function guard(uid){if(!absReady){toast('Daftar Admin Absolut belum termuat. Coba lagi.');return false}
  if(isProtectedAbsolute(uid)){toast(LOCKED_MSG);return false}return true}
 const badge=uid=>isPrimaryAbs(uid)?el('span',{class:'tag abs'},'ABSOLUT UTAMA'):isAbs(uid)?el('span',{class:'tag abs'},'ADMIN ABSOLUT'):isAdm(uid)?el('span',{class:'tag adm'},'ADMIN'):null;
+/* hapus status online chat; gagal (rules lama) diabaikan, statusnya toh kedaluwarsa sendiri */
+const dropPresence=uid=>fb.fs.deleteDoc(fb.fs.doc(fb.db,'chat_presence',uid)).catch(e=>console.info(e));
 const stampBy=()=>({updatedAt:fb.fs.serverTimestamp(),updatedBy:me.uid});
 /* daftar di config/ dan cermin di dokumen akun ditulis dalam satu batch: keduanya berhasil atau keduanya batal */
 async function commitBatch(build,done){const {fs,db}=fb,batch=fs.writeBatch(db);
@@ -574,7 +606,7 @@ function releaseAbsolute(uid){if(!guard(uid)||!isAbs(uid))return;
 function kickUser(uid){if(uid===me.uid)return toast('Gunakan tombol Keluar untuk akunmu sendiri.');if(!guard(uid))return;if(isAbs(uid))return toast(NO_BAN_MSG);
  confirmBox('Kick / keluarkan sesi','Keluarkan semua sesi login '+who(uid)+'? Akun tidak diblokir dan bisa login lagi.',()=>{if(!guard(uid))return;
   if(isAbs(uid))return toast(NO_BAN_MSG);
-  commitBatch((b,fs,db)=>mirror(b,fs,db,uid,{forceLogout:fs.serverTimestamp()}),'Sesi akun dikeluarkan')})}
+  commitBatch((b,fs,db)=>mirror(b,fs,db,uid,{forceLogout:fs.serverTimestamp()}),'Sesi akun dikeluarkan').then(()=>dropPresence(uid))})}
 
 /* jika status absolut ada di daftar tetapi belum tercermin di dokumen akun sendiri, lengkapi */
 let repaired='',repairTimer=0;
@@ -626,7 +658,7 @@ async function saveUser(uid,v){const {fs,db}=fb,u=users.get(uid);if(!u)return;
  if(!!v.banned!==u.banned){if(uid===me.uid)return renderUsers();if(v.banned&&isAbs(uid)){renderUsers();return toast(NO_BAN_MSG)}patch.banned=!!v.banned}
  if(!Object.keys(patch).length)return toast('Tidak ada perubahan');
  try{const job=fs.updateDoc(fs.doc(db,'user_directory',uid),{...patch,...stampBy()});
-  await withTimeout(job);toast('Perubahan tersimpan')}
+  await withTimeout(job);toast('Perubahan tersimpan');if(patch.banned)dropPresence(uid)}
  catch(e){console.warn(e);toast('Gagal menyimpan: '+errText(e));renderUsers()}}
 
 function dialog(title,...kids){$('#dlgBox').replaceChildren(el('h2',{},title),...kids.flat().filter(c=>c!=null&&c!==false));$('#dlg').hidden=false}
