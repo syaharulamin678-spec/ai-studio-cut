@@ -7297,16 +7297,17 @@ function migrateAccount(){if(!acct)return;
 /* Pengaturan yang belum ada dianggap "boleh", jadi tanpa data admin Studio berjalan seperti biasa.
    Pembatasan di sisi aplikasi hanya pengatur tampilan/alur; yang dijaga server ada di firestore.rules. */
 const ENT_BEAT=2*60*1000,ENT_FKEY='cutpro.ent.features';
-const ent={uid:null,features:null,user:null,unsubF:null,unsubU:null,gen:0,lastBeat:0,guestAt:0,creating:false,warned:''};
+const ent={uid:null,features:null,user:null,unsubF:null,unsubU:null,gen:0,lastBeat:0,guestAt:0,creating:false,kicking:false,warned:''};
 const entStore=(k,v)=>{try{store.set(k,v)}catch(e){console.info(e)}};
 function entUser(){return acct?(ent.uid===acct.uid&&ent.user)||store.get('cutpro.ent.u.'+acct.uid):null}
 function entPlan(){const u=entUser();if(!u||!['pro','vip'].includes(u.plan)||(u.expiresAt&&u.expiresAt<=Date.now()))return 'free';return u.plan}
-const entBanned=()=>!!(entUser()||{}).banned;
+/* Admin Absolut tidak bisa diblokir atau di-kick (rules memberlakukan hal yang sama) */
+const entBanned=()=>{const u=entUser();return !!u&&!!u.banned&&!u.absolute};
 function can(key){if(entBanned())return false;const f=ent.features||store.get(ENT_FKEY),r=f&&f[key];return !r||r[entPlan()]!==false}
 function need(key,label){if(can(key))return true;
  toast(entBanned()?'Akun ini diblokir admin. Fitur "'+label+'" tidak tersedia.':'🔒 '+label+' tidak tersedia di paket '+entPlan().toUpperCase()+'. Hubungi admin untuk upgrade.');return false}
-function entPlanLine(){if(entBanned())return 'Akun ini diblokir oleh admin.';const p=entPlan(),u=entUser();
- return 'Paket: '+p.toUpperCase()+(p!=='free'&&u.expiresAt?' · berlaku sampai '+new Date(u.expiresAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'')}
+function entPlanLine(){if(entBanned())return 'Akun ini diblokir oleh admin.';const p=entPlan(),u=entUser(),role=u&&u.absolute?'ADMIN ABSOLUT · ':u&&u.role==='admin'?'Admin · ':'';
+ return role+'Paket: '+p.toUpperCase()+(p!=='free'&&u.expiresAt?' · berlaku sampai '+new Date(u.expiresAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'')}
 /* dipanggil setiap data paket/fitur berubah: chat mengikuti izin tanpa perlu memuat ulang */
 function entApply(){const line=$('#planText');if(line)line.textContent=entPlanLine();
  const state=(acct?acct.uid:'')+'|'+entBanned()+'|'+can('live_chat_global');if(state===ent.warned)return;const before=ent.warned.split('|');ent.warned=state;
@@ -7329,8 +7330,20 @@ async function entStart(){const uid=acct?acct.uid:'';if(!cloudReady())return;
   ent.unsubU=fs.onSnapshot(fs.doc(db,'user_directory',uid),d=>{if(gen!==ent.gen)return;
     if(!d.exists()){if(!d.metadata.fromCache)entRegister();return}
     const x=d.data(),end=x.expiresAt&&x.expiresAt.toMillis?x.expiresAt.toMillis():0;
-    ent.user={plan:String(x.plan||'free'),expiresAt:end,banned:!!x.banned};entStore('cutpro.ent.u.'+uid,ent.user);entApply();entBeat()},e=>failed('unsubU',e))}
+    const out=x.forceLogout&&x.forceLogout.toMillis?x.forceLogout.toMillis():0;
+    ent.user={plan:String(x.plan||'free'),expiresAt:end,banned:!!x.banned,absolute:x.isAbsoluteAdmin===true,role:x.role==='admin'?'admin':'user',forceLogout:out};
+    entStore('cutpro.ent.u.'+uid,ent.user);entApply();entKick();entBeat()},e=>failed('unsubU',e))}
  catch(e){console.info('Data paket belum bisa dimuat:',e&&e.message||e)}}
+/* Kick dari admin: berlaku untuk sesi yang login SEBELUM waktu kick. Dibandingkan dengan auth_time
+   di token Firebase (bukan jam HP), sama persis dengan pemeriksaan di firestore.rules. */
+async function entKick(){const u=ent.user;if(!acct||ent.uid!==acct.uid||!u||u.absolute||!u.forceLogout||ent.kicking)return;ent.kicking=true;const uid=acct.uid;
+ try{const {auth}=await chatSdk(),cu=auth.currentUser;if(!cu||cu.uid!==uid)return;
+  const claims=(await cu.getIdTokenResult()).claims;if((Number(claims.auth_time)+1)*1000>u.forceLogout)return;
+  if(!acct||acct.uid!==uid)return;
+  if(curId){goHome();/* proyek disimpan dulu; saat ekspor berjalan ditunda */if(curId)return}
+  closeChat();closeModal();await logout();toast('Sesimu dikeluarkan oleh admin. Silakan login ulang.')}
+ catch(e){console.info('Pemeriksaan sesi tertunda:',e&&(e.code||e.message)||e)}
+ finally{ent.kicking=false}}
 const entProfile=user=>({name:String(acct.name||'Akun CutPro').slice(0,80),email:user.email||''});
 async function entRegister(){if(!acct||ent.creating)return;ent.creating=true;const uid=acct.uid;
  try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==uid)return;ent.lastBeat=Date.now();
@@ -7343,7 +7356,7 @@ async function entBeat(){if(!acct||ent.uid!==acct.uid||!ent.unsubU||document.hid
  try{const {fs,db,auth}=await chatSdk();if(!auth.currentUser||auth.currentUser.uid!==uid)return;
   await fs.updateDoc(fs.doc(db,'user_directory',uid),{lastSeen:fs.serverTimestamp(),...entProfile(auth.currentUser)})}
  catch(e){console.info('Detak online gagal:',e&&(e.code||e.message)||e)}}
-function entTick(){if((acct?acct.uid:'')!==ent.uid||(acct&&!ent.unsubU)||!acct)entStart();entApply();entBeat()}
+function entTick(){if((acct?acct.uid:'')!==ent.uid||(acct&&!ent.unsubU)||!acct)entStart();entApply();entKick();entBeat()}
 setInterval(entTick,30000);setTimeout(entStart,900);
 addEventListener('online',()=>{ent.guestAt=0;entStart()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)entTick()});
