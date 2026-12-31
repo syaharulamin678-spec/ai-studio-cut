@@ -56,6 +56,10 @@ main{max-width:1180px;margin:0 auto;padding:16px}
 .bar b{text-align:right}
 .tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;white-space:nowrap}
 .tag.free{color:var(--mut)}.tag.pro{color:var(--acc)}.tag.vip{color:var(--gold)}.tag.ban{color:var(--red)}.tag.exp{color:var(--vio)}
+.tag.adm{color:var(--vio)}.tag.abs{background:var(--gold);border-color:var(--gold);color:#241800}
+.shield{color:var(--gold);font-size:12.5px;align-self:center;white-space:nowrap}
+.sect{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.line.wrap{flex-wrap:wrap}.line.wrap>span:nth-child(2){flex:1 1 140px}
 .dot{width:9px;height:9px;border-radius:50%;background:#4a5161;display:inline-block;flex:none}
 .dot.on{background:var(--ok)}
 .line{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-width:0}
@@ -154,7 +158,7 @@ main{max-width:1180px;margin:0 auto;padding:16px}
    <div class="filters">
     <input type="search" id="q" placeholder="Cari nama, email, atau UID" aria-label="Cari">
     <select id="fPlan" aria-label="Filter paket"><option value="">Semua paket</option><option value="free">Free</option><option value="pro">Pro</option><option value="vip">VIP</option></select>
-    <select id="fStat" aria-label="Filter status"><option value="">Semua status</option><option value="on">Online</option><option value="off">Offline</option><option value="ban">Diblokir</option><option value="exp">Kedaluwarsa</option></select>
+    <select id="fStat" aria-label="Filter status"><option value="">Semua status</option><option value="on">Online</option><option value="off">Offline</option><option value="ban">Diblokir</option><option value="exp">Kedaluwarsa</option><option value="adm">Admin</option><option value="abs">Admin Absolut</option></select>
    </div>
    <p class="note" id="count"></p>
    <div class="card" style="padding:0">
@@ -184,10 +188,11 @@ main{max-width:1180px;margin:0 auto;padding:16px}
 
   <section id="t-set" class="stack" hidden>
    <div class="card stack">
-    <h3>Daftar admin (config/admins)</h3>
+    <h3>Manajemen Admin</h3>
     <div id="adminList"></div>
     <form class="row" id="addAdmin"><input id="nAdmin" placeholder="UID admin baru" aria-label="UID admin baru" style="flex:1;width:auto" autocomplete="off"><button>Tambah admin</button></form>
-    <p class="note">UID bisa disalin dari tab Pengguna. Kamu tidak bisa menghapus dirimu sendiri.</p>
+    <p class="note">UID bisa disalin dari tab Pengguna. Kamu tidak bisa menghapus dirimu sendiri. <b>Admin Absolut</b> tidak bisa diblokir, di-kick, diturunkan, atau dicabut statusnya oleh admin lain.</p>
+    <p class="note" id="absInfo"></p>
    </div>
    <div class="card stack"><h3>Konfigurasi Firebase</h3><div id="cfgApp"></div></div>
    <div class="card stack">
@@ -211,16 +216,37 @@ service cloud.firestore {
     function owner(userId) { return signedIn() && request.auth.uid == userId; }
     function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
 
-    // ---------- admin ----------
+    // ---------- lokasi dokumen ----------
     function adminsPath() { return /databases/$(database)/documents/config/admins; }
-    function isAdmin() {
-      return signedIn() && exists(adminsPath()) && request.auth.uid in get(adminsPath()).data.uids;
-    }
-
-    // ---------- paket, blokir, dan fitur akun yang sedang meminta ----------
+    function absPath() { return /databases/$(database)/documents/config/absolute_admins; }
     function myDir() { return /databases/$(database)/documents/user_directory/$(request.auth.uid); }
     function featuresPath() { return /databases/$(database)/documents/app_config/features; }
-    function notBanned() { return !exists(myDir()) || get(myDir()).data.banned != true; }
+
+    // ---------- status akun yang sedang meminta ----------
+    function isAbs(uid) { return exists(absPath()) && uid in get(absPath()).data.uids; }
+    function amAbsolute() { return isAbs(request.auth.uid); }
+    // Admin Absolut tidak pernah terkena blokir maupun kick.
+    function notBanned() { return amAbsolute() || !exists(myDir()) || get(myDir()).data.banned != true; }
+    // Setelah di-kick, token dari login lama ditolak. Login ulang menghasilkan auth_time baru.
+    function sessionOk() {
+      return amAbsolute()
+        || !exists(myDir())
+        || get(myDir()).data.get('forceLogout', null) == null
+        || (request.auth.token.auth_time + 1) * 1000 > get(myDir()).data.forceLogout.toMillis();
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(adminsPath())
+        && request.auth.uid in get(adminsPath()).data.uids
+        && notBanned()
+        && sessionOk();
+    }
+
+    // Keadaan SETELAH seluruh batch tulis diterapkan.
+    function absAfter() { return existsAfter(absPath()) ? getAfter(absPath()).data.uids : []; }
+    function adminsAfter() { return getAfter(adminsPath()).data.uids; }
+
+    // ---------- paket dan fitur ----------
     function paid() {
       return exists(myDir())
         && get(myDir()).data.plan in ['pro', 'vip']
@@ -236,11 +262,33 @@ service cloud.firestore {
     match /config/admins {
       // Bukan admin tidak bisa melihat daftar. resource == null: supaya panel tahu dokumen belum dibuat.
       allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.uids);
-      // Admin tidak bisa menghapus dirinya sendiri, jadi daftar tidak pernah kosong.
+      // Admin tidak bisa menghapus dirinya sendiri, dan TIDAK SEORANG PUN bisa mengeluarkan
+      // Admin Absolut dari daftar (status absolutnya harus dilepas sendiri lebih dulu).
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['uids', 'updatedAt'])
         && request.resource.data.uids is list
-        && request.auth.uid in request.resource.data.uids;
+        && request.auth.uid in request.resource.data.uids
+        && request.resource.data.uids.hasAll(absAfter());
+    }
+
+    // Sumber kebenaran status Admin Absolut.
+    match /config/absolute_admins {
+      function validAbs() {
+        return request.resource.data.keys().hasOnly(['uids', 'updatedAt'])
+          && request.resource.data.uids is list
+          && adminsAfter().hasAll(request.resource.data.uids);
+      }
+      allow get: if isAdmin();
+      // Admin Absolut pertama: seorang admin hanya bisa mengangkat dirinya sendiri.
+      allow create: if isAdmin() && validAbs() && request.resource.data.uids == [request.auth.uid];
+      allow update: if isAdmin() && validAbs()
+        // yang boleh hilang dari daftar hanya UID milik peminta sendiri
+        && resource.data.uids.toSet().difference(request.resource.data.uids.toSet()).hasOnly([request.auth.uid])
+        // menambah anggota: hanya oleh Admin Absolut (atau mengangkat diri saat daftar kosong)
+        && (request.resource.data.uids.toSet().difference(resource.data.uids.toSet()).size() == 0
+          || request.auth.uid in resource.data.uids
+          || (resource.data.uids.size() == 0 && request.resource.data.uids == [request.auth.uid]));
+      allow delete: if false;
     }
 
     // Aturan fitur per paket. Boleh dibaca siapa saja (tamu juga memakai aturan paket free).
@@ -267,31 +315,45 @@ service cloud.firestore {
         && request.resource.data.expiresAt == null
         && request.resource.data.banned == false;
 
-      allow update: if owner(uid)
+      // Sesi yang sudah di-kick tidak bisa lagi mengirim detak "online".
+      allow update: if owner(uid) && sessionOk()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'lastSeen'])
         && str(request.resource.data.name, 80)
         && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.lastSeen == request.time;
 
-      // Admin: hanya paket, masa aktif, dan blokir.
+      // Admin: paket, masa aktif, blokir, peran, kick, dan status absolut.
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function protectedTarget() { return isAbs(uid) || resource.data.get('isAbsoluteAdmin', false) == true; }
+
       allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'expiresAt', 'banned', 'updatedAt', 'updatedBy'])
+        && changed().hasOnly(['plan', 'expiresAt', 'banned', 'role', 'forceLogout', 'isAbsoluteAdmin', 'updatedAt', 'updatedBy'])
         && request.resource.data.plan in ['free', 'pro', 'vip']
         && request.resource.data.banned is bool
-        && (request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp);
+        && (request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp)
+        // PERLINDUNGAN MUTLAK: empat field ini pada Admin Absolut hanya bisa diubah oleh dirinya sendiri
+        && (request.auth.uid == uid || !protectedTarget()
+          || !changed().hasAny(['isAbsoluteAdmin', 'role', 'banned', 'forceLogout']))
+        // cermin di dokumen akun harus sama dengan daftar di config/
+        && (!changed().hasAny(['isAbsoluteAdmin'])
+          || request.resource.data.isAbsoluteAdmin == (uid in absAfter()))
+        && (!changed().hasAny(['role'])
+          || request.resource.data.role == (uid in adminsAfter() ? 'admin' : 'user'))
+        && (!changed().hasAny(['banned']) || request.resource.data.banned == false || !(uid in absAfter()))
+        && (!changed().hasAny(['forceLogout']) || request.resource.data.forceLogout == request.time);
 
       allow delete: if false;
     }
 
     // ---------- proyek pribadi (sinkronisasi) ----------
     match /users/{userId}/projects/{projectId} {
-      allow read, write: if owner(userId) && notBanned();
+      allow read, write: if owner(userId) && notBanned() && sessionOk();
     }
 
     // ---------- kontak pribadi ----------
     match /users/{userId}/contacts/{contactId} {
-      allow read, delete: if owner(userId);
-      allow create, update: if owner(userId) && notBanned()
+      allow read, delete: if owner(userId) && sessionOk();
+      allow create, update: if owner(userId) && notBanned() && sessionOk()
         && contactId != userId
         && request.resource.data.keys().hasOnly(['uid', 'name', 'savedAt'])
         && request.resource.data.uid == contactId
@@ -325,9 +387,9 @@ service cloud.firestore {
           && (!('to' in msg()) || (str(msg().to, 128) && str(msg().toName, 24)));
       }
 
-      allow get: if signedIn() && notBanned() && allowed('live_chat_global');
-      allow list: if signedIn() && request.query.limit <= 50 && notBanned() && allowed('live_chat_global');
-      allow create: if signedIn() && notBanned() && allowed('live_chat_global') && baseOk()
+      allow get: if signedIn() && notBanned() && sessionOk() && allowed('live_chat_global');
+      allow list: if signedIn() && request.query.limit <= 50 && notBanned() && sessionOk() && allowed('live_chat_global');
+      allow create: if signedIn() && notBanned() && sessionOk() && allowed('live_chat_global') && baseOk()
         && (textOk() || (projectOk() && allowed('send_project_chat')));
 
       // Pembersihan pesan berumur lebih dari 3 jam oleh pengguna mana pun yang login.
@@ -379,7 +441,7 @@ function configForm(box){const c=readConfig(),area=el('textarea',{'aria-label':'
 
 /* ---------- Firebase & gerbang admin ---------- */
 let fb=null,me=null,isIn=false,unsubs=[],timer=0,checking=0;
-const users=new Map();let admins=[],features=null,draft=null,dirty=false,usersReady=false,limitShown=PAGE;
+const users=new Map();let admins=[],absolutes=[],absExists=false,absReady=false,features=null,draft=null,dirty=false,usersReady=false,limitShown=PAGE;
 
 function loadFirebase(){if(fb)return Promise.resolve(fb);return fbLoading||(fbLoading=(async()=>{try{
   const [app,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SDK+f)));
@@ -410,21 +472,67 @@ function deny(){gate('denied','Akun '+(me.email||'ini')+' bukan admin. Panel adm
 
 function enter(){isIn=true;$('#gate').hidden=true;$('#app').hidden=false;$('#loginMsg').textContent='';$('#pass').value='';$('#who').textContent=me.email||me.uid;
  usersReady=false;users.clear();features=null;draft=null;dirty=false;renderAll();listen();timer=setInterval(()=>{renderStats();renderUsers()},30000)}
-function stopData(){for(const u of unsubs)u();unsubs=[];clearInterval(timer);users.clear();admins=[];features=null;draft=null;dirty=false;usersReady=false;$('#userList').replaceChildren();$('#onlineList').replaceChildren()}
+function stopData(){for(const u of unsubs)u();unsubs=[];clearInterval(timer);users.clear();admins=[];absolutes=[];absExists=absReady=false;features=null;draft=null;dirty=false;usersReady=false;$('#userList').replaceChildren();$('#onlineList').replaceChildren()}
 function banner(text){$('#banner').textContent=text;$('#banner').hidden=!text}
 
 function listen(){const {fs,db}=fb;banner('');
+ unsubs.push(fs.onSnapshot(fs.doc(db,'config','absolute_admins'),d=>{const list=d.exists()&&d.data().uids;absExists=d.exists();absolutes=Array.isArray(list)?list.slice():[];absReady=true;closeDialog();renderStats();renderUsers();renderAdmins()},
+   e=>{console.warn(e);banner('Gagal memuat daftar Admin Absolut: '+errText(e)+' Pastikan rules terbaru sudah dipublikasikan.')}));
+ watchMySession();
  const fail=what=>e=>{console.warn(e);banner('Gagal memuat '+what+': '+errText(e))};
  unsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'user_directory'),fs.limit(MAX_USERS)),snap=>{
    users.clear();snap.forEach(d=>{const x=d.data({serverTimestamps:'estimate'}),ms=v=>v&&v.toMillis?v.toMillis():0;
-    users.set(d.id,{uid:d.id,name:String(x.name||'(tanpa nama)'),email:String(x.email||''),plan:PLANS.includes(x.plan)?x.plan:'free',expiresAt:ms(x.expiresAt),banned:!!x.banned,lastSeen:ms(x.lastSeen),createdAt:ms(x.createdAt)})});
+    users.set(d.id,{uid:d.id,name:String(x.name||'(tanpa nama)'),email:String(x.email||''),plan:PLANS.includes(x.plan)?x.plan:'free',expiresAt:ms(x.expiresAt),banned:!!x.banned,lastSeen:ms(x.lastSeen),createdAt:ms(x.createdAt),absFlag:x.isAbsoluteAdmin===true})});
    usersReady=true;if(snap.size>=MAX_USERS)banner('Hanya '+MAX_USERS+' akun pertama yang dimuat.');renderStats();renderUsers();renderAdmins()},fail('daftar pengguna')));
  unsubs.push(fs.onSnapshot(fs.doc(db,'app_config','features'),d=>{features=d.exists()?d.data().features||{}:null;
    if(dirty){$('#featState').textContent='Data di server berubah. Menyimpan akan menimpanya; tekan Batalkan untuk memuat yang baru.';return}
    draft=makeDraft();renderFeatures()},fail('aturan fitur')));
  unsubs.push(fs.onSnapshot(fs.doc(db,'config','admins'),d=>{const list=d.exists()&&d.data().uids;
-   if(!Array.isArray(list)||!list.includes(me.uid)){if(!d.metadata.fromCache)deny();return}admins=list.slice();renderAdmins()},
+   if(!Array.isArray(list)||!list.includes(me.uid)){if(!d.metadata.fromCache)deny();return}admins=list.slice();renderUsers();renderAdmins()},
    e=>{if(e&&e.code==='permission-denied')deny();else fail('daftar admin')(e)}))}
+
+/* sesi panel ini sendiri: blokir dan kick dari admin lain langsung mengeluarkan (rules menolaknya juga) */
+function watchMySession(){const {fs,db}=fb,user=me;
+ unsubs.push(fs.onSnapshot(fs.doc(db,'user_directory',user.uid),async d=>{if(!d.exists())return;const x=d.data();if(x.isAbsoluteAdmin===true||absolutes.includes(user.uid))return;
+   let out='';if(x.banned)out='Akun ini diblokir.';
+   else if(x.forceLogout&&x.forceLogout.toMillis){const c=(await user.getIdTokenResult()).claims;if((Number(c.auth_time)+1)*1000<=x.forceLogout.toMillis())out='Sesimu dikeluarkan oleh admin. Silakan login ulang.'}
+   if(out&&me===user&&isIn){$('#loginMsg').textContent=out;fb.au.signOut(fb.auth)}},e=>console.warn(e)))}
+
+/* ---------- Admin Absolut & peran ---------- */
+/* Penjaga di sisi panel. Penegakan sebenarnya ada di firestore.rules. */
+const isAbs=uid=>absolutes.includes(uid)||!!(users.get(uid)&&users.get(uid).absFlag);
+const isAdm=uid=>admins.includes(uid);
+const shielded=uid=>isAbs(uid)&&uid!==me.uid;
+const canGrant=uid=>absReady&&!isAbs(uid)&&(isAbs(me.uid)||(!absolutes.length&&uid===me.uid));
+const who=uid=>{const u=users.get(uid);return u?u.email||u.name:uid};
+function guard(uid){if(!absReady){toast('Daftar Admin Absolut belum termuat. Coba lagi.');return false}
+ if(shielded(uid)){toast('Akun ADMIN ABSOLUT dilindungi: hanya pemiliknya yang bisa mengubahnya.');return false}return true}
+const badge=uid=>isAbs(uid)?el('span',{class:'tag abs'},'ADMIN ABSOLUT'):isAdm(uid)?el('span',{class:'tag adm'},'ADMIN'):null;
+const stampBy=()=>({updatedAt:fb.fs.serverTimestamp(),updatedBy:me.uid});
+/* daftar di config/ dan cermin di dokumen akun ditulis dalam satu batch: keduanya berhasil atau keduanya batal */
+async function commitBatch(build,done){const {fs,db}=fb,batch=fs.writeBatch(db);
+ try{build(batch,fs,db);await withTimeout(batch.commit());toast(done)}catch(e){console.warn(e);toast('Gagal: '+errText(e))}}
+const mirror=(batch,fs,db,uid,data)=>{if(users.has(uid))batch.update(fs.doc(db,'user_directory',uid),{...data,...stampBy()})};
+
+function setAdmin(uid,on){if(!on){if(!guard(uid))return;if(uid===me.uid)return toast('Kamu tidak bisa menurunkan peranmu sendiri.');if(isAbs(uid))return}
+ confirmBox(on?'Jadikan admin':'Turunkan peran',(on?'Beri hak admin penuh kepada ':'Cabut hak admin dari ')+who(uid)+'?',()=>{if(!on&&!guard(uid))return;
+  commitBatch((b,fs,db)=>{b.update(fs.doc(db,'config','admins'),{uids:on?fs.arrayUnion(uid):fs.arrayRemove(uid),updatedAt:fs.serverTimestamp()});mirror(b,fs,db,uid,{role:on?'admin':'user'})},on?'Admin ditambahkan':'Peran diturunkan')})}
+
+function grantAbsolute(uid){if(!canGrant(uid))return toast('Hanya Admin Absolut yang bisa mengangkat Admin Absolut lain.');
+ confirmBox('Jadikan Admin Absolut',who(uid)+' akan menjadi ADMIN ABSOLUT. Tidak ada admin lain, termasuk kamu, yang bisa memblokir, mengeluarkan, menurunkan, atau mencabut status ini'+(uid===me.uid?' (hanya kamu sendiri yang bisa melepasnya).':'. Hanya pemilik akun itu sendiri yang bisa melepasnya.'),()=>{if(!canGrant(uid))return;
+  commitBatch((b,fs,db)=>{const ref=fs.doc(db,'config','absolute_admins');
+   if(absExists)b.update(ref,{uids:fs.arrayUnion(uid),updatedAt:fs.serverTimestamp()});else b.set(ref,{uids:[uid],updatedAt:fs.serverTimestamp()});
+   b.update(fs.doc(db,'config','admins'),{uids:fs.arrayUnion(uid),updatedAt:fs.serverTimestamp()});
+   mirror(b,fs,db,uid,{isAbsoluteAdmin:true,role:'admin',banned:false})},'Status Admin Absolut ditetapkan')},null,'ABSOLUT')}
+
+function releaseAbsolute(uid){if(uid!==me.uid)return guard(uid);if(!isAbs(uid))return;
+ confirmBox('Lepas status Admin Absolut','Kamu akan melepas status Admin Absolut milikmu sendiri. Kamu tetap admin biasa, dan admin lain bisa memblokir atau menurunkanmu.',()=>{
+  commitBatch((b,fs,db)=>{if(absolutes.includes(me.uid))b.update(fs.doc(db,'config','absolute_admins'),{uids:fs.arrayRemove(me.uid),updatedAt:fs.serverTimestamp()});
+   mirror(b,fs,db,me.uid,{isAbsoluteAdmin:false})},'Status Admin Absolut dilepas')},null,'LEPAS')}
+
+function kickUser(uid){if(uid===me.uid)return toast('Gunakan tombol Keluar untuk akunmu sendiri.');if(!guard(uid))return;
+ confirmBox('Kick / keluarkan sesi','Keluarkan semua sesi login '+who(uid)+'? Akun tidak diblokir dan bisa login lagi.',()=>{if(!guard(uid))return;
+  commitBatch((b,fs,db)=>mirror(b,fs,db,uid,{forceLogout:fs.serverTimestamp()}),'Sesi akun dikeluarkan')})}
 
 /* ---------- ringkasan ---------- */
 const effPlan=u=>u.plan!=='free'&&u.expiresAt&&u.expiresAt<=Date.now()?'free':u.plan;
@@ -444,7 +552,7 @@ function renderStats(){const list=[...users.values()],today=new Date().setHours(
 /* ---------- pengguna ---------- */
 function filtered(){const q=$('#q').value.trim().toLowerCase(),p=$('#fPlan').value,s=$('#fStat').value;
  return [...users.values()].filter(u=>(!q||(u.name+' '+u.email+' '+u.uid).toLowerCase().includes(q))&&(!p||effPlan(u)===p)&&
-  (!s||(s==='on'&&online(u))||(s==='off'&&!online(u))||(s==='ban'&&u.banned)||(s==='exp'&&expired(u)))).sort((a,b)=>b.lastSeen-a.lastSeen)}
+  (!s||(s==='on'&&online(u))||(s==='off'&&!online(u))||(s==='ban'&&u.banned)||(s==='exp'&&expired(u))||(s==='adm'&&isAdm(u.uid))||(s==='abs'&&isAbs(u.uid)))).sort((a,b)=>b.lastSeen-a.lastSeen)}
 function renderUsers(){const box=$('#userList');
  /* jangan bangun ulang saat admin sedang memilih paket di salah satu baris */
  if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
@@ -454,36 +562,48 @@ function renderUsers(){const box=$('#userList');
   sel.onchange=()=>{const p=sel.value;sel.blur();confirmBox('Ubah paket','Ubah paket '+u.name+' menjadi '+p.toUpperCase()+'?'+(p==='free'?'':' Masa aktif lama dipertahankan jika masih berlaku, selain itu permanen.'),
     ()=>saveUser(u.uid,{plan:p,expiresAt:p==='free'||u.expiresAt<=Date.now()?0:u.expiresAt,banned:u.banned}),renderUsers)};
   return el('div',{class:'user','data-uid':u.uid},
-   el('div',{class:'c1'},el('div',{class:'nm'},el('span',{class:'dot'+(online(u)?' on':''),title:online(u)?'Online':'Offline'}),el('span',{},u.name)),el('div',{class:'em'},u.email),el('button',{class:'uid mono',title:'Salin UID',onclick:()=>copy(u.uid)},u.uid)),
+   el('div',{class:'c1'},el('div',{class:'nm'},el('span',{class:'dot'+(online(u)?' on':''),title:online(u)?'Online':'Offline'}),el('span',{},u.name)),badge(u.uid),el('div',{class:'em'},u.email),el('button',{class:'uid mono',title:'Salin UID',onclick:()=>copy(u.uid)},u.uid)),
    el('div',{},el('span',{class:'tag '+u.plan},u.plan),' ',u.banned?el('span',{class:'tag ban'},'banned'):null,expired(u)?el('span',{class:'tag exp'},'kedaluwarsa'):null,
      el('div',{class:'note'},u.plan==='free'?'Tanpa masa aktif':u.expiresAt?'s.d. '+dateText(u.expiresAt):'Permanen')),
    el('div',{},el('div',{},online(u)?'Online':ago(u.lastSeen)),el('div',{class:'note'},u.lastSeen?dateText(u.lastSeen):'')),
    el('div',{class:'acts'},sel,el('button',{onclick:()=>editUser(u.uid)},'Atur'),
-     el('button',{class:u.banned?'':'dng',onclick:()=>confirmBox(u.banned?'Buka blokir':'Blokir akun',(u.banned?'Buka blokir ':'Blokir ')+u.name+'?',()=>saveUser(u.uid,{plan:u.plan,expiresAt:u.expiresAt,banned:!u.banned}))},u.banned?'Buka blokir':'Blokir')))});
+     shielded(u.uid)?el('span',{class:'shield'},'🛡 Dilindungi'):u.uid===me.uid?null:[el('button',{onclick:()=>kickUser(u.uid)},'Kick'),
+     el('button',{class:u.banned?'':'dng',onclick:()=>{if(!guard(u.uid))return;confirmBox(u.banned?'Buka blokir':'Blokir akun',(u.banned?'Buka blokir ':'Blokir ')+u.name+'?',()=>saveUser(u.uid,{plan:u.plan,expiresAt:u.expiresAt,banned:!u.banned}))}},u.banned?'Buka blokir':'Blokir')]))});
  box.replaceChildren(...(rows.length?rows:[el('div',{class:'empty'},usersReady?(users.size?'Tidak ada akun yang cocok dengan filter.':'Belum ada akun. Akun muncul setelah login di CutPro Studio versi terbaru.'):'Memuat…')]));
  $('#more').hidden=list.length<=limitShown}
-async function saveUser(uid,v){const {fs,db}=fb;
- try{const job=fs.updateDoc(fs.doc(db,'user_directory',uid),{plan:v.plan,expiresAt:v.expiresAt?fs.Timestamp.fromMillis(v.expiresAt):null,banned:!!v.banned,updatedAt:fs.serverTimestamp(),updatedBy:me.uid});
+async function saveUser(uid,v){const {fs,db}=fb,u=users.get(uid);if(!u)return;
+ const patch={};if(v.plan!==u.plan)patch.plan=v.plan;if(v.expiresAt!==u.expiresAt)patch.expiresAt=v.expiresAt?fs.Timestamp.fromMillis(v.expiresAt):null;
+ if(!!v.banned!==u.banned){if(!guard(uid)||uid===me.uid)return renderUsers();patch.banned=!!v.banned}
+ if(!Object.keys(patch).length)return toast('Tidak ada perubahan');
+ try{const job=fs.updateDoc(fs.doc(db,'user_directory',uid),{...patch,...stampBy()});
   await withTimeout(job);toast('Perubahan tersimpan')}
  catch(e){console.warn(e);toast('Gagal menyimpan: '+errText(e));renderUsers()}}
 
 function dialog(title,...kids){$('#dlgBox').replaceChildren(el('h2',{},title),...kids);$('#dlg').hidden=false}
 const closeDialog=()=>$('#dlg').hidden=true;
-function confirmBox(title,text,yes,no){const cancel=()=>{closeDialog();no&&no()};
- dialog(title,el('p',{style:'margin:0;overflow-wrap:anywhere'},text),el('div',{class:'row'},el('button',{class:'pri',onclick(){closeDialog();yes()}},'Ya, lanjutkan'),el('button',{onclick:cancel},'Batal')))}
+function confirmBox(title,text,yes,no,word){const cancel=()=>{closeDialog();no&&no()};
+ const ok=el('button',{class:'pri',id:'okBtn',disabled:!!word,onclick(){closeDialog();yes()}},'Ya, lanjutkan');
+ const input=word?el('input',{id:'okWord',autocomplete:'off',autocapitalize:'characters',oninput(){ok.disabled=input.value.trim().toUpperCase()!==word}}):null;
+ dialog(title,el('p',{style:'margin:0;overflow-wrap:anywhere'},text),word?el('label',{class:'f'},'Ketik '+word+' untuk mengonfirmasi',input):null,el('div',{class:'row'},ok,el('button',{onclick:cancel},'Batal')))}
 const toLocalInput=ms=>{const d=new Date(ms-new Date(ms).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
 function editUser(uid){const u=users.get(uid);if(!u)return;
  const plan=el('select',{id:'ePlan'},PLANS.map(p=>el('option',{value:p},p.toUpperCase())));plan.value=u.plan;
  const perm=el('input',{type:'checkbox',id:'ePerm'});perm.checked=!u.expiresAt;
  const until=el('input',{type:'datetime-local',id:'eUntil'});until.value=toLocalInput(u.expiresAt||Date.now()+30*86400000);
- const ban=el('input',{type:'checkbox',id:'eBan'});ban.checked=u.banned;
+ const ban=el('input',{type:'checkbox',id:'eBan'});ban.checked=u.banned;ban.disabled=shielded(uid)||uid===me.uid;
  const msg=el('p',{class:'err',role:'alert'});
  const sync=()=>{const free=plan.value==='free';perm.disabled=free;until.disabled=free||perm.checked};plan.onchange=perm.onchange=sync;
  const add=days=>el('button',{type:'button',onclick(){if(plan.value==='free')plan.value='pro';const cur=!perm.checked&&until.value?new Date(until.value).getTime():0;perm.checked=false;until.value=toLocalInput(Math.max(cur,Date.now())+days*86400000);sync()}},'+'+days+' hari');
  dialog('Atur akun',
   el('div',{},el('b',{},u.name),el('div',{class:'note'},u.email),el('div',{class:'note mono'},u.uid),el('div',{class:'note'},'Terdaftar: '+(u.createdAt?dateText(u.createdAt):'tidak diketahui'))),
   el('label',{class:'f'},'Paket langganan',plan),el('label',{class:'ck'},perm,'Permanen (tanpa kedaluwarsa)'),el('label',{class:'f'},'Berlaku sampai',until),
-  el('div',{class:'row'},add(7),add(30),add(365)),el('label',{class:'ck'},ban,'Blokir akun (banned)'),msg,
+  el('div',{class:'row'},add(7),add(30),add(365)),el('label',{class:'ck'},ban,'Blokir akun (banned)'),
+  el('div',{class:'sect'},el('div',{class:'row'},el('b',{},'Peran'),badge(uid)||el('span',{class:'tag free'},'PENGGUNA')),
+   shielded(uid)?el('p',{class:'note'},'Akun ini ADMIN ABSOLUT. Blokir, kick, peran, dan status absolutnya hanya bisa diubah oleh pemiliknya sendiri.'):null,
+   el('div',{class:'row'},
+    !isAbs(uid)&&uid!==me.uid?el('button',{class:isAdm(uid)?'dng':'',onclick:()=>setAdmin(uid,!isAdm(uid))},isAdm(uid)?'Turunkan peran':'Jadikan admin'):null,
+    canGrant(uid)?el('button',{id:'eGrant',onclick:()=>grantAbsolute(uid)},'Jadikan Admin Absolut'):null,
+    isAbs(uid)&&uid===me.uid?el('button',{class:'dng',id:'eRelease',onclick:()=>releaseAbsolute(uid)},'Lepas status Admin Absolut'):null)),msg,
   el('div',{class:'row'},el('button',{class:'pri',id:'eSave',onclick(){let end=0;if(plan.value!=='free'&&!perm.checked){end=new Date(until.value).getTime();if(!end){msg.textContent='Isi tanggal kedaluwarsa.';return}if(end<=Date.now()){msg.textContent='Tanggal kedaluwarsa harus di masa depan.';return}}
      closeDialog();saveUser(uid,{plan:plan.value,expiresAt:end,banned:ban.checked})}},'Simpan'),el('button',{onclick:closeDialog},'Batal')));
  sync()}
@@ -508,12 +628,14 @@ $('#addFeat').onsubmit=e=>{e.preventDefault();if(!draft)return;const key=$('#nKe
  draft[key]={label:label||key,free:false,pro:true,vip:true};$('#nKey').value='';$('#nLabel').value='';setDirty(true);renderFeatures();toast('Ditambahkan. Tekan Simpan.')};
 
 /* ---------- pengaturan ---------- */
-function renderAdmins(){$('#adminList').replaceChildren(...admins.map(uid=>{const u=users.get(uid),mine=uid===me.uid;
- return el('div',{class:'line'},el('span',{class:'dot'+(u&&online(u)?' on':'')}),el('span',{class:'mono',title:uid},(u?u.email||u.name:uid)+(mine?' (kamu)':'')),
-  mine?null:el('button',{class:'dng',onclick:()=>confirmBox('Hapus admin','Cabut hak admin dari '+(u?u.email||u.name:uid)+'?',()=>saveAdmins(admins.filter(x=>x!==uid)))},'Hapus'))}))}
-async function saveAdmins(list){const {fs,db}=fb;try{await withTimeout(fs.setDoc(fs.doc(db,'config','admins'),{uids:list,updatedAt:fs.serverTimestamp()}));toast('Daftar admin diperbarui')}catch(e){console.warn(e);toast('Gagal: '+errText(e))}}
+function renderAdmins(){$('#absInfo').textContent=!absReady?'Memuat status Admin Absolut…':absolutes.length?'':'Belum ada Admin Absolut. Admin pertama yang mengangkat dirinya sendiri akan menjadi Admin Absolut pertama.';
+ $('#adminList').replaceChildren(...admins.map(uid=>{const u=users.get(uid),mine=uid===me.uid;
+ return el('div',{class:'line wrap','data-uid':uid},el('span',{class:'dot'+(u&&online(u)?' on':'')}),el('span',{class:'mono',title:uid},who(uid)+(mine?' (kamu)':'')),badge(uid),
+  canGrant(uid)?el('button',{onclick:()=>grantAbsolute(uid)},'Jadikan Absolut'):null,
+  mine&&isAbs(uid)?el('button',{class:'dng',onclick:()=>releaseAbsolute(uid)},'Lepas absolut'):null,
+  shielded(uid)?el('span',{class:'shield'},'🛡 Dilindungi'):mine||isAbs(uid)?null:el('button',{class:'dng',onclick:()=>setAdmin(uid,false)},'Turunkan'))}))}
 $('#addAdmin').onsubmit=e=>{e.preventDefault();const uid=$('#nAdmin').value.trim();if(!/^[A-Za-z0-9_-]{6,128}$/.test(uid))return toast('UID tidak valid');if(admins.includes(uid))return toast('UID itu sudah admin');
- const u=users.get(uid);confirmBox('Tambah admin','Beri hak admin penuh kepada '+(u?u.email||u.name:uid)+'?',()=>{$('#nAdmin').value='';saveAdmins([...admins,uid])})};
+ $('#nAdmin').value='';setAdmin(uid,true)};
 
 /* ---------- antarmuka ---------- */
 function renderAll(){renderStats();renderUsers();renderFeatures();renderAdmins();setDirty(dirty)}
