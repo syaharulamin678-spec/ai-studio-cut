@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minVersion": "1.0.0",
   "forceUpdate": false,
-  "changelog": ["Rilis publik pertama CutPro Studio"],
+  "changelog": ["Chat pribadi antar-kontak", "Kirim project langsung ke kontak", "Status saling menyimpan dan online di tab Kontak"],
   "downloadUrl": ""
 }
