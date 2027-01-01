@@ -18,6 +18,7 @@ button:hover{border-color:#465065}
 button:disabled{opacity:.45;cursor:default}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
 button.dng{color:var(--red);border-color:#5b2a32}
+button.warn{color:var(--gold);border-color:#5c481c}
 input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px;width:100%;min-width:0}
 input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc);padding:0;flex:none}
 textarea{min-height:110px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
@@ -40,8 +41,9 @@ details summary{cursor:pointer;color:var(--mut);padding:6px 0}
 header{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top,0px) 16px 0}
 .top{display:flex;align-items:center;gap:10px;min-height:54px;max-width:1180px;margin:0 auto}
 .top .who{margin-left:auto;min-width:0;text-align:right;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-nav{display:flex;gap:2px;max-width:1180px;margin:0 auto;overflow-x:auto}
-nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);white-space:nowrap;padding:10px 14px}
+nav{display:flex;gap:2px;max-width:1180px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);white-space:nowrap;padding:10px 12px;font-size:13.5px;flex:0 0 auto}
 nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--acc);font-weight:700}
 main{max-width:1180px;margin:0 auto;padding:16px}
 .banner{border:1px solid #5d4a1d;background:#2a2212;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
@@ -50,12 +52,13 @@ main{max-width:1180px;margin:0 auto;padding:16px}
 .stat b{display:block;font-size:34px;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat span{color:var(--mut);font-size:12.5px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chatGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}
 .bar{display:grid;grid-template-columns:52px 1fr 44px;gap:10px;align-items:center;margin-top:10px;font-variant-numeric:tabular-nums}
 .bar div{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%}
 .bar b{text-align:right}
 .tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;white-space:nowrap}
-.tag.free{color:var(--mut)}.tag.pro{color:var(--acc)}.tag.vip{color:var(--gold)}.tag.ban{color:var(--red)}.tag.exp{color:var(--vio)}
+.tag.free{color:var(--mut)}.tag.pro{color:var(--acc)}.tag.vip{color:var(--gold)}.tag.ban{color:var(--red)}.tag.tban{color:var(--gold)}.tag.exp{color:var(--vio)}
 .tag.adm{color:var(--vio)}.tag.abs{background:var(--gold);border-color:var(--gold);color:#241800}
 .shield{color:var(--gold);font-size:12.5px;align-self:center;white-space:nowrap}
 .lockNote{border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin:0;font-size:13px}
@@ -69,15 +72,22 @@ label.locked{opacity:.6;cursor:not-allowed}
 .line{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);min-width:0}
 .line>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+.msgItem{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
+.msgItem:first-child{border-top:0;padding-top:0}
+.msgTop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.msgBody{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13.5px}
+.projChip{display:inline-flex;gap:6px;align-items:center;background:#162428;border:1px solid #294c52;color:var(--acc);border-radius:8px;padding:4px 8px;font-size:12px;margin-top:6px}
+
 .filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
 .user{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1.1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .user.head{border-top:0;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding-block:10px}
 .user>div{min-width:0}
-.user .nm{font-weight:700;overflow-wrap:anywhere;display:flex;gap:8px;align-items:center}
+.user .nm{font-weight:700;overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .user .em{color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
 .uid{background:none;border:0;padding:0;min-height:0;color:var(--mut);text-align:left}
 .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.acts select{width:auto}
+.acts select{width:auto;min-width:78px;padding:6px 8px;min-height:36px}
+.acts button{min-height:36px;padding:6px 10px;white-space:nowrap}
 .empty{padding:28px 16px;text-align:center;color:var(--mut)}
 
 .feat{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,64px);gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
@@ -96,14 +106,18 @@ label.locked{opacity:.6;cursor:not-allowed}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:9px;z-index:40;width:max-content;max-width:calc(100% - 32px)}
 
 @media (max-width:760px){
+ header{padding-inline:10px}
+ main{padding:12px 10px}
+ nav button{padding:10px 9px;font-size:12.5px}
  .stats{grid-template-columns:1fr 1fr}
- .two{grid-template-columns:1fr}
+ .two,.chatGrid{grid-template-columns:1fr}
  .filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}
- .user{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .user{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px}
  .user.head{display:none}
  .user>.c1,.user>.acts{grid-column:1/-1}
  .acts{justify-content:flex-start}
- .acts select,.acts button{flex:1}
+ .acts select{flex:0 0 auto;min-width:78px}
+ .acts button{flex:1 1 auto;min-width:68px}
  .feat{grid-template-columns:minmax(0,1fr) repeat(3,50px);gap:4px;padding:10px 10px}
  .addf{grid-template-columns:1fr}
 }
@@ -137,6 +151,7 @@ label.locked{opacity:.6;cursor:not-allowed}
   <nav role="tablist">
    <button role="tab" data-tab="sum" aria-selected="true">Ringkasan</button>
    <button role="tab" data-tab="users" aria-selected="false">Pengguna</button>
+   <button role="tab" data-tab="chat" aria-selected="false">Live Chat</button>
    <button role="tab" data-tab="feat" aria-selected="false">Paket &amp; Fitur</button>
    <button role="tab" data-tab="set" aria-selected="false">Pengaturan</button>
   </nav>
@@ -149,27 +164,47 @@ label.locked{opacity:.6;cursor:not-allowed}
     <div class="card stat"><b id="sTotal">–</b><span>Total Akun Terdaftar</span></div>
     <div class="card stat"><b id="sOnline" style="color:var(--ok)">–</b><span>Sedang Login / Online</span></div>
     <div class="card stat"><b id="sToday">–</b><span>Aktif Hari Ini</span></div>
-    <div class="card stat"><b id="sBan" style="color:var(--red)">–</b><span>Akun Diblokir</span></div>
+    <div class="card stat"><b id="sBan" style="color:var(--red)">–</b><span>Akun Diblokir / Ban</span></div>
    </div>
    <div class="two">
     <div class="card"><h3>Pengguna per paket</h3><div id="plans"></div><p class="note" style="margin-top:12px">Paket yang masa aktifnya habis dihitung sebagai free.</p></div>
     <div class="card"><h3>Online sekarang</h3><div id="onlineList" style="margin-top:8px"></div></div>
    </div>
-   <p class="note">Akun muncul di sini setelah login di CutPro Studio versi terbaru. "Online" berarti aktif dalam 5 menit terakhir.</p>
+   <p class="note">Akun muncul di sini setelah login di CutPro Studio versi terbaru. "Online" berarti aktif dalam 45 detik terakhir.</p>
   </section>
 
   <section id="t-users" class="stack" hidden>
    <div class="filters">
     <input type="search" id="q" placeholder="Cari nama, email, atau UID" aria-label="Cari">
     <select id="fPlan" aria-label="Filter paket"><option value="">Semua paket</option><option value="free">Free</option><option value="pro">Pro</option><option value="vip">VIP</option></select>
-    <select id="fStat" aria-label="Filter status"><option value="">Semua status</option><option value="on">Online</option><option value="off">Offline</option><option value="ban">Diblokir</option><option value="exp">Kedaluwarsa</option><option value="adm">Admin</option><option value="abs">Admin Absolut</option></select>
+    <select id="fStat" aria-label="Filter status"><option value="">Semua status</option><option value="on">Online</option><option value="off">Offline</option><option value="ban">Diblokir</option><option value="tban">Ban sementara</option><option value="exp">Kedaluwarsa</option><option value="adm">Admin</option><option value="abs">Admin Absolut</option></select>
    </div>
    <p class="note" id="count"></p>
    <div class="card" style="padding:0">
-    <div class="user head"><div>Akun</div><div>Paket</div><div>Terakhir aktif</div><div style="text-align:right">Aksi cepat</div></div>
+    <div class="user head"><div>Akun</div><div>Paket &amp; Status</div><div>Terakhir aktif</div><div style="text-align:right">Aksi cepat</div></div>
     <div id="userList"></div>
    </div>
    <button id="more" hidden>Tampilkan lebih banyak</button>
+  </section>
+
+  <section id="t-chat" class="stack" hidden>
+   <div class="chatGrid">
+    <div class="card stack">
+     <div class="row" style="justify-content:space-between">
+      <div>
+       <h3>Pesan Live Chat Global</h3>
+       <p class="note" id="chatCount">Memuat pesan…</p>
+      </div>
+      <input type="search" id="chatFilter" placeholder="Filter nama, UID, atau isi pesan" aria-label="Filter pesan live chat" style="max-width:260px">
+     </div>
+     <div id="chatList"></div>
+    </div>
+    <div class="card stack">
+     <h3>Kehadiran &amp; Mengetik (chat_presence)</h3>
+     <p class="note">Daftar pengguna aktif di ruang obrolan global dalam 45 detik terakhir.</p>
+     <div id="presenceList"></div>
+    </div>
+   </div>
   </section>
 
   <section id="t-feat" class="stack" hidden>
@@ -220,18 +255,14 @@ service cloud.firestore {
     function owner(userId) { return signedIn() && request.auth.uid == userId; }
     function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
 
-    // ---------- lokasi dokumen ----------
     function adminsPath() { return /databases/$(database)/documents/config/admins; }
     function absPath() { return /databases/$(database)/documents/config/absolute_admins; }
     function myDir() { return /databases/$(database)/documents/user_directory/$(request.auth.uid); }
     function featuresPath() { return /databases/$(database)/documents/app_config/features; }
 
-    // ---------- status akun yang sedang meminta ----------
     function isAbs(uid) { return exists(absPath()) && uid in get(absPath()).data.uids; }
     function amAbsolute() { return isAbs(request.auth.uid); }
-    // Admin Absolut tidak pernah terkena blokir maupun kick.
     function notBanned() { return amAbsolute() || !exists(myDir()) || get(myDir()).data.banned != true; }
-    // Setelah di-kick, token dari login lama ditolak. Login ulang menghasilkan auth_time baru.
     function sessionOk() {
       return amAbsolute()
         || !exists(myDir())
@@ -246,11 +277,9 @@ service cloud.firestore {
         && sessionOk();
     }
 
-    // Keadaan SETELAH seluruh batch tulis diterapkan.
     function absAfter() { return existsAfter(absPath()) ? getAfter(absPath()).data.uids : []; }
     function adminsAfter() { return getAfter(adminsPath()).data.uids; }
 
-    // ---------- paket dan fitur ----------
     function paid() {
       return exists(myDir())
         && get(myDir()).data.plan in ['pro', 'vip']
@@ -262,12 +291,8 @@ service cloud.firestore {
         || get(featuresPath()).data.features.get(key, {}).get(myPlan(), true) != false;
     }
 
-    // Daftar UID admin. Dokumen pertama HARUS dibuat manual di Firebase Console.
     match /config/admins {
-      // Bukan admin tidak bisa melihat daftar. resource == null: supaya panel tahu dokumen belum dibuat.
       allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.uids);
-      // Admin tidak bisa menghapus dirinya sendiri, dan TIDAK SEORANG PUN bisa mengeluarkan
-      // Admin Absolut dari daftar (status absolutnya harus dilepas sendiri lebih dulu).
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['uids', 'updatedAt'])
         && request.resource.data.uids is list
@@ -275,14 +300,12 @@ service cloud.firestore {
         && request.resource.data.uids.hasAll(absAfter());
     }
 
-    // Sumber kebenaran status Admin Absolut. uids[0] = ABSOLUT UTAMA, jadi URUTAN daftar ikut dijaga.
     match /config/absolute_admins {
       function before() { return resource.data.uids; }
       function after() { return request.resource.data.uids; }
       function removed() { return before().removeAll(after()); }
       function added() { return after().removeAll(before()); }
       function dirOf(u) { return /databases/$(database)/documents/user_directory/$(u); }
-      // cermin isAbsoluteAdmin di dokumen akun harus ikut berubah dalam batch yang sama
       function mirrored(u, value) {
         return !existsAfter(dirOf(u)) || getAfter(dirOf(u)).data.get('isAbsoluteAdmin', false) == value;
       }
@@ -293,32 +316,26 @@ service cloud.firestore {
           && adminsAfter().hasAll(after());
       }
       function amPrimary() { return before().size() > 0 && before()[0] == request.auth.uid; }
-      // angkat: hanya ABSOLUT UTAMA (atau mengangkat diri saat daftar kosong), satu akun, selalu di urutan TERAKHIR
       function grantOk() {
         return removed().size() == 0 && added().size() == 1
           && after() == before().concat(added())
           && (amPrimary() || (before().size() == 0 && added()[0] == request.auth.uid))
           && mirrored(added()[0], true);
       }
-      // cabut/lepas: satu akun, urutan sisanya tidak berubah
       function revokeOk() {
         return added().size() == 0 && removed().size() == 1
           && after() == before().removeAll(removed())
-          // ABSOLUT UTAMA mencabut siapa pun; yang lain hanya melepas dirinya sendiri
           && (amPrimary() || removed()[0] == request.auth.uid)
-          // ABSOLUT UTAMA baru bisa melepas dirinya setelah tidak ada Admin Absolut lain
           && (removed()[0] != before()[0] || before().size() == 1)
           && mirrored(removed()[0], false);
       }
 
       allow get: if isAdmin();
-      // Admin Absolut pertama: seorang admin hanya bisa mengangkat dirinya sendiri.
       allow create: if isAdmin() && validAbs() && after() == [request.auth.uid] && mirrored(request.auth.uid, true);
       allow update: if isAdmin() && validAbs() && (grantOk() || revokeOk());
       allow delete: if false;
     }
 
-    // Aturan fitur per paket. Boleh dibaca siapa saja (tamu juga memakai aturan paket free).
     match /app_config/features {
       allow get: if true;
       allow create, update: if isAdmin()
@@ -326,7 +343,6 @@ service cloud.firestore {
         && request.resource.data.features is map;
     }
 
-    // Info rilis terbaru: boleh dibaca siapa saja (tamu juga harus bisa mengecek versi), hanya admin yang menulis.
     match /app_config/release {
       function rel() { return request.resource.data; }
       allow get: if true;
@@ -337,7 +353,6 @@ service cloud.firestore {
         && rel().get('forceUpdate', false) is bool;
     }
 
-    // Direktori akun: pengguna hanya boleh mengubah nama, email, dan lastSeen miliknya.
     match /user_directory/{uid} {
       allow get: if owner(uid) || isAdmin();
       allow list: if isAdmin();
@@ -353,46 +368,42 @@ service cloud.firestore {
         && request.resource.data.expiresAt == null
         && request.resource.data.banned == false;
 
-      // Sesi yang sudah di-kick tidak bisa lagi mengirim detak "online".
       allow update: if owner(uid) && sessionOk()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'lastSeen'])
         && str(request.resource.data.name, 80)
         && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.lastSeen == request.time;
 
-      // Admin: paket, masa aktif, blokir, peran, kick, dan status absolut.
-      // Dokumen milik Admin Absolut hanya bisa diubah pemiliknya, ATAU oleh Admin Absolut Pertama jika target bukan dirinya sendiri.
       function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
       function protectedTarget() { return isAbs(uid) || resource.data.get('isAbsoluteAdmin', false) == true; }
       function isPrimaryAbsUid(u) { return exists(absPath()) && get(absPath()).data.uids.size() > 0 && get(absPath()).data.uids[0] == u; }
 
       allow update: if isAdmin()
-        && changed().hasOnly(['plan', 'expiresAt', 'banned', 'role', 'forceLogout', 'isAbsoluteAdmin', 'updatedAt', 'updatedBy'])
+        && changed().hasOnly(['plan', 'expiresAt', 'banned', 'banUntil', 'role', 'forceLogout', 'isAbsoluteAdmin', 'updatedAt', 'updatedBy'])
         && (request.auth.uid == uid || !protectedTarget() || (isPrimaryAbsUid(request.auth.uid) && !isPrimaryAbsUid(uid)))
         && request.resource.data.plan in ['free', 'pro', 'vip']
         && request.resource.data.banned is bool
+        && (request.resource.data.get('banUntil', null) == null || request.resource.data.get('banUntil', null) is timestamp)
         && (request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp)
-        // cermin di dokumen akun harus sama dengan daftar di config/
         && (!changed().hasAny(['isAbsoluteAdmin'])
           || request.resource.data.isAbsoluteAdmin == (uid in absAfter()))
         && (!changed().hasAny(['role'])
           || request.resource.data.role == (uid in adminsAfter() ? 'admin' : 'user'))
         && (!changed().hasAny(['banned']) || request.resource.data.banned == false || !(uid in absAfter()))
-        // Admin Absolut tidak bisa di-kick: cabut statusnya lebih dulu
+        && (!changed().hasAny(['banUntil']) || request.resource.data.get('banUntil', null) == null || !(uid in absAfter()))
         && (!changed().hasAny(['forceLogout'])
           || (request.resource.data.forceLogout == request.time && !(uid in absAfter())));
 
       allow delete: if false;
     }
 
-    // ---------- proyek pribadi (sinkronisasi) ----------
     match /users/{userId}/projects/{projectId} {
       allow read, write: if owner(userId) && notBanned() && sessionOk();
     }
 
-    // ---------- kontak pribadi ----------
     match /users/{userId}/contacts/{contactId} {
       allow read, delete: if owner(userId) && sessionOk();
+      allow get: if request.auth.uid == contactId && active();
       allow create, update: if owner(userId) && notBanned() && sessionOk()
         && contactId != userId
         && request.resource.data.keys().hasOnly(['uid', 'name', 'savedAt'])
@@ -401,14 +412,57 @@ service cloud.firestore {
         && request.resource.data.savedAt is int;
     }
 
-    // ---------- status online & "sedang mengetik" di live chat ----------
-    // Hanya nama tampilan dan waktu. Email tidak pernah disimpan di sini.
+    function inContacts(a, b) { return exists(/databases/$(database)/documents/users/$(a)/contacts/$(b)); }
+    function mutualWith(other) { return inContacts(request.auth.uid, other) && inContacts(other, request.auth.uid); }
+    function active() { return signedIn() && notBanned() && sessionOk(); }
+    function mailId(id) { return id.matches('[0-9]{13}_[a-z0-9]{8}'); }
+    function validProject(p) {
+      return p is map
+        && p.keys().hasOnly(['v', 'name', 'clips', 'tracks', 'media', 'bytes', 'enc', 'data'])
+        && p.v == 1 && str(p.name, 40)
+        && p.clips is int && p.tracks is int && p.media is int && p.bytes is int
+        && p.enc in ['gz', 'json'] && str(p.data, 90000);
+    }
+
+    match /users/{userId}/direct_messages/{msgId} {
+      allow get: if active() && (request.auth.uid == userId || resource.data.from == request.auth.uid);
+      allow list: if active() && request.query.limit <= 50
+        && (request.auth.uid == userId || resource.data.from == request.auth.uid);
+      allow create: if active() && userId != request.auth.uid && mailId(msgId) && mutualWith(userId)
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'text', 'ts'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to == userId
+        && str(request.resource.data.fromName, 24)
+        && str(request.resource.data.text, 300)
+        && request.resource.data.ts == request.time;
+      allow update: if false;
+      allow delete: if active() && (request.auth.uid == userId || resource.data.from == request.auth.uid);
+    }
+
+    match /users/{userId}/shared_projects/{shareId} {
+      allow get: if active() && (request.auth.uid == userId || resource.data.from == request.auth.uid);
+      allow list: if active() && request.query.limit <= 15
+        && (request.auth.uid == userId || resource.data.from == request.auth.uid);
+      allow create: if active() && userId != request.auth.uid && mailId(shareId) && mutualWith(userId)
+        && allowed('send_project_chat')
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'project', 'ts'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to == userId
+        && str(request.resource.data.fromName, 24)
+        && validProject(request.resource.data.project)
+        && request.resource.data.ts == request.time;
+      allow update: if active() && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['importedAt'])
+        && request.resource.data.importedAt == request.time;
+      allow delete: if active() && (request.auth.uid == userId || resource.data.from == request.auth.uid);
+    }
+
     match /chat_presence/{uid} {
       function p() { return request.resource.data; }
       function mayChat() { return signedIn() && notBanned() && sessionOk() && allowed('live_chat_global'); }
 
-      allow get: if mayChat();
-      allow list: if mayChat() && request.query.limit <= 60;
+      allow get: if isAdmin() || mayChat();
+      allow list: if isAdmin() || (mayChat() && request.query.limit <= 60);
       allow create, update: if owner(uid) && mayChat()
         && p().keys().hasOnly(['uid', 'name', 'lastSeen', 'typingAt'])
         && p().keys().hasAll(['uid', 'name', 'lastSeen', 'typingAt'])
@@ -416,11 +470,9 @@ service cloud.firestore {
         && str(p().name, 24)
         && p().lastSeen == request.time
         && (p().typingAt == null || p().typingAt == request.time);
-      // Pemilik (logout, diblokir) atau admin (saat blokir/kick) menghapus status.
       allow delete: if owner(uid) || (isAdmin() && !isAbs(uid));
     }
 
-    // ---------- live chat global ----------
     match /global_chat/{messageId} {
       function msg() { return request.resource.data; }
       function baseOk() {
@@ -431,7 +483,7 @@ service cloud.firestore {
       }
       function textOk() { return msg().keys().hasOnly(['uid', 'name', 'text', 'ts']); }
       function projectOk() {
-        return msg().keys().hasOnly(['uid', 'name', 'text', 'ts', 'type', 'project', 'to', 'toName'])
+        return msg().keys().hasOnly(['uid', 'name', 'text', 'ts', 'type', 'project'])
           && msg().type == 'project'
           && msg().project is map
           && msg().project.keys().hasOnly(['v', 'name', 'clips', 'tracks', 'media', 'bytes', 'enc', 'data'])
@@ -442,18 +494,16 @@ service cloud.firestore {
           && msg().project.media is int
           && msg().project.bytes is int
           && msg().project.enc in ['gz', 'json']
-          && str(msg().project.data, 90000)
-          && (!('to' in msg()) || (str(msg().to, 128) && str(msg().toName, 24)));
+          && str(msg().project.data, 90000);
       }
 
-      allow get: if signedIn() && notBanned() && sessionOk() && allowed('live_chat_global');
-      allow list: if signedIn() && request.query.limit <= 50 && notBanned() && sessionOk() && allowed('live_chat_global');
+      allow get: if isAdmin() || (signedIn() && notBanned() && sessionOk() && allowed('live_chat_global'));
+      allow list: if isAdmin() || (signedIn() && request.query.limit <= 50 && notBanned() && sessionOk() && allowed('live_chat_global'));
       allow create: if signedIn() && notBanned() && sessionOk() && allowed('live_chat_global') && baseOk()
         && (textOk() || (projectOk() && allowed('send_project_chat')));
 
-      // Pembersihan pesan berumur lebih dari 3 jam oleh pengguna mana pun yang login.
-      allow delete: if signedIn() && (resource == null || (resource.data.ts is timestamp
-        && request.time > resource.data.ts + duration.value(3, 'h')));
+      allow delete: if isAdmin() || (signedIn() && (resource == null || (resource.data.ts is timestamp
+        && request.time > resource.data.ts + duration.value(3, 'h'))));
       allow update: if false;
     }
   }
@@ -462,16 +512,14 @@ service cloud.firestore {
 <script>
 'use strict';
 const DEFAULT_CONFIG={apiKey:'AIzaSyBl3XajammSMwGhAwNSw7w5xQ9rL1Ne7ao',authDomain:'cutpro-studio.firebaseapp.com',projectId:'cutpro-studio',appId:'1:274783332217:web:3e1fa2e990d38464ebb1a8'};
-/* Jangan pernah menaruh client secret atau service account di file ini. */
 const CFG_KEY='cutproadmin.config',SDK='https://www.gstatic.com/firebasejs/12.19.0/';
-const ONLINE_MS=5*60*1000,PLANS=['free','pro','vip'],PAGE=100,MAX_USERS=5000;
+const ONLINE_MS=45*1000,PLANS=['free','pro','vip'],PAGE=100,MAX_USERS=5000,MAX_CHAT=100;
 const BASE_FEATURES={
  export_1440p_4k:'Ekspor 1440p/2K & 4K',export_60fps:'Ekspor 60fps',ai_auto_edit:'AI Auto-Edit',auto_text_whisper:'Auto Text Whisper lokal',
  multi_overlay:'Multi-Overlay (tumpuk & geser layer)',live_chat_global:'Live Chat Global',send_project_chat:'Kirim Project di Live Chat',
  custom_font_dafont:'Impor Font DaFont / URL',stickers_pack:'Katalog Stiker',transitions_pack:'Katalog Transisi'};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-/* seluruh teks dari database dimasukkan lewat textContent: nama/email pengguna tidak pernah jadi HTML */
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs||{})){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}
  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
 let toastTimer;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3500)}
@@ -487,9 +535,7 @@ function errText(e){const c=e&&e.code||'';
  if(c==='resource-exhausted')return 'Kuota harian Firebase habis.';
  return e&&e.message||String(e)}
 
-/* ---------- konfigurasi ---------- */
 function readConfig(){try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c&&c.apiKey&&c.projectId)return c}catch(e){}return DEFAULT_CONFIG}
-/* menerima JSON, potongan "const firebaseConfig = {...}", maupun blok CUTPRO_CONFIG */
 function parseConfig(text){const out={};for(const k of['apiKey','authDomain','projectId','appId']){const m=text.match(new RegExp(k+'["\']?\\s*:\\s*["\']([^"\'\\s]+)["\']'));if(!m)throw new Error('Nilai '+k+' tidak ditemukan.');out[k]=m[1]}return out}
 function configForm(box){const c=readConfig(),area=el('textarea',{'aria-label':'CUTPRO_CONFIG',spellcheck:'false'}),msg=el('p',{class:'err',role:'alert'});area.value=JSON.stringify(c,null,2);
  box.replaceChildren(el('div',{class:'stack'},
@@ -498,13 +544,12 @@ function configForm(box){const c=readConfig(),area=el('textarea',{'aria-label':'
    el('button',{type:'button',class:'pri',onclick(){try{localStorage.setItem(CFG_KEY,JSON.stringify(parseConfig(area.value)));location.reload()}catch(e){msg.textContent=e.message}}},'Simpan & muat ulang'),
    el('button',{type:'button',onclick(){try{localStorage.removeItem(CFG_KEY)}catch(e){}location.reload()}},'Pakai bawaan'))))}
 
-/* ---------- Firebase & gerbang admin ---------- */
 let fb=null,me=null,isIn=false,unsubs=[],timer=0,checking=0;
-const users=new Map();let admins=[],absolutes=[],absExists=false,absReady=false,features=null,draft=null,dirty=false,usersReady=false,limitShown=PAGE;
+const users=new Map(),presences=new Map();
+let admins=[],absolutes=[],absExists=false,absReady=false,features=null,draft=null,dirty=false,usersReady=false,chatReady=false,messages=[],limitShown=PAGE;
 
 function loadFirebase(){if(fb)return Promise.resolve(fb);return fbLoading||(fbLoading=(async()=>{try{
   const [app,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SDK+f)));
-  /* nama app sendiri: sesi admin tidak bercampur dengan sesi login CutPro Studio */
   const a=app.initializeApp(readConfig(),'cutpro-admin');
   const auth=au.initializeAuth(a,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence]});
   await auth.authStateReady();
@@ -530,43 +575,48 @@ async function onUser(user){me=user;const run=++checking;
 function deny(){gate('denied','Akun '+(me.email||'ini')+' bukan admin. Panel admin tidak bisa dibuka dengan akun ini. Jika seharusnya admin, minta admin lain menambahkan UID berikut ke config/admins, atau periksa apakah rules sudah dipublikasikan.')}
 
 function enter(){isIn=true;$('#gate').hidden=true;$('#app').hidden=false;$('#loginMsg').textContent='';$('#pass').value='';$('#who').textContent=me.email||me.uid;
- usersReady=false;users.clear();features=null;draft=null;dirty=false;renderAll();listen();timer=setInterval(()=>{renderStats();renderUsers()},30000)}
-function stopData(){for(const u of unsubs)u();unsubs=[];clearInterval(timer);users.clear();admins=[];absolutes=[];absExists=absReady=false;features=null;draft=null;dirty=false;usersReady=false;$('#userList').replaceChildren();$('#onlineList').replaceChildren()}
+ usersReady=chatReady=false;users.clear();presences.clear();messages=[];features=null;draft=null;dirty=false;renderAll();listen();timer=setInterval(()=>{renderStats();renderUsers();renderChat()},15000)}
+function stopData(){for(const u of unsubs)u();unsubs=[];clearInterval(timer);users.clear();presences.clear();messages=[];admins=[];absolutes=[];absExists=absReady=false;features=null;draft=null;dirty=false;usersReady=chatReady=false;$('#userList').replaceChildren();$('#onlineList').replaceChildren();$('#chatList').replaceChildren();$('#presenceList').replaceChildren()}
 function banner(text){$('#banner').textContent=text;$('#banner').hidden=!text}
 
 function listen(){const {fs,db}=fb;banner('');
- unsubs.push(fs.onSnapshot(fs.doc(db,'config','absolute_admins'),d=>{const list=d.exists()&&d.data().uids;absExists=d.exists();absolutes=Array.isArray(list)?list.slice():[];absReady=true;closeDialog();repairSoon();renderStats();renderUsers();renderAdmins()},
+ unsubs.push(fs.onSnapshot(fs.doc(db,'config','absolute_admins'),d=>{const list=d.exists()&&d.data().uids;absExists=d.exists();absolutes=Array.isArray(list)?list.slice():[];absReady=true;closeDialog();repairSoon();renderStats();renderUsers();renderAdmins();renderChat()},
    e=>{console.warn(e);banner('Gagal memuat daftar Admin Absolut: '+errText(e)+' Pastikan rules terbaru sudah dipublikasikan.')}));
  watchMySession();
  const fail=what=>e=>{console.warn(e);banner('Gagal memuat '+what+': '+errText(e))};
  unsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'user_directory'),fs.limit(MAX_USERS)),snap=>{
    users.clear();snap.forEach(d=>{const x=d.data({serverTimestamps:'estimate'}),ms=v=>v&&v.toMillis?v.toMillis():0;
-    users.set(d.id,{uid:d.id,name:String(x.name||'(tanpa nama)'),email:String(x.email||''),plan:PLANS.includes(x.plan)?x.plan:'free',expiresAt:ms(x.expiresAt),banned:!!x.banned,lastSeen:ms(x.lastSeen),createdAt:ms(x.createdAt),absFlag:x.isAbsoluteAdmin===true})});
-   usersReady=true;repairSoon();if(snap.size>=MAX_USERS)banner('Hanya '+MAX_USERS+' akun pertama yang dimuat.');renderStats();renderUsers();renderAdmins()},fail('daftar pengguna')));
+    users.set(d.id,{uid:d.id,name:String(x.name||'(tanpa nama)'),email:String(x.email||''),plan:PLANS.includes(x.plan)?x.plan:'free',expiresAt:ms(x.expiresAt),banned:!!x.banned,banUntil:ms(x.banUntil),lastSeen:ms(x.lastSeen),createdAt:ms(x.createdAt),absFlag:x.isAbsoluteAdmin===true})});
+   usersReady=true;repairSoon();if(snap.size>=MAX_USERS)banner('Hanya '+MAX_USERS+' akun pertama yang dimuat.');renderStats();renderUsers();renderAdmins();renderChat()},fail('daftar pengguna')));
+ unsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'global_chat'),fs.orderBy('ts','desc'),fs.limit(MAX_CHAT)),snap=>{
+   messages=[];snap.forEach(d=>{const x=d.data({serverTimestamps:'estimate'}),ms=v=>v&&v.toMillis?v.toMillis():0;
+    messages.push({id:d.id,uid:String(x.uid||''),name:String(x.name||'(tanpa nama)'),text:String(x.text||''),type:String(x.type||'text'),project:x.project&&typeof x.project==='object'?x.project:null,ts:ms(x.ts)})});
+   chatReady=true;renderChat()},fail('live chat global')));
+ unsubs.push(fs.onSnapshot(fs.query(fs.collection(db,'chat_presence'),fs.limit(60)),snap=>{
+   presences.clear();snap.forEach(d=>{const x=d.data({serverTimestamps:'estimate'}),ms=v=>v&&v.toMillis?v.toMillis():0;
+    presences.set(d.id,{uid:d.id,name:String(x.name||'(tanpa nama)'),lastSeen:ms(x.lastSeen),typingAt:ms(x.typingAt)})});
+   renderChat()},fail('kehadiran chat')));
  unsubs.push(fs.onSnapshot(fs.doc(db,'app_config','features'),d=>{features=d.exists()?d.data().features||{}:null;
    if(dirty){$('#featState').textContent='Data di server berubah. Menyimpan akan menimpanya; tekan Batalkan untuk memuat yang baru.';return}
    draft=makeDraft();renderFeatures()},fail('aturan fitur')));
  unsubs.push(fs.onSnapshot(fs.doc(db,'config','admins'),d=>{const list=d.exists()&&d.data().uids;
-   if(!Array.isArray(list)||!list.includes(me.uid)){if(!d.metadata.fromCache)deny();return}admins=list.slice();renderUsers();renderAdmins()},
+   if(!Array.isArray(list)||!list.includes(me.uid)){if(!d.metadata.fromCache)deny();return}admins=list.slice();renderUsers();renderAdmins();renderChat()},
    e=>{if(e&&e.code==='permission-denied')deny();else fail('daftar admin')(e)}))}
 
-/* sesi panel ini sendiri: blokir dan kick dari admin lain langsung mengeluarkan (rules menolaknya juga) */
 function watchMySession(){const {fs,db}=fb,user=me;
  unsubs.push(fs.onSnapshot(fs.doc(db,'user_directory',user.uid),async d=>{if(!d.exists())return;const x=d.data();if(x.isAbsoluteAdmin===true||absolutes.includes(user.uid))return;
+   const banUntilMs=x.banUntil&&x.banUntil.toMillis?x.banUntil.toMillis():0;
    let out='';if(x.banned)out='Akun ini diblokir.';
+   else if(banUntilMs>Date.now())out='Akun terkena ban sementara hingga '+new Date(banUntilMs).toLocaleString('id-ID')+'.';
    else if(x.forceLogout&&x.forceLogout.toMillis){const c=(await user.getIdTokenResult()).claims;if((Number(c.auth_time)+1)*1000<=x.forceLogout.toMillis())out='Sesimu dikeluarkan oleh admin. Silakan login ulang.'}
    if(out&&me===user&&isIn){$('#loginMsg').textContent=out;fb.au.signOut(fb.auth)}},e=>console.warn(e)))}
 
-/* ---------- Admin Absolut & peran ---------- */
-/* Penjaga di sisi panel. Penegakan sebenarnya ada di firestore.rules. */
 const isAbs=uid=>absolutes.includes(uid)||!!(users.get(uid)&&users.get(uid).absFlag);
 const isPrimaryAbs=uid=>absolutes.length>0&&absolutes[0]===uid;
 const isAdm=uid=>admins.includes(uid);
-/* target Admin Absolut dan yang login BUKAN pemiliknya DAN BUKAN Admin Absolut Pertama (atau target adalah Admin Absolut Pertama) */
 const isProtectedAbsolute=uid=>Boolean(isAbs(uid))&&me.uid!==uid&&!(isPrimaryAbs(me.uid)&&!isPrimaryAbs(uid));
 const LOCKED_MSG='Akun Admin Absolut tidak dapat diubah oleh admin lain.';
-const NO_BAN_MSG='Admin Absolut tidak bisa diblokir atau di-kick. Cabut statusnya lebih dulu.';
-/* ABSOLUT UTAMA tidak boleh pergi selagi masih ada Admin Absolut lain */
+const NO_BAN_MSG='Admin Absolut tidak bisa diblokir, di-ban sementara, atau di-kick. Cabut statusnya lebih dulu.';
 const primaryMustStay=uid=>isPrimaryAbs(uid)&&absolutes.length>1;
 const STAY_MSG='Cabut dulu status semua Admin Absolut lain sebelum melepas status ABSOLUT UTAMA.';
 const canGrant=uid=>absReady&&!isAbs(uid)&&(isPrimaryAbs(me.uid)||(!absolutes.length&&uid===me.uid));
@@ -574,10 +624,8 @@ const who=uid=>{const u=users.get(uid);return u?u.email||u.name:uid};
 function guard(uid){if(!absReady){toast('Daftar Admin Absolut belum termuat. Coba lagi.');return false}
  if(isProtectedAbsolute(uid)){toast(LOCKED_MSG);return false}return true}
 const badge=uid=>isPrimaryAbs(uid)?el('span',{class:'tag abs'},'ABSOLUT UTAMA'):isAbs(uid)?el('span',{class:'tag abs'},'ADMIN ABSOLUT'):isAdm(uid)?el('span',{class:'tag adm'},'ADMIN'):null;
-/* hapus status online chat; gagal (rules lama) diabaikan, statusnya toh kedaluwarsa sendiri */
 const dropPresence=uid=>fb.fs.deleteDoc(fb.fs.doc(fb.db,'chat_presence',uid)).catch(e=>console.info(e));
 const stampBy=()=>({updatedAt:fb.fs.serverTimestamp(),updatedBy:me.uid});
-/* daftar di config/ dan cermin di dokumen akun ditulis dalam satu batch: keduanya berhasil atau keduanya batal */
 async function commitBatch(build,done){const {fs,db}=fb,batch=fs.writeBatch(db);
  try{build(batch,fs,db);await withTimeout(batch.commit());toast(done)}catch(e){console.warn(e);toast('Gagal: '+errText(e))}}
 const mirror=(batch,fs,db,uid,data)=>{if(isProtectedAbsolute(uid))throw new Error(LOCKED_MSG);if(users.has(uid))batch.update(fs.doc(db,'user_directory',uid),{...data,...stampBy()})};
@@ -591,7 +639,7 @@ function grantAbsolute(uid){if(!guard(uid))return;if(!canGrant(uid))return toast
   commitBatch((b,fs,db)=>{const ref=fs.doc(db,'config','absolute_admins');
    if(absExists)b.update(ref,{uids:fs.arrayUnion(uid),updatedAt:fs.serverTimestamp()});else b.set(ref,{uids:[uid],updatedAt:fs.serverTimestamp()});
    b.update(fs.doc(db,'config','admins'),{uids:fs.arrayUnion(uid),updatedAt:fs.serverTimestamp()});
-   mirror(b,fs,db,uid,{isAbsoluteAdmin:true,role:'admin',banned:false})},'Status Admin Absolut ditetapkan')},null,'ABSOLUT')}
+   mirror(b,fs,db,uid,{isAbsoluteAdmin:true,role:'admin',banned:false,banUntil:null})},'Status Admin Absolut ditetapkan')},null,'ABSOLUT')}
 
 function releaseAbsolute(uid){if(!guard(uid)||!isAbs(uid))return;
  const mine=uid===me.uid;
@@ -608,58 +656,96 @@ function kickUser(uid){if(uid===me.uid)return toast('Gunakan tombol Keluar untuk
   if(isAbs(uid))return toast(NO_BAN_MSG);
   commitBatch((b,fs,db)=>mirror(b,fs,db,uid,{forceLogout:fs.serverTimestamp()}),'Sesi akun dikeluarkan').then(()=>dropPresence(uid))})}
 
-/* jika status absolut ada di daftar tetapi belum tercermin di dokumen akun sendiri, lengkapi */
 let repaired='',repairTimer=0;
-/* ditunda sebentar supaya kedua listener sudah menerima hasil batch yang sama */
 const repairSoon=()=>{clearTimeout(repairTimer);repairTimer=setTimeout(repairMine,1500)};
 function repairMine(){const u=me&&users.get(me.uid);if(!u||u.absFlag||!absolutes.includes(me.uid)||repaired===me.uid)return;repaired=me.uid;const {fs,db}=fb;
  fs.updateDoc(fs.doc(db,'user_directory',me.uid),{isAbsoluteAdmin:true,...stampBy()}).catch(e=>console.warn(e))}
 
-/* ---------- ringkasan ---------- */
 const effPlan=u=>u.plan!=='free'&&u.expiresAt&&u.expiresAt<=Date.now()?'free':u.plan;
 const expired=u=>u.plan!=='free'&&!!u.expiresAt&&u.expiresAt<=Date.now();
-const online=u=>!u.banned&&u.lastSeen&&Date.now()-u.lastSeen<ONLINE_MS;
+const tempBanned=u=>!u.banned&&!!u.banUntil&&u.banUntil>Date.now();
+const anyBanned=u=>!!u.banned||tempBanned(u);
+const online=u=>!anyBanned(u)&&u.lastSeen&&Date.now()-u.lastSeen<ONLINE_MS;
 function ago(ms){if(!ms)return 'belum pernah';const s=Math.max(0,(Date.now()-ms)/1000);if(s<60)return 'baru saja';if(s<3600)return Math.floor(s/60)+' menit lalu';if(s<86400)return Math.floor(s/3600)+' jam lalu';return Math.floor(s/86400)+' hari lalu'}
 const dateText=ms=>new Date(ms).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+
 function renderStats(){const list=[...users.values()],today=new Date().setHours(0,0,0,0),on=list.filter(online);
  const set=(id,v)=>$(id).textContent=usersReady?v:'–';
- set('#sTotal',list.length);set('#sOnline',on.length);set('#sToday',list.filter(u=>u.lastSeen>=today).length);set('#sBan',list.filter(u=>u.banned).length);
+ set('#sTotal',list.length);set('#sOnline',on.length);set('#sToday',list.filter(u=>u.lastSeen>=today).length);set('#sBan',list.filter(anyBanned).length);
  const color={free:'var(--mut)',pro:'var(--acc)',vip:'var(--gold)'};
  $('#plans').replaceChildren(...PLANS.map(p=>{const n=list.filter(u=>effPlan(u)===p).length,i=el('i');i.style.width=(list.length?n/list.length*100:0)+'%';i.style.background=color[p];
   return el('div',{class:'bar'},el('span',{class:'tag '+p},p),el('div',{},i),el('b',{},usersReady?String(n):'–'))}));
  const rows=on.sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,12).map(u=>el('div',{class:'line'},el('span',{class:'dot on'}),el('span',{},u.name+(u.email&&u.email!==u.name?' · '+u.email:'')),el('span',{class:'tag '+effPlan(u)},effPlan(u))));
- $('#onlineList').replaceChildren(...(rows.length?rows:[el('p',{class:'note'},usersReady?'Belum ada pengguna online.':'Memuat…')]))}
+ $('#onlineList').replaceChildren(...(rows.length?rows:[el('p',{class:'note'},usersReady?'Belum ada pengguna online dalam 45 detik terakhir.':'Memuat…')]))}
 
-/* ---------- pengguna ---------- */
 function filtered(){const q=$('#q').value.trim().toLowerCase(),p=$('#fPlan').value,s=$('#fStat').value;
  return [...users.values()].filter(u=>(!q||(u.name+' '+u.email+' '+u.uid).toLowerCase().includes(q))&&(!p||effPlan(u)===p)&&
-  (!s||(s==='on'&&online(u))||(s==='off'&&!online(u))||(s==='ban'&&u.banned)||(s==='exp'&&expired(u))||(s==='adm'&&isAdm(u.uid))||(s==='abs'&&isAbs(u.uid)))).sort((a,b)=>b.lastSeen-a.lastSeen)}
+  (!s||(s==='on'&&online(u))||(s==='off'&&!online(u))||(s==='ban'&&u.banned)||(s==='tban'&&tempBanned(u))||(s==='exp'&&expired(u))||(s==='adm'&&isAdm(u.uid))||(s==='abs'&&isAbs(u.uid)))).sort((a,b)=>b.lastSeen-a.lastSeen)}
+
 function renderUsers(){const box=$('#userList');
- /* jangan bangun ulang saat admin sedang memilih paket di salah satu baris */
  if(box.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
  const list=filtered();$('#count').textContent=usersReady?list.length+' dari '+users.size+' akun':'Memuat akun…';
  const rows=list.slice(0,limitShown).map(u=>{
   const sel=el('select',{'aria-label':'Paket '+u.name},PLANS.map(p=>el('option',{value:p},p.toUpperCase())));sel.value=u.plan;sel.disabled=isProtectedAbsolute(u.uid);if(sel.disabled)sel.title=LOCKED_MSG;
   sel.onchange=()=>{const p=sel.value;sel.blur();if(!guard(u.uid))return renderUsers();confirmBox('Ubah paket','Ubah paket '+u.name+' menjadi '+p.toUpperCase()+'?'+(p==='free'?'':' Masa aktif lama dipertahankan jika masih berlaku, selain itu permanen.'),
-    ()=>saveUser(u.uid,{plan:p,expiresAt:p==='free'||u.expiresAt<=Date.now()?0:u.expiresAt,banned:u.banned}),renderUsers)};
+    ()=>saveUser(u.uid,{plan:p,expiresAt:p==='free'||u.expiresAt<=Date.now()?0:u.expiresAt,banned:u.banned,banUntil:u.banUntil}),renderUsers)};
+  const tban=tempBanned(u);
+  const showEmail=u.email&&u.email.toLowerCase()!==u.name.toLowerCase();
   return el('div',{class:'user','data-uid':u.uid},
-   el('div',{class:'c1'},el('div',{class:'nm'},el('span',{class:'dot'+(online(u)?' on':''),title:online(u)?'Online':'Offline'}),el('span',{},u.name)),badge(u.uid),el('div',{class:'em'},u.email),el('button',{class:'uid mono',title:'Salin UID',onclick:()=>copy(u.uid)},u.uid)),
-   el('div',{},el('span',{class:'tag '+u.plan},u.plan),' ',u.banned?el('span',{class:'tag ban'},'banned'):null,expired(u)?el('span',{class:'tag exp'},'kedaluwarsa'):null,
-     el('div',{class:'note'},u.plan==='free'?'Tanpa masa aktif':u.expiresAt?'s.d. '+dateText(u.expiresAt):'Permanen')),
+   el('div',{class:'c1'},
+    el('div',{class:'nm'},el('span',{class:'dot'+(online(u)?' on':''),title:online(u)?'Online':'Offline'}),el('span',{},u.name),badge(u.uid)),
+    showEmail?el('div',{class:'em'},u.email):null,
+    el('button',{class:'uid mono',title:'Salin UID',onclick:()=>copy(u.uid)},u.uid)),
+   el('div',{},el('span',{class:'tag '+u.plan},u.plan),' ',
+     u.banned?el('span',{class:'tag ban'},'banned'):tban?el('span',{class:'tag tban'},'ban sementara'):null,' ',
+     expired(u)?el('span',{class:'tag exp'},'kedaluwarsa'):null,
+     el('div',{class:'note'},u.banned?'Diblokir permanen':tban?'Ban s.d. '+dateText(u.banUntil):u.plan==='free'?'Tanpa masa aktif':u.expiresAt?'s.d. '+dateText(u.expiresAt):'Permanen')),
    el('div',{},el('div',{},online(u)?'Online':ago(u.lastSeen)),el('div',{class:'note'},u.lastSeen?dateText(u.lastSeen):'')),
    el('div',{class:'acts'},sel,el('button',{onclick:()=>editUser(u.uid)},'Atur'),
-     isProtectedAbsolute(u.uid)?el('span',{class:'shield'},'🛡 Dilindungi'):u.uid===me.uid?null:isAbs(u.uid)&&!u.banned?null:[isAbs(u.uid)?null:el('button',{onclick:()=>kickUser(u.uid)},'Kick'),
-     el('button',{class:u.banned?'':'dng',onclick:()=>{if(!guard(u.uid))return;confirmBox(u.banned?'Buka blokir':'Blokir akun',(u.banned?'Buka blokir ':'Blokir ')+u.name+'?',()=>saveUser(u.uid,{plan:u.plan,expiresAt:u.expiresAt,banned:!u.banned}))}},u.banned?'Buka blokir':'Blokir')]))});
+     isProtectedAbsolute(u.uid)?el('span',{class:'shield'},'🛡 Dilindungi'):u.uid===me.uid?null:[
+      el('button',{onclick:()=>kickUser(u.uid)},'Kick'),
+      el('button',{class:'warn',onclick:()=>tempBanBox(u.uid)},tban?'Ubah ban':'Ban jam'),
+      el('button',{class:u.banned?'':'dng',onclick:()=>{if(!guard(u.uid))return;confirmBox(u.banned?'Buka blokir':'Blokir akun',(u.banned?'Buka blokir ':'Blokir ')+u.name+'?',()=>saveUser(u.uid,{plan:u.plan,expiresAt:u.expiresAt,banned:!u.banned,banUntil:!u.banned?0:u.banUntil}))}},u.banned?'Buka blokir':'Blokir')]))});
  box.replaceChildren(...(rows.length?rows:[el('div',{class:'empty'},usersReady?(users.size?'Tidak ada akun yang cocok dengan filter.':'Belum ada akun. Akun muncul setelah login di CutPro Studio versi terbaru.'):'Memuat…')]));
  $('#more').hidden=list.length<=limitShown}
+
 async function saveUser(uid,v){const {fs,db}=fb,u=users.get(uid);if(!u)return;
  if(!guard(uid))return renderUsers();
- const patch={};if(v.plan!==u.plan)patch.plan=v.plan;if(v.expiresAt!==u.expiresAt)patch.expiresAt=v.expiresAt?fs.Timestamp.fromMillis(v.expiresAt):null;
- if(!!v.banned!==u.banned){if(uid===me.uid)return renderUsers();if(v.banned&&isAbs(uid)){renderUsers();return toast(NO_BAN_MSG)}patch.banned=!!v.banned}
+ const patch={};
+ if(v.plan!==u.plan)patch.plan=v.plan;
+ if(v.expiresAt!==u.expiresAt)patch.expiresAt=v.expiresAt?fs.Timestamp.fromMillis(v.expiresAt):null;
+ const nextBanUntil=v.banUntil||0;
+ if(nextBanUntil!==(u.banUntil||0)){
+  if(nextBanUntil>0&&isAbs(uid)){renderUsers();return toast(NO_BAN_MSG)}
+  patch.banUntil=nextBanUntil>0?fs.Timestamp.fromMillis(nextBanUntil):null;
+ }
+ if(!!v.banned!==u.banned){
+  if(uid===me.uid)return renderUsers();
+  if(v.banned&&isAbs(uid)){renderUsers();return toast(NO_BAN_MSG)}
+  patch.banned=!!v.banned;
+  if(v.banned)patch.banUntil=null;
+ }
  if(!Object.keys(patch).length)return toast('Tidak ada perubahan');
  try{const job=fs.updateDoc(fs.doc(db,'user_directory',uid),{...patch,...stampBy()});
-  await withTimeout(job);toast('Perubahan tersimpan');if(patch.banned)dropPresence(uid)}
+  await withTimeout(job);toast('Perubahan tersimpan');if(patch.banned||(nextBanUntil>Date.now()))dropPresence(uid)}
  catch(e){console.warn(e);toast('Gagal menyimpan: '+errText(e));renderUsers()}}
+
+function tempBanBox(uid){const u=users.get(uid);if(!u)return;
+ if(!guard(uid))return;if(isAbs(uid))return toast(NO_BAN_MSG);
+ const curUntil=u.banUntil&&u.banUntil>Date.now()?u.banUntil:Date.now()+60*60*1000;
+ const dt=el('input',{type:'datetime-local',id:'tbUntil'});dt.value=toLocalInput(curUntil);
+ const msg=el('p',{class:'err',role:'alert'});
+ const quick=(mins)=>el('button',{type:'button',onclick(){dt.value=toLocalInput(Date.now()+mins*60000)}},mins>=60?(mins/60)+' jam':mins+' mnt');
+ dialog('Ban sementara — '+u.name,
+  el('p',{class:'note'},'Pengguna tidak bisa memakai chat/fitur aktif sampai waktu ban sementara berakhir.'),
+  el('div',{class:'row'},quick(15),quick(60),quick(360),quick(1440)),
+  el('label',{class:'f'},'Berlaku sampai',dt),
+  msg,
+  el('div',{class:'row'},
+   el('button',{class:'pri',onclick(){const ms=new Date(dt.value).getTime();if(!ms||ms<=Date.now()){msg.textContent='Pilih waktu di masa depan.';return}
+    closeDialog();saveUser(uid,{plan:u.plan,expiresAt:u.expiresAt,banned:false,banUntil:ms})}},'Terapkan ban'),
+   u.banUntil?el('button',{class:'dng',onclick(){closeDialog();saveUser(uid,{plan:u.plan,expiresAt:u.expiresAt,banned:u.banned,banUntil:0})}},'Cabut ban'):null,
+   el('button',{onclick:closeDialog},'Batal')))}
 
 function dialog(title,...kids){$('#dlgBox').replaceChildren(el('h2',{},title),...kids.flat().filter(c=>c!=null&&c!==false));$('#dlg').hidden=false}
 const closeDialog=()=>$('#dlg').hidden=true;
@@ -668,20 +754,37 @@ function confirmBox(title,text,yes,no,word){const cancel=()=>{closeDialog();no&&
  const input=word?el('input',{id:'okWord',autocomplete:'off',autocapitalize:'characters',oninput(){ok.disabled=input.value.trim().toUpperCase()!==word}}):null;
  dialog(title,el('p',{style:'margin:0;overflow-wrap:anywhere'},text),word?el('label',{class:'f'},'Ketik '+word+' untuk mengonfirmasi',input):null,el('div',{class:'row'},ok,el('button',{onclick:cancel},'Batal')))}
 const toLocalInput=ms=>{const d=new Date(ms-new Date(ms).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
+
 function editUser(uid){const u=users.get(uid);if(!u)return;
  const locked=isProtectedAbsolute(uid);
  const plan=el('select',{id:'ePlan'},PLANS.map(p=>el('option',{value:p},p.toUpperCase())));plan.value=u.plan;
  const perm=el('input',{type:'checkbox',id:'ePerm'});perm.checked=!u.expiresAt;
  const until=el('input',{type:'datetime-local',id:'eUntil'});until.value=toLocalInput(u.expiresAt||Date.now()+30*86400000);
+ const tbanActive=!!u.banUntil&&u.banUntil>Date.now();
+ const hasTemp=el('input',{type:'checkbox',id:'eHasTemp'});hasTemp.checked=tbanActive;
+ const banUntilInput=el('input',{type:'datetime-local',id:'eBanUntil'});banUntilInput.value=toLocalInput(tbanActive?u.banUntil:Date.now()+60*60*1000);
  const ban=el('input',{type:'checkbox',id:'eBan'});ban.checked=u.banned;ban.disabled=locked||uid===me.uid||(isAbs(uid)&&!u.banned);
  const msg=el('p',{class:'err',role:'alert'});
- const sync=()=>{const free=plan.value==='free';plan.disabled=locked;perm.disabled=locked||free;until.disabled=locked||free||perm.checked};plan.onchange=perm.onchange=sync;
+ const sync=()=>{
+  const free=plan.value==='free';
+  plan.disabled=locked;perm.disabled=locked||free;until.disabled=locked||free||perm.checked;
+  if(ban.checked)hasTemp.checked=false;
+  hasTemp.disabled=locked||ban.checked||(isAbs(uid)&&!tbanActive);
+  banUntilInput.disabled=locked||ban.checked||!hasTemp.checked;
+ };
+ plan.onchange=perm.onchange=hasTemp.onchange=ban.onchange=sync;
  const add=days=>el('button',{type:'button',class:'dur',disabled:locked,onclick(){if(!guard(uid))return;if(plan.value==='free')plan.value='pro';const cur=!perm.checked&&until.value?new Date(until.value).getTime():0;perm.checked=false;until.value=toLocalInput(Math.max(cur,Date.now())+days*86400000);sync()}},'+'+days+' hari');
+ const addBanHrs=hrs=>el('button',{type:'button',disabled:locked||ban.checked,onclick(){if(!guard(uid))return;hasTemp.checked=true;const cur=banUntilInput.value?new Date(banUntilInput.value).getTime():0;banUntilInput.value=toLocalInput(Math.max(cur,Date.now())+hrs*3600000);sync()}},'+'+hrs+' jam');
  dialog('Atur akun',
   el('div',{},el('b',{},u.name),el('div',{class:'note'},u.email),el('div',{class:'note mono'},u.uid),el('div',{class:'note'},'Terdaftar: '+(u.createdAt?dateText(u.createdAt):'tidak diketahui'))),
-  locked?el('p',{class:'lockNote',role:'note'},'🔒 Terkunci. Paket, masa berlaku, blokir, kick, peran, dan status Admin Absolut akun ini hanya bisa diubah oleh '+(isPrimaryAbs(uid)?'pemiliknya sendiri.':'pemiliknya atau ABSOLUT UTAMA.')):null,
+  locked?el('p',{class:'lockNote',role:'note'},'🔒 Terkunci. Paket, masa berlaku, blokir, ban sementara, kick, peran, dan status Admin Absolut akun ini hanya bisa diubah oleh '+(isPrimaryAbs(uid)?'pemiliknya sendiri.':'pemiliknya atau ABSOLUT UTAMA.')):null,
   el('label',{class:'f'+(locked?' locked':'')},'Paket langganan',plan),el('label',{class:'ck'+(locked?' locked':'')},perm,'Permanen (tanpa kedaluwarsa)'),el('label',{class:'f'+(locked?' locked':'')},'Berlaku sampai',until),
-  el('div',{class:'row'},add(7),add(30),add(365)),el('label',{class:'ck'+(locked?' locked':'')},ban,'Blokir akun (banned)'),
+  el('div',{class:'row'},add(7),add(30),add(365)),
+  el('div',{class:'sect'},
+   el('label',{class:'ck'+(locked?' locked':'')},hasTemp,'Ban sementara (banUntil)'),
+   el('label',{class:'f'+(locked?' locked':'')},'Batas ban sementara',banUntilInput),
+   el('div',{class:'row'},addBanHrs(1),addBanHrs(6),addBanHrs(24)),
+   el('label',{class:'ck'+(locked?' locked':'')},ban,'Blokir permanen (banned)')),
   el('div',{class:'sect'},el('div',{class:'row'},el('b',{},'Peran'),badge(uid)||el('span',{class:'tag free'},'PENGGUNA')),
    el('div',{class:'row'},
     locked?['Kick / keluarkan sesi','Turunkan peran','Cabut Admin Absolut'].map(t=>el('button',{type:'button',disabled:true},'🔒 '+t)):null,
@@ -690,11 +793,50 @@ function editUser(uid){const u=users.get(uid);if(!u)return;
     isAbs(uid)&&uid===me.uid?el('button',{class:'dng',id:'eRelease',disabled:primaryMustStay(uid),title:primaryMustStay(uid)?STAY_MSG:false,onclick:()=>releaseAbsolute(uid)},'Lepas status Admin Absolut'):null,
     isAbs(uid)&&uid!==me.uid&&!locked?el('button',{class:'dng',id:'eRevokeAbs',onclick:()=>releaseAbsolute(uid)},'Cabut Admin Absolut'):null)),msg,
   el('div',{class:'row'},el('button',{class:'pri',id:'eSave',disabled:locked,onclick(){if(!guard(uid))return;let end=0;if(plan.value!=='free'&&!perm.checked){end=new Date(until.value).getTime();if(!end){msg.textContent='Isi tanggal kedaluwarsa.';return}if(end<=Date.now()){msg.textContent='Tanggal kedaluwarsa harus di masa depan.';return}}
-     closeDialog();saveUser(uid,{plan:plan.value,expiresAt:end,banned:ban.checked})}},'Simpan'),el('button',{onclick:closeDialog},locked?'Tutup':'Batal')));
+     let banMs=0;
+     if(!ban.checked&&hasTemp.checked){banMs=new Date(banUntilInput.value).getTime();if(!banMs||banMs<=Date.now()){msg.textContent='Tanggal ban sementara harus di masa depan.';return}}
+     closeDialog();saveUser(uid,{plan:plan.value,expiresAt:end,banned:ban.checked,banUntil:banMs})}},'Simpan'),el('button',{onclick:closeDialog},locked?'Tutup':'Batal')));
  sync()}
 
-/* ---------- paket & fitur ---------- */
-/* key yang belum diatur dianggap aktif, sama seperti yang dilakukan CutPro Studio */
+async function deleteChatMsg(id){const {fs,db}=fb;
+ confirmBox('Hapus pesan','Hapus pesan ini secara permanen dari Live Chat Global?',async()=>{
+  try{await withTimeout(fs.deleteDoc(fs.doc(db,'global_chat',id)));toast('Pesan dihapus')}
+  catch(e){console.warn(e);toast('Gagal menghapus pesan: '+errText(e))}
+ })}
+
+function renderChat(){
+ const filter=($('#chatFilter')?$('#chatFilter').value.trim().toLowerCase():'');
+ const list=messages.filter(m=>!filter||(m.name+' '+m.uid+' '+m.text).toLowerCase().includes(filter));
+ $('#chatCount').textContent=chatReady?list.length+' dari '+messages.length+' pesan terbaru':'Memuat pesan…';
+ const rows=list.map(m=>{
+  const u=users.get(m.uid);
+  const tban=u&&tempBanned(u);
+  const proj=m.project?el('div',{class:'projChip'},'📦 Project: ',el('b',{},String(m.project.name||'proyek')),' · ',String(m.project.clips||0)+' klip'):null;
+  return el('div',{class:'msgItem'},
+   el('div',{class:'msgTop'},
+    el('div',{class:'row'},
+     el('b',{},m.name),
+     badge(m.uid),
+     u&&u.banned?el('span',{class:'tag ban'},'banned'):tban?el('span',{class:'tag tban'},'ban sementara'):null,
+     el('span',{class:'note mono'},m.uid),
+     el('span',{class:'note'},m.ts?dateText(m.ts):'baru saja')),
+    el('div',{class:'row'},
+     m.uid&&m.uid!==me.uid&&!isProtectedAbsolute(m.uid)&&!isAbs(m.uid)?el('button',{class:'warn',onclick:()=>tempBanBox(m.uid)},tban?'Ubah ban':'Ban jam'):null,
+     el('button',{class:'dng',onclick:()=>deleteChatMsg(m.id)},'Hapus'))),
+   el('div',{class:'msgBody'},m.text,proj))});
+ $('#chatList').replaceChildren(...(rows.length?rows:[el('div',{class:'empty'},chatReady?(messages.length?'Tidak ada pesan yang cocok dengan filter.':'Belum ada pesan di Live Chat Global.'):'Memuat…')]));
+
+ const pList=[...presences.values()].sort((a,b)=>b.lastSeen-a.lastSeen);
+ const pRows=pList.map(p=>{
+  const isOn=p.lastSeen&&Date.now()-p.lastSeen<ONLINE_MS;
+  const isTyping=p.typingAt&&Date.now()-p.typingAt<10000;
+  return el('div',{class:'line'},
+   el('span',{class:'dot'+(isOn?' on':'')}),
+   el('span',{},p.name+(isTyping?' · mengetik…':'')),
+   el('span',{class:'note'},p.lastSeen?ago(p.lastSeen):''))});
+ $('#presenceList').replaceChildren(...(pRows.length?pRows:[el('p',{class:'note'},'Belum ada pengguna aktif di chat_presence.')]));
+}
+
 function makeDraft(){const out={};for(const key of new Set([...Object.keys(BASE_FEATURES),...Object.keys(features||{})])){const f=(features||{})[key]||{};
   out[key]={label:String(f.label||BASE_FEATURES[key]||key),free:f.free!==false,pro:f.pro!==false,vip:f.vip!==false}}return out}
 function setDirty(v){dirty=v;$('#featSave').disabled=$('#featUndo').disabled=!v;$('#featState').textContent=v?'Ada perubahan yang belum disimpan.':''}
@@ -712,7 +854,6 @@ $('#addFeat').onsubmit=e=>{e.preventDefault();if(!draft)return;const key=$('#nKe
  if(Object.prototype.hasOwnProperty.call(draft,key))return toast('Key itu sudah ada');
  draft[key]={label:label||key,free:false,pro:true,vip:true};$('#nKey').value='';$('#nLabel').value='';setDirty(true);renderFeatures();toast('Ditambahkan. Tekan Simpan.')};
 
-/* ---------- pengaturan ---------- */
 function renderAdmins(){$('#absInfo').textContent=!absReady?'Memuat status Admin Absolut…':absolutes.length?'':'Belum ada Admin Absolut. Admin pertama yang mengangkat dirinya sendiri akan menjadi Admin Absolut pertama.';
  $('#adminList').replaceChildren(...admins.map(uid=>{const u=users.get(uid),mine=uid===me.uid;
  return el('div',{class:'line wrap','data-uid':uid},el('span',{class:'dot'+(u&&online(u)?' on':'')}),el('span',{class:'mono',title:uid},who(uid)+(mine?' (kamu)':'')),badge(uid),
@@ -723,10 +864,10 @@ function renderAdmins(){$('#absInfo').textContent=!absReady?'Memuat status Admin
 $('#addAdmin').onsubmit=e=>{e.preventDefault();const uid=$('#nAdmin').value.trim();if(!/^[A-Za-z0-9_-]{6,128}$/.test(uid))return toast('UID tidak valid');if(admins.includes(uid))return toast('UID itu sudah admin');
  $('#nAdmin').value='';setAdmin(uid,true)};
 
-/* ---------- antarmuka ---------- */
-function renderAll(){renderStats();renderUsers();renderFeatures();renderAdmins();setDirty(dirty)}
+function renderAll(){renderStats();renderUsers();renderChat();renderFeatures();renderAdmins();setDirty(dirty)}
 for(const b of $$('nav [data-tab]'))b.onclick=()=>{for(const x of $$('nav [data-tab]')){x.setAttribute('aria-selected',x===b);$('#t-'+x.dataset.tab).hidden=x!==b}scrollTo(0,0)};
 for(const id of['#q','#fPlan','#fStat'])$(id).oninput=()=>{limitShown=PAGE;renderUsers()};
+$('#chatFilter').oninput=()=>renderChat();
 $('#more').onclick=()=>{limitShown+=PAGE;renderUsers()};
 $('#dlg').onclick=e=>{if(e.target===$('#dlg')){closeDialog();renderUsers()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden){closeDialog();renderUsers()}});
