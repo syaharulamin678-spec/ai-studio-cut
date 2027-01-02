@@ -473,6 +473,7 @@ input.lkOff,select.lkOff,textarea.lkOff,button.lkOff,.chips.lkOff,label.lkOff{op
 .updActs{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .updActs button{min-height:44px}
 .updActs button[hidden]{display:none}
+#updDlg.updFallback{position:fixed;z-index:60;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;box-shadow:0 0 0 100vmax #0e1014f2}
 </style>
 </head>
 <body>
@@ -701,7 +702,7 @@ input.lkOff,select.lkOff,textarea.lkOff,button.lkOff,.chips.lkOff,label.lkOff{op
  <div class="updVers"><div>Versi kamu<b id="updNow"></b></div><div>Versi terbaru<b id="updNew"></b></div></div>
  <ul id="updLog"></ul>
  <p id="updMsg" role="status"></p>
- <div class="updActs"><button type="button" class="pri" id="updGo">Perbarui Sekarang</button><button type="button" id="updDl" hidden>Buka Tautan Unduhan</button><button type="button" id="updSkip">Lanjutkan ke Versi Ini</button><button type="button" id="updAgain">Cek lagi</button></div>
+ <div class="updActs"><button type="button" class="pri" id="updGo">Perbarui Sekarang</button><button type="button" id="updDl" hidden>Unduh File Aplikasi</button><button type="button" id="updSkip">Lanjutkan ke Versi Ini</button><button type="button" id="updAgain">Cek lagi</button></div>
 </dialog>
 <div id="modal" hidden><div id="modalBox"></div></div>
 <div id="toast" hidden></div>
@@ -6848,7 +6849,8 @@ addEventListener('resize',()=>{if(resizeFrame)return;resizeFrame=requestAnimatio
 if(window.ResizeObserver)new ResizeObserver(fitSoon).observe($('#stageWrap'));
 setInterval(()=>{if(exporting||cancelGesture||playing)return;window.requestIdleCallback?requestIdleCallback(()=>save(),{timeout:2000}):save()},5000);addEventListener('pagehide',save);
 
-addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))toast('Terjadi kendala: '+e.message)});
+/* "Script error." = detailnya disembunyikan browser (lintas asal, file://, content://): catat saja, toast-nya tidak memberi informasi */
+addEventListener('error',e=>{if(!e.message||/ResizeObserver/.test(e.message))return;if(/^Script error\.?$/i.test(e.message))return console.warn('Error tanpa detail:',e.filename||'(sumber disembunyikan)');toast('Terjadi kendala: '+e.message)});
 addEventListener('unhandledrejection',e=>toast('Terjadi kendala: '+(e.reason&&e.reason.message||e.reason)));
 const App=plugin('App');
 if(App)App.addListener('backButton',()=>{if(exporting)return toast('Tekan Batalkan untuk menghentikan ekspor');
@@ -7724,97 +7726,118 @@ addEventListener('click',e=>{if(!e.isTrusted||!e.target.closest)return;
  const pane=e.target.closest('.pane.lkPane');
  if(pane&&!e.target.closest('.lkBar,.lkRow>.lk,.catChips,#sfxCats,summary,input[type=search]')&&e.target.closest('button,input,select,textarea,label,.media'))lkStop(e,'Panel terkunci. Tekan "Buka Semua" untuk memakainya.')},true);
 lockSync();
-/* ---------- cek & pembaruan versi ---------- */
-const UPD_TIMEOUT=6000,UPD_RECHECK=15*60*1000,UPD_CACHE='cutpro.upd.forced',UPD_TRIED='cutpro.upd.tried';
+/* ---------- cek & pembaruan versi ----------
+   Sumber utama: dokumen Firestore app_config/release (diatur dari admin.html, tab Rilis).
+   version.json hanya cadangan bila dokumen belum dibuat atau Firestore tidak terjangkau. */
+const UPD_TIMEOUT=8000,UPD_RECHECK=15*60*1000,UPD_CACHE='cutpro.upd.forced',UPD_TRIED='cutpro.upd.tried';
 const upd={info:null,checking:null,at:0,skipped:'',busy:false,warned:false};
-const verOk=v=>typeof v==='string'&&/^\d{1,9}(\.\d{1,9}){0,3}$/.test(v.trim());
-function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
-const updUrl=u=>{try{const x=new URL(String(u||''));return x.protocol==='https:'?x.href:''}catch(e){return''}};
+/* "v1.2.0", " 1.2.0 " dan 2 dianggap sah; selain angka.angka ditolak */
+const verNorm=v=>String(v==null?'':v).trim().replace(/^v(?=\d)/i,'');
+const verOk=v=>/^\d{1,9}(\.\d{1,9}){0,3}$/.test(v);
+function verCmp(a,b){const x=verNorm(a).split('.').map(Number),y=verNorm(b).split('.').map(Number);for(let i=0;i<4;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
+const updUrl=u=>{try{const x=new URL(String(u||'').trim());return x.protocol==='https:'?x.href:''}catch(e){return''}};
+/* penyimpanan bisa ditolak pada file://, content://, atau mode privat: jangan sampai menggagalkan pengecekan */
+const updSave=(k,v)=>{try{if(v===null)store.del(k);else store.set(k,v)}catch(e){console.info('Status pembaruan tidak tersimpan:',e&&e.message||e)}};
 /* rapikan data rilis dari sumber mana pun; data tidak valid diabaikan */
-function updClean(r){if(!r||!verOk(r.version))return null;const version=r.version.trim();
- let min=verOk(r.minVersion)?r.minVersion.trim():'';if(min&&verCmp(min,version)>0)min=version;/* salah ketik minVersion tidak boleh mengunci semua orang */
+function updClean(r){if(!r||typeof r!=='object')return null;const version=verNorm(r.version);
+ if(!verOk(version)){if(r.version!=null)console.warn('Cek versi: format "version" tidak dikenal:',r.version);return null}
+ let min=verNorm(r.minVersion);if(!verOk(min))min='';if(min&&verCmp(min,version)>0)min=version;/* salah ketik minVersion tidak boleh mengunci semua orang */
  const log=Array.isArray(r.changelog)?r.changelog:String(r.changelog||'').split('\n');
- return{version,minVersion:min,forceUpdate:r.forceUpdate===true,changelog:log.map(x=>String(x).trim().slice(0,200)).filter(Boolean).slice(0,12),downloadUrl:updUrl(r.downloadUrl)}}
-async function updFetch(url){const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),UPD_TIMEOUT);
- try{const r=await fetch(url,{cache:'no-store',signal:ac.signal});if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
- finally{clearTimeout(timer)}}
-async function updFromFile(){const path=CUTPRO_CONFIG.versionUrl;if(!path)return null;const url=new URL(path,location.href);if(!/^https?:$/.test(url.protocol))return null;
- url.searchParams.set('v',Date.now());return updClean(await updFetch(url.href))}
+ return{version,minVersion:min,forceUpdate:r.forceUpdate===true||r.forceUpdate==='true',changelog:log.map(x=>String(x==null?'':x).trim().slice(0,200)).filter(Boolean).slice(0,12),downloadUrl:updUrl(r.downloadUrl)}}
+async function updFetch(url){const ac=typeof AbortController==='function'?new AbortController():null;let timer=0;
+ const late=new Promise((res,rej)=>{timer=setTimeout(()=>{if(ac)ac.abort();rej(new Error('waktu habis'))},UPD_TIMEOUT)});
+ const job=(async()=>{const r=await fetch(url,{cache:'no-store',signal:ac?ac.signal:undefined});if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})();
+ try{return await Promise.race([job,late])}
+ catch(e){throw new Error(e&&e.name==='AbortError'?'waktu habis':e&&e.name==='SyntaxError'?'isi bukan JSON yang valid':e&&e.message||'jaringan gagal')}
+ finally{clearTimeout(timer);job.catch(()=>{})}}
+/* version.json hanya bisa dibaca dari alamat http(s); pada file:// dan content:// dilewati */
+async function updFromFile(){const path=CUTPRO_CONFIG.versionUrl;if(!path)return null;let url;try{url=new URL(path,location.href)}catch(e){return null}
+ if(!/^https?:$/.test(url.protocol))return null;url.searchParams.set('v',Date.now());return updClean(await updFetch(url.href))}
 /* dibaca lewat REST: tanpa SDK dan tanpa login, jadi tamu pun bisa mengecek */
-async function updFromStore(){const f=CUTPRO_CONFIG.firebase;if(!f.projectId||!f.apiKey)return null;
+async function updFromStore(){const f=CUTPRO_CONFIG.firebase;if(!f||!f.projectId||!f.apiKey)return null;
  const doc=await updFetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(f.projectId)}/databases/(default)/documents/app_config/release?key=${encodeURIComponent(f.apiKey)}`);
  if(!doc||!doc.fields)return null;
  const val=v=>v==null?undefined:'arrayValue' in v?(v.arrayValue.values||[]).map(val):v.stringValue??v.booleanValue??v.integerValue;
  return updClean(Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,val(v)])))}
-/* dua sumber digabung: versi tertinggi yang dipakai, batas wajib (minVersion) diambil yang tertinggi */
-function updMerge(list){list=list.filter(Boolean);if(!list.length)return null;list.sort((a,b)=>verCmp(b.version,a.version));
- const top={...list[0]},same=list.filter(x=>x.version===top.version);
- top.forceUpdate=same.some(x=>x.forceUpdate);top.minVersion=list.reduce((m,x)=>x.minVersion&&(!m||verCmp(x.minVersion,m)>0)?x.minVersion:m,'');
- if(!top.changelog.length)top.changelog=(same.find(x=>x.changelog.length)||top).changelog;
- top.downloadUrl=top.downloadUrl||(same.find(x=>x.downloadUrl)||top).downloadUrl;return top}
-/* APK / file lokal: muat ulang tidak mengganti build, harus lewat unduhan */
-const updLocal=()=>isNative||location.protocol==='file:';
+/* hasil: {info, sure}. sure=false berarti belum bisa dipastikan (jangan kunci, jangan bilang "terbaru") */
+async function updResolve(){const [db,file]=await Promise.allSettled([updFromStore(),updFromFile()]);
+ for(const [name,r] of [['Firestore',db],['version.json',file]])if(r.status==='rejected')console.info('Cek versi, '+name+' gagal:',r.reason&&r.reason.message);
+ if(db.status==='fulfilled'&&db.value)return{info:db.value,sure:true};
+ const info=file.status==='fulfilled'?file.value:null,failed=db.status==='rejected'||file.status==='rejected';
+ const why=db.status==='rejected'?db.reason.message:file.status==='rejected'?file.reason.message:'';
+ return{info,sure:!failed||updState(info).newer,why}}
+/* APK, file://, content://: muat ulang tidak mengganti build, harus lewat unduhan */
+const updLocal=()=>isNative||!/^https?:$/.test(location.protocol);
 function updState(info){const newer=!!info&&verCmp(info.version,APP_VERSION)>0;if(!newer)return{newer:false,forced:false};
  const wanted=info.forceUpdate||!!info.minVersion&&verCmp(APP_VERSION,info.minVersion)<0;
  /* wajib tetapi tidak ada jalan untuk memperbarui: jangan kunci pengguna */
  return{newer:true,forced:wanted&&!(updLocal()&&!info.downloadUrl)}}
-function updShow(info,forced){const dlg=$('#updDlg');upd.info=info;dlg.dataset.forced=forced?'1':'';
- $('#updTitle').textContent=forced?'Pembaruan wajib':'Versi baru tersedia';$('#updNow').textContent=APP_VERSION;$('#updNew').textContent=info.version;
+/* WebView lama tidak punya showModal: tampilkan sebagai lapisan biasa */
+function updOpen(){const d=$('#updDlg');if(d.open)return;if(typeof d.showModal==='function')d.showModal();else{d.classList.add('updFallback');d.setAttribute('open','')}}
+function updShut(){const d=$('#updDlg');if(!d.open&&!d.hasAttribute('open'))return;if(typeof d.close==='function')d.close();else d.removeAttribute('open')}
+const updIsOpen=()=>$('#updDlg').hasAttribute('open');
+function updShow(info,forced){const dlg=$('#updDlg'),local=updLocal(),first=!updIsOpen();upd.info=info;dlg.dataset.forced=forced?'1':'';
+ $('#updTitle').textContent=forced?'Pembaruan wajib':'Versi baru tersedia';$('#updNow').textContent='v'+APP_VERSION;$('#updNew').textContent='v'+info.version;
  $('#updLog').replaceChildren(...info.changelog.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
- $('#updDl').hidden=updLocal()||!info.downloadUrl;$('#updSkip').hidden=forced;$('#updAgain').hidden=!forced;
- $('#updGo').textContent=updLocal()?'Unduh Versi Terbaru':'Perbarui Sekarang';$('#updGo').hidden=updLocal()&&!info.downloadUrl;
- $('#updMsg').textContent=store.get(UPD_TRIED)===info.version?(updLocal()?'Pasang file yang sudah diunduh, lalu buka lagi aplikasinya.':'Halaman masih memuat versi lama. Tunggu beberapa menit, lalu coba lagi.'):forced?'Versi ini sudah tidak didukung. Proyekmu tetap tersimpan di perangkat ini.':'';
- if(!dlg.open){if(playing)pause();dlg.showModal();$(updLocal()&&!info.downloadUrl?'#updSkip':'#updGo').focus()}}
-function updClose(){const dlg=$('#updDlg');dlg.dataset.forced='';if(dlg.open)dlg.close()}
+ $('#updSkip').hidden=forced;$('#updAgain').hidden=!forced;
+ $('#updGo').textContent=local?'Unduh Versi Terbaru':'Perbarui Sekarang';$('#updGo').hidden=local&&!info.downloadUrl;
+ $('#updDl').hidden=local||!info.downloadUrl;
+ let tried='';try{tried=store.get(UPD_TRIED)}catch(e){}
+ $('#updMsg').textContent=tried===info.version?(local?'Pasang file yang sudah diunduh, lalu buka lagi aplikasinya.':'Halaman masih memuat versi lama. Tunggu beberapa menit, lalu coba lagi.'):forced?'Versi ini sudah tidak didukung. Proyekmu tetap tersimpan di perangkat ini.':'';
+ if(first){if(playing)pause();updOpen();const b=$(local&&!info.downloadUrl?'#updSkip':'#updGo');if(b)b.focus()}}
+function updClose(){$('#updDlg').dataset.forced='';updShut()}
 function updApply(info){const s=updState(info);
- if(s.forced)store.set(UPD_CACHE,{for:APP_VERSION,info});else store.del(UPD_CACHE);
- if(!s.newer){store.del(UPD_TRIED);return updClose()}
+ updSave(UPD_CACHE,s.forced?{for:APP_VERSION,info}:null);
+ if(!s.newer){updSave(UPD_TRIED,null);return updClose()}
  /* ekspor yang sedang berjalan tidak dipotong */
  if(exporting){setTimeout(()=>updApply(info),3000);return}
  if(s.forced||upd.skipped!==info.version)updShow(info,s.forced);else updClose()}
 function updCheck(manual){if(upd.checking)return upd.checking;upd.at=Date.now();
- return upd.checking=(async()=>{const res=await Promise.allSettled([updFromStore(),updFromFile()]);
-  res.forEach(r=>{if(r.status==='rejected')console.info('Cek versi gagal:',r.reason&&r.reason.message||r.reason)});
-  const info=updMerge(res.map(r=>r.value));
-  /* ada sumber yang gagal dan tidak ada kabar versi baru: hasilnya belum pasti */
-  const unsure=!updState(info).newer&&res.some(r=>r.status==='rejected');
-  if(info&&!unsure){updApply(info);if(manual&&!updState(info).newer)toast('Kamu sudah memakai versi terbaru ('+APP_VERSION+')')}
-  else if(!info&&!unsure){console.info('Cek versi: data rilis belum dibuat.');store.del(UPD_CACHE);updClose();if(manual)toast('Informasi rilis belum tersedia')}
-  else{/* gagal memeriksa: jangan pernah mengunci aplikasi hanya karena jaringan */
-   const wasForced=$('#updDlg').open&&$('#updDlg').dataset.forced;if(wasForced)updClose();
-   if(manual||wasForced||!info&&!upd.warned){upd.warned=true;toast(navigator.onLine?'Belum bisa memeriksa pembaruan. Dicoba lagi nanti.':'Offline: pembaruan belum bisa diperiksa')}}
- })().finally(()=>{upd.checking=null})}
+ return upd.checking=(async()=>{try{const {info,sure,why}=await updResolve(),state=updState(info);
+   if(!sure){/* gagal memeriksa: jangan pernah mengunci aplikasi hanya karena jaringan */
+    const wasForced=updIsOpen()&&$('#updDlg').dataset.forced;if(wasForced)updClose();
+    if(manual||wasForced||!info&&!upd.warned){upd.warned=true;toast(navigator.onLine?'Belum bisa memeriksa pembaruan ('+why+').':'Offline: pembaruan belum bisa diperiksa')}}
+   else if(!info){console.info('Cek versi: data rilis belum dibuat.');updSave(UPD_CACHE,null);updClose();if(manual)toast('Informasi rilis belum tersedia')}
+   else{updApply(info);if(manual&&!state.newer)toast('Kamu sudah memakai versi terbaru (v'+APP_VERSION+')')}}
+  catch(e){console.warn('Cek versi gagal:',e);if(manual)toast('Cek pembaruan gagal: '+(e&&e.message||e))}
+  finally{upd.checking=null}})()}
+function updOpenUrl(url){if(!window.open(url,'_blank'))location.href=url}
 async function updGo(){const info=upd.info;if(!info||upd.busy)return;
  if(exporting)return void($('#updMsg').textContent='Tunggu ekspor selesai dulu.');
  if(!navigator.onLine)return void($('#updMsg').textContent='Sambungkan internet untuk memperbarui.');
  upd.busy=true;$('#updGo').disabled=true;
- try{save();store.set(UPD_TRIED,info.version);
-  if(updLocal()){if(!window.open(info.downloadUrl,'_blank'))location.href=info.downloadUrl;$('#updMsg').textContent='Pasang file yang sudah diunduh, lalu buka lagi aplikasinya.';return}
+ try{try{save()}catch(e){console.info(e)}updSave(UPD_TRIED,info.version);
+  if(updLocal()){updOpenUrl(info.downloadUrl);$('#updMsg').textContent='Pasang file yang sudah diunduh, lalu buka lagi aplikasinya.';return}
   $('#updMsg').textContent='Memuat versi terbaru…';
   try{if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())if(location.href.startsWith(r.scope))await r.unregister();
    /* model Auto Text (Whisper) ikut tersimpan di Cache Storage: jangan dihapus */
    if(window.caches)for(const name of await caches.keys())if(!/transformers|onnx|whisper|model|asset/i.test(name))await caches.delete(name)}
   catch(e){console.info('Cache tidak bisa dibersihkan:',e)}
-  const target=info.downloadUrl&&!/\.apk($|\?)/i.test(info.downloadUrl)?new URL(info.downloadUrl):new URL(location.href);
+  /* web selalu memuat ulang halaman ini. downloadUrl (biasanya APK di situs lain) punya tombol sendiri. */
+  const target=new URL(location.href);
   /* segarkan juga salinan di cache HTTP untuk alamat tanpa parameter */
-  if(target.origin===location.origin){const clean=new URL(target);clean.searchParams.delete('upd');
-   await Promise.race([fetch(clean.href,{cache:'reload'}).then(r=>r.text()).catch(()=>{}),new Promise(r=>setTimeout(r,8000))])}
+  const clean=new URL(target);clean.searchParams.delete('upd');
+  await Promise.race([fetch(clean.href,{cache:'reload'}).then(r=>r.text()).catch(()=>{}),new Promise(r=>setTimeout(r,8000))]);
   target.searchParams.set('upd',info.version+'-'+Date.now());location.replace(target.href)}
+ catch(e){console.warn(e);$('#updMsg').textContent='Gagal memperbarui: '+(e&&e.message||e)}
  finally{upd.busy=false;$('#updGo').disabled=false}}
+const updSkipNow=()=>{upd.skipped=upd.info?upd.info.version:''};
 on('#updGo',updGo);
-on('#updDl',()=>{if(upd.info&&upd.info.downloadUrl)window.open(upd.info.downloadUrl,'_blank','noopener')});
-on('#updSkip',()=>{upd.skipped=upd.info?upd.info.version:'';updClose()});
-on('#updAgain',async()=>{$('#updMsg').textContent='Memeriksa…';await updCheck(true);if($('#updDlg').open&&upd.info&&$('#updMsg').textContent==='Memeriksa…')updShow(upd.info,!!$('#updDlg').dataset.forced)});
+on('#updDl',()=>{if(upd.info&&upd.info.downloadUrl)updOpenUrl(upd.info.downloadUrl)});
+on('#updSkip',()=>{updSkipNow();updClose()});
+on('#updAgain',async()=>{$('#updMsg').textContent='Memeriksa…';await updCheck(true);if(updIsOpen()&&upd.info&&$('#updMsg').textContent==='Memeriksa…')updShow(upd.info,!!$('#updDlg').dataset.forced)});
 /* dialog wajib tidak bisa ditutup dengan Escape / tombol kembali; ketikan tidak memicu pintasan editor */
-$('#updDlg').addEventListener('cancel',e=>{if($('#updDlg').dataset.forced)e.preventDefault();else upd.skipped=upd.info?upd.info.version:''});
+$('#updDlg').addEventListener('cancel',e=>{if($('#updDlg').dataset.forced)e.preventDefault();else updSkipNow()});
 $('#updDlg').addEventListener('close',()=>{if($('#updDlg').dataset.forced&&upd.info)updShow(upd.info,true)});
 $('#updDlg').addEventListener('keydown',e=>e.stopPropagation());
+/* untuk lapisan cadangan (tanpa showModal): klik di luar dialog wajib diabaikan */
+document.addEventListener('click',e=>{const d=$('#updDlg');if(d.classList.contains('updFallback')&&d.dataset.forced&&!d.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-upd.at>UPD_RECHECK)updCheck()});
 addEventListener('online',()=>updCheck());
 (function updStart(){
- try{const u=new URL(location.href);if(u.searchParams.has('upd')){u.searchParams.delete('upd');history.replaceState(history.state,'',u.href)}}catch(e){}
+ try{const u=new URL(location.href);if(/^https?:$/.test(u.protocol)&&u.searchParams.has('upd')){u.searchParams.delete('upd');history.replaceState(history.state,'',u.href)}}catch(e){}
  /* sudah diketahui wajib dari pembukaan sebelumnya: blokir langsung, lalu pastikan ke server */
- const cached=store.get(UPD_CACHE);if(cached&&cached.for===APP_VERSION&&navigator.onLine){const info=updClean(cached.info);if(info&&updState(info).forced)updShow(info,true)}
+ try{const cached=store.get(UPD_CACHE);if(cached&&cached.for===APP_VERSION&&navigator.onLine){const info=updClean(cached.info);if(info&&updState(info).forced)updShow(info,true)}}catch(e){console.info(e)}
  updCheck()})();
 </script>
 </body>
