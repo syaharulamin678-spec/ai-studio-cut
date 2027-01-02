@@ -121,6 +121,10 @@ label.locked{opacity:.6;cursor:not-allowed}
  .feat{grid-template-columns:minmax(0,1fr) repeat(3,50px);gap:4px;padding:10px 10px}
  .addf{grid-template-columns:1fr}
 }
+.relF{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.relF input,.relF textarea{width:100%;box-sizing:border-box;color:var(--fg,inherit)}
+.relC{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.relC input{width:18px;height:18px;flex:none}
 </style>
 </head>
 <body>
@@ -153,6 +157,7 @@ label.locked{opacity:.6;cursor:not-allowed}
    <button role="tab" data-tab="users" aria-selected="false">Pengguna</button>
    <button role="tab" data-tab="chat" aria-selected="false">Live Chat</button>
    <button role="tab" data-tab="feat" aria-selected="false">Paket &amp; Fitur</button>
+   <button role="tab" data-tab="rel" aria-selected="false">Rilis</button>
    <button role="tab" data-tab="set" aria-selected="false">Pengaturan</button>
   </nav>
  </header>
@@ -222,6 +227,20 @@ label.locked{opacity:.6;cursor:not-allowed}
      <button>Tambah</button>
     </div>
     <p class="note">Key baru baru berpengaruh setelah kode CutPro Studio memeriksanya dengan <span class="mono">need('nama_key','Nama Fitur')</span>.</p>
+   </form>
+  </section>
+
+  <section id="t-rel" class="stack" hidden>
+   <form class="card stack" id="relForm" novalidate>
+    <h3>Rilis Aplikasi (app_config/release)</h3>
+    <p class="note" id="relState">Memuat…</p>
+    <label class="relF">Versi terbaru<input id="rVersion" placeholder="1.2.0" autocomplete="off" inputmode="decimal"></label>
+    <label class="relF">Versi minimum (di bawah ini wajib update, boleh kosong)<input id="rMin" placeholder="1.0.0" autocomplete="off" inputmode="decimal"></label>
+    <label class="relC"><input type="checkbox" id="rForce"> Wajib update (kunci semua versi di bawah versi terbaru)</label>
+    <label class="relF">Catatan rilis (satu baris satu poin, maksimal 12)<textarea id="rLog" rows="5"></textarea></label>
+    <label class="relF">Tautan unduhan APK / file (https, boleh kosong)<input id="rUrl" type="url" placeholder="https://…" autocomplete="off"></label>
+    <div class="row"><button class="pri" id="relSave">Terbitkan</button><button type="button" id="relReload">Muat dari server</button><button type="button" id="relCopy">Salin version.json</button></div>
+    <p class="note">Naikkan <span class="mono">APP_VERSION</span> di index.html dan pastikan build baru sudah online <b>sebelum</b> menaikkan versi di sini.</p>
    </form>
   </section>
 
@@ -345,12 +364,20 @@ service cloud.firestore {
 
     match /app_config/release {
       function rel() { return request.resource.data; }
+      function isVer(v) { return v is string && v.matches('[0-9]{1,9}([.][0-9]{1,9}){0,3}'); }
+      // publik: tamu juga harus bisa mengecek versi (isinya bukan data rahasia)
       allow get: if true;
       allow create, update: if isAdmin()
         && rel().keys().hasOnly(['version', 'minVersion', 'forceUpdate', 'changelog', 'downloadUrl', 'updatedAt', 'updatedBy'])
-        && str(rel().version, 40)
-        && rel().version.matches('[0-9]+([.][0-9]+){0,3}')
-        && rel().get('forceUpdate', false) is bool;
+        && rel().keys().hasAll(['version', 'forceUpdate'])
+        && isVer(rel().version)
+        && (rel().get('minVersion', '') == '' || isVer(rel().get('minVersion', '')))
+        && rel().forceUpdate is bool
+        && rel().get('changelog', []) is list && rel().get('changelog', []).size() <= 12
+        && (rel().get('downloadUrl', '') == ''
+          || (rel().get('downloadUrl', '').matches('https://[^ ]+') && rel().get('downloadUrl', '').size() <= 500))
+        && rel().get('updatedAt', request.time) == request.time
+        && rel().get('updatedBy', request.auth.uid) == request.auth.uid;
     }
 
     match /user_directory/{uid} {
@@ -580,6 +607,7 @@ function stopData(){for(const u of unsubs)u();unsubs=[];clearInterval(timer);use
 function banner(text){$('#banner').textContent=text;$('#banner').hidden=!text}
 
 function listen(){const {fs,db}=fb;banner('');
+ listenRelease();
  unsubs.push(fs.onSnapshot(fs.doc(db,'config','absolute_admins'),d=>{const list=d.exists()&&d.data().uids;absExists=d.exists();absolutes=Array.isArray(list)?list.slice():[];absReady=true;closeDialog();repairSoon();renderStats();renderUsers();renderAdmins();renderChat()},
    e=>{console.warn(e);banner('Gagal memuat daftar Admin Absolut: '+errText(e)+' Pastikan rules terbaru sudah dipublikasikan.')}));
  watchMySession();
@@ -863,6 +891,40 @@ function renderAdmins(){$('#absInfo').textContent=!absReady?'Memuat status Admin
   isProtectedAbsolute(uid)?el('span',{class:'shield'},'🛡 Dilindungi'):mine||isAbs(uid)?null:el('button',{class:'dng',onclick:()=>setAdmin(uid,false)},'Turunkan'))}))}
 $('#addAdmin').onsubmit=e=>{e.preventDefault();const uid=$('#nAdmin').value.trim();if(!/^[A-Za-z0-9_-]{6,128}$/.test(uid))return toast('UID tidak valid');if(admins.includes(uid))return toast('UID itu sudah admin');
  $('#nAdmin').value='';setAdmin(uid,true)};
+
+/* ---------- rilis aplikasi: app_config/release ----------
+   Nama dan tipe field di sini sama persis dengan yang dibaca index.html. */
+let relDoc=null,relDirty=false;
+const REL_IDS=['#rVersion','#rMin','#rForce','#rLog','#rUrl'];
+const relNorm=v=>String(v==null?'':v).trim().replace(/^v(?=\d)/i,'');
+const relOk=v=>/^\d{1,9}(\.\d{1,9}){0,3}$/.test(v);
+function relCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
+function relFill(){const r=relDoc||{};$('#rVersion').value=r.version||'';$('#rMin').value=r.minVersion||'';$('#rForce').checked=r.forceUpdate===true;
+ $('#rLog').value=Array.isArray(r.changelog)?r.changelog.join('\n'):String(r.changelog||'');$('#rUrl').value=r.downloadUrl||'';relDirty=false}
+function relState(){$('#relState').textContent=relDoc?'Di server: v'+(relDoc.version||'?')+' · minimum v'+(relDoc.minVersion||'-')+' · '+(relDoc.forceUpdate===true?'update WAJIB':'update opsional')
+  :'Belum ada dokumen rilis. Isi lalu tekan Terbitkan.'}
+function listenRelease(){const {fs,db}=fb;relDoc=null;relDirty=false;relFill();$('#relState').textContent='Memuat…';
+ unsubs.push(fs.onSnapshot(fs.doc(db,'app_config','release'),d=>{relDoc=d.exists()?d.data():null;relState();
+   if(relDirty){$('#relState').textContent+=' (data server berubah; tekan "Muat dari server" untuk melihatnya)';return}
+   relFill()},e=>{console.warn(e);$('#relState').textContent='Gagal membaca info rilis: '+errText(e)}))}
+/* baca isi form; mengembalikan null bila ada yang salah */
+function relRead(){const version=relNorm($('#rVersion').value),minVersion=relNorm($('#rMin').value),downloadUrl=$('#rUrl').value.trim();
+ if(!relOk(version)){toast('Versi terbaru harus berbentuk angka.angka.angka, contoh 1.2.0');return null}
+ if(minVersion&&!relOk(minVersion)){toast('Versi minimum tidak valid');return null}
+ if(minVersion&&relCmp(minVersion,version)>0){toast('Versi minimum tidak boleh lebih tinggi dari versi terbaru');return null}
+ if(downloadUrl&&!(/^https:\/\/\S+$/.test(downloadUrl)&&downloadUrl.length<=500)){toast('Tautan unduhan harus diawali https:// (tanpa spasi)');return null}
+ const changelog=$('#rLog').value.split('\n').map(x=>x.trim().slice(0,200)).filter(Boolean);
+ if(changelog.length>12){toast('Catatan rilis maksimal 12 baris');return null}
+ return{version,minVersion,forceUpdate:$('#rForce').checked,changelog,downloadUrl}}
+async function relWrite(data){const {fs,db}=fb;$('#relSave').disabled=true;
+ try{await withTimeout(fs.setDoc(fs.doc(db,'app_config','release'),{...data,updatedAt:fs.serverTimestamp(),updatedBy:me.uid}));relDoc=data;relState();relFill();toast('Rilis v'+data.version+' diterbitkan')}
+ catch(e){console.warn(e);toast('Gagal menerbitkan: '+errText(e)+' Pastikan rules terbaru sudah dipublikasikan.')}
+ finally{$('#relSave').disabled=false}}
+$('#relForm').onsubmit=e=>{e.preventDefault();const data=relRead();if(!data)return;
+ confirmBox('Terbitkan rilis v'+data.version,(data.forceUpdate?'Semua pengguna di bawah v'+data.version+' akan DIKUNCI sampai memperbarui. ':data.minVersion?'Pengguna di bawah v'+data.minVersion+' akan dikunci sampai memperbarui. ':'')+'Pastikan build v'+data.version+' sudah online atau sudah bisa diunduh.',()=>relWrite(data))};
+for(const id of REL_IDS)$(id).oninput=()=>{relDirty=true};
+$('#relReload').onclick=()=>{relFill();relState()};
+$('#relCopy').onclick=()=>{const data=relRead();if(data)copy(JSON.stringify(data,null,2)+'\n')};
 
 function renderAll(){renderStats();renderUsers();renderChat();renderFeatures();renderAdmins();setDirty(dirty)}
 for(const b of $$('nav [data-tab]'))b.onclick=()=>{for(const x of $$('nav [data-tab]')){x.setAttribute('aria-selected',x===b);$('#t-'+x.dataset.tab).hidden=x!==b}scrollTo(0,0)};
